@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Notifikasi;
+use App\Services\Keranjang;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        // Nama bulan dalam Bahasa Indonesia (contoh: 18 Okt 2026)
+        Carbon::setLocale(config('app.locale', 'id'));
+
+        // Menghindari error "key too long" pada MySQL / MariaDB versi lama
+        Schema::defaultStringLength(191);
+
+        // @rupiah($angka)  -> Rp 315.000
+        Blade::directive('rupiah', function ($ekspresi) {
+            return "<?php echo 'Rp '.number_format((float) ($ekspresi), 0, ',', '.'); ?>";
+        });
+
+        // @angka($angka)   -> 2.000
+        Blade::directive('angka', function ($ekspresi) {
+            return "<?php echo number_format((float) ($ekspresi), 0, ',', '.'); ?>";
+        });
+
+        // Jumlah item keranjang untuk ikon di navbar
+        View::composer('layouts.klien', function ($view) {
+            $view->with('jumlahKeranjang', auth('klien')->check() ? Keranjang::jumlahItem() : 0);
+        });
+
+        // Lonceng notifikasi (navbar klien & header admin)
+        View::composer(['layouts.klien', 'layouts.admin'], function ($view) {
+            $admin = $view->name() === 'layouts.admin';
+            $user = auth($admin ? 'admin' : 'klien')->user();
+
+        if (! $user) {
+            return $view->with(['notifJumlah' => 0, 'notifTerbaru' => collect()]);
+        }
+
+        $dasar = Notifikasi::untuk($admin ? 'admin' : 'klien', $admin ? null : $user->id_klien);
+        $view->with([
+            'notifJumlah' => (clone $dasar)->belumDibaca()->count(),
+            'notifTerbaru' => $dasar->orderByDesc('id_notifikasi')->limit(6)->get(),
+        ]);
+        });
+    }
+}

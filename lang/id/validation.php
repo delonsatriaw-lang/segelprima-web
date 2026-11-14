@@ -1,0 +1,77 @@
+<?php
+
+/*
+| Pesan validasi dalam Bahasa Indonesia (dipakai karena APP_LOCALE=id)
+*/
+
+return [
+    'accepted' => ':attribute harus diterima.',
+    'after_or_equal' => ':attribute harus berupa tanggal setelah atau sama dengan :date.',
+    'array' => ':attribute harus berupa daftar.',
+    'before_or_equal' => ':attribute harus berupa tanggal sebelum atau sama dengan :date.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'date' => ':attribute bukan tanggal yang valid.',
+    'email' => ':attribute harus berupa alamat email yang valid.',
+    'exists' => ':attribute yang dipilih tidak valid.',
+    'file' => ':attribute harus berupa file.',
+    'image' => ':attribute harus berupa gambar.',
+    'integer' => ':attribute harus berupa bilangan bulat.',
+    'lte' => [
+        'numeric' => ':attribute tidak boleh lebih besar dari :value.',
+    ],
+    'in' => ':attribute yang dipilih tidak valid.',
+    'regex' => 'Format :attribute tidak valid.',
+    'max' => [
+        'array' => ':attribute maksimal berisi :max item.',
+        'file' => 'Ukuran :attribute maksimal :max kilobyte.',
+        'numeric' => ':attribute maksimal bernilai :max.',
+        'string' => ':attribute maksimal :max karakter.',
+    ],
+    'mimes' => ':attribute harus berupa file bertipe: :values.',
+    'min' => [
+        'array' => ':attribute minimal berisi :min item.',
+        'file' => 'Ukuran :attribute minimal :min kilobyte.',
+        'numeric' => ':attribute minimal bernilai :min.',
+        'string' => ':attribute minimal :min karakter.',
+    ],
+    'numeric' => ':attribute harus berupa angka.',
+    'required' => ':attribute wajib diisi.',
+    'string' => ':attribute harus berupa teks.',
+    'unique' => ':attribute sudah digunakan.',
+    'uploaded' => ':attribute gagal diunggah.',
+    'url' => 'Format :attribute tidak valid (harus diawali http:// atau https://).',
+
+    'custom' => [],
+
+    'attributes' => [
+        'nama_perusahaan' => 'Nama perusahaan',
+        'npwp_nib' => 'NPWP / NIB',
+        'contact_person' => 'Contact person',
+        'nomor_telepon' => 'Nomor telepon',
+        'email' => 'Email',
+        'alamat_lengkap' => 'Alamat lengkap',
+        'password' => 'Kata sandi',
+        'nama_produk' => 'Nama produk',
+        'bahan' => 'Bahan',
+        'ukuran_mm' => 'Diameter',
+        'warna' => 'Warna',
+        'metode_penyegelan' => 'Metode penyegelan',
+        'opsi_cetak' => 'Opsi cetak',
+        'id_produk' => 'Produk',
+        'harga' => 'Harga',
+        'moq' => 'MOQ',
+        'deskripsi' => 'Deskripsi',
+        'foto_produk' => 'Foto produk',
+        'jumlah' => 'Jumlah',
+        'alamat_pengiriman' => 'Alamat pengiriman',
+        'catatan' => 'Catatan',
+        'status_pesanan' => 'Status pesanan',
+        'alasan_penolakan' => 'Alasan penolakan',
+        'keterangan_pengembalian' => 'Keterangan pengembalian dana',
+        'ekspedisi' => 'Ekspedisi',
+        'kategori_faq' => 'Kategori',
+        'pertanyaan' => 'Pertanyaan',
+        'jawaban' => 'Jawaban',
+        'kata_kunci' => 'Kata kunci',
+    ],
+];
