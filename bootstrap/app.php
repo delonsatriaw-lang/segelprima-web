@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias(['tanpa.admin' => \App\Http\Middleware\TanpaAdmin::class]);
 
         // Tamu diarahkan ke halaman masuk yang sesuai; admin yang nyasar ke halaman klien kembali ke dashboard
