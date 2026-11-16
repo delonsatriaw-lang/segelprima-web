@@ -31,7 +31,7 @@
     @if ($tinjau)
         <div class="panel" id="tinjau">
             <div class="panel-judul"><span>Tinjau {{ $tinjau->nomor }}</span>@include('partials.badge', ['status' => $tinjau->status_komplain])</div>
-            <div class="form-samping" style="grid-template-columns:290px 1fr;gap:36px">
+            <div class="form-samping depan" style="--sisi:290px">
                 <div>
                     <div class="info-kv"><div class="k">Deskripsi</div><div class="v" style="font-size:14px;white-space:pre-line">{{ $tinjau->deskripsi }}</div></div>
                     @if ($tinjau->bukti_url)
@@ -54,7 +54,7 @@
                         <label for="tanggapan_admin">Tanggapan admin</label>
                         <textarea id="tanggapan_admin" name="tanggapan_admin" rows="4" required placeholder="Tulis tanggapan untuk Klien">{{ old('tanggapan_admin', $tinjau->tanggapan_admin) }}</textarea>
                     </div>
-                    <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:16px;align-items:end">
+                    <div class="baris-tombol sama" style="align-items:end">
                         <div class="field" style="margin:0">
                             <label for="status_komplain">Status komplain</label>
                             <select id="status_komplain" name="status_komplain">

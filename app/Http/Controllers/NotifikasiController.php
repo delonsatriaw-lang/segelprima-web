@@ -22,6 +22,36 @@ class NotifikasiController extends Controller
         ]);
     }
 
+    /**
+     * Dipanggil berkala oleh browser (app.js) agar notifikasi baru langsung muncul tanpa memuat ulang halaman.
+     * ?sesudah=ID -> daftar notifikasi belum dibaca yang lebih baru dari ID tersebut (untuk pop-up),
+     * plus jumlah belum dibaca dan HTML daftar terbaru untuk panel lonceng.
+     */
+    public function cek(Request $request)
+    {
+        $adm = $request->routeIs('admin.*');
+        $sesudah = max(0, (int) $request->query('sesudah', 0));
+
+        $baru = $this->dasar($request)->belumDibaca()
+            ->where('id_notifikasi', '>', $sesudah)
+            ->orderBy('id_notifikasi')->limit(5)->get();
+
+        $terbaru = $this->dasar($request)->orderByDesc('id_notifikasi')->limit(6)->get();
+
+        return response()->json([
+            'jumlah' => $this->dasar($request)->belumDibaca()->count(),
+            'terakhir' => (int) $this->dasar($request)->max('id_notifikasi'),
+            'baru' => $baru->map(fn ($n) => [
+                'id' => $n->id_notifikasi,
+                'jenis' => $n->jenis,
+                'judul' => $n->judul,
+                'pesan' => $n->pesan,
+                'baca' => route($adm ? 'admin.notifikasi.baca' : 'notifikasi.baca', $n->id_notifikasi, false),
+            ])->values(),
+            'daftar' => $terbaru->map(fn ($n) => view('partials.notif-item', ['n' => $n])->render())->implode(''),
+        ]);
+    }
+
     /** Tandai satu notifikasi dibaca, lalu buka halaman tujuannya */
     public function baca(Request $request, int $id)
     {

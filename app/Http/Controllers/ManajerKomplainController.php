@@ -74,6 +74,12 @@ class ManajerKomplainController extends Controller
 
         $komplain = Komplain::create($data);
 
+        $komplain->load('pesanan.klien');
+        Notifikasi::kirimAdmin('komplain_baru', 'Komplain baru · '.$komplain->nomor,
+            ($komplain->pesanan->klien->nama_perusahaan ?? 'Klien').' mengajukan komplain "'.$komplain->alasan_komplain
+            .'" untuk pesanan '.$komplain->pesanan->nomor.'.',
+            route('admin.komplain.index', ['tinjau' => $komplain->id_komplain], false));
+
         return redirect()->route('komplain.berhasil', $komplain);
     }
 

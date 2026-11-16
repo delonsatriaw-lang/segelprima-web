@@ -213,3 +213,17 @@ Jawaban FAQ ini tidak perlu diedit manual (akan ditimpa saat ukuran berubah).
 ## Riwayat pesanan tidak ikut berubah saat produk diedit
 
 Baris pesanan (`detail_pesanan`) menyimpan salinan `nama_produk`, `bahan`, `ukuran_mm`, `warna`, dan `foto_produk` saat pesanan dibuat. Admin boleh mengubah spesifikasi produk kapan saja tanpa mengubah pesanan yang sudah masuk. Untuk database lama jalankan `php artisan migrate` (migrasi `000025`; baris lama disalin dari data produk saat ini, jadi pesanan yang sudah telanjur berubah perlu dikoreksi manual).
+
+
+## 5. Catatan Deploy (Railway) & Fitur Tambahan
+
+- **Error `Field 'id_xxx' doesn't have a default value`** berarti kolom ID tabel di database Railway tidak AUTO_INCREMENT
+  (biasanya karena tabel dipindah lewat DBeaver Data Transfer). Jalankan `database/perbaiki-auto-increment.sql` di DBeaver
+  (Alt+X). Tabel `notifikasi` ikut diperbaiki, sehingga notifikasi kembali muncul.
+- Agar kegagalan tersembunyi (mis. gagal menyimpan notifikasi) terlihat di log Railway, set variabel `LOG_CHANNEL=stderr`.
+- **Notifikasi langsung**: lonceng (klien & admin) memeriksa notifikasi baru tiap 15 detik; notifikasi baru muncul sebagai pop-up
+  tanpa memuat ulang halaman. Admin juga diberi tahu saat klien baru mendaftar, komplain baru diajukan, dan pesanan diselesaikan klien.
+- **Hapus akun (klien)**: menu *Akun saya* -> *Hapus akun saya*. Wajib kata sandi. Belum pernah memesan -> dihapus permanen;
+  punya riwayat pesanan -> tidak bisa masuk lagi, email dilepas, data transaksi tetap disimpan. Diblokir selama ada pesanan berjalan,
+  pengembalian dana tertunda, atau komplain terbuka.
+- Tampilan HP: tabel menjadi kartu, panel notifikasi selebar layar, kolom samping menjadi satu kolom.

@@ -13,9 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-     $middleware->trustProxies(at: '*');
-        })
-        
+        // Railway berada di belakang proxy: percayai header X-Forwarded-* agar URL https & IP klien benar
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias(['tanpa.admin' => \App\Http\Middleware\TanpaAdmin::class]);
 
         // Tamu diarahkan ke halaman masuk yang sesuai; admin yang nyasar ke halaman klien kembali ke dashboard

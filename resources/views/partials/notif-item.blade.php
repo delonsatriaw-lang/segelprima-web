@@ -9,12 +9,18 @@
         'pesanan_dikirim' => '<path d="M2 6h11v10H2zM13 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
         'pesanan_sampai' => '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
         'komplain_dibalas' => '<path d="M4 5h16v11H9l-5 4z"/>',
+        'komplain_baru' => '<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.5v3M12 13.5v.5"/>',
+        'pesanan_selesai' => '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+        'pembatalan_pesanan' => '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+        'refund_selesai' => '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>',
+        'klien_baru' => '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/>',
+        'akun_dihapus' => '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M17 8l5 5M22 8l-5 5"/>',
     ][$n->jenis] ?? '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>';
 @endphp
 <form method="POST" action="{{ route($adm ? 'admin.notifikasi.baca' : 'notifikasi.baca', $n->id_notifikasi) }}">
     @csrf
     <button type="submit" class="notif-item {{ $n->sudah_dibaca ? '' : 'baru' }}">
-        <span class="notif-ikon {{ $n->jenis === 'pembayaran_gagal' ? 'kuning' : '' }}">
+        <span class="notif-ikon {{ in_array($n->jenis, ['pembayaran_gagal', 'pembatalan_pesanan', 'akun_dihapus'], true) ? 'kuning' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ikon !!}</svg>
         </span>
         <span class="notif-isi">

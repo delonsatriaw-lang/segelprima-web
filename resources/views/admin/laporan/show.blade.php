@@ -13,13 +13,13 @@
         <h2 style="font-size:22px;color:var(--hijau-tua)">{{ $laporan->judul }}</h2>
         <span class="badge" style="margin:12px 0 22px">Selesai</span>
 
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+        <div class="grid-3 stat-baris">
             <div class="stat-krem"><div class="k">Total penjualan</div><div class="v">@rupiah($laporan->total_penjualan)</div></div>
             <div class="stat-krem"><div class="k">Jumlah pesanan</div><div class="v">{{ $laporan->jumlah_pesanan }}</div></div>
             <div class="stat-krem"><div class="k">Periode</div><div class="v">{{ $laporan->periode_label }}</div></div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr auto;gap:30px;align-items:end;margin-top:20px">
+        <div class="laporan-bawah">
             <div class="grafik terang" style="min-height:230px;max-width:520px">
                 @foreach ($grafik as $i => $g)
                     <div class="batang {{ $i === $puncak ? 'puncak' : '' }}" title="{{ $g['label'] }}: Rp {{ number_format($g['nilai'], 0, ',', '.') }}">

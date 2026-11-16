@@ -15,7 +15,7 @@
 @endphp
 
 @section('content')
-    <div class="form-samping" style="grid-template-columns:1fr 400px">
+    <div class="form-samping" style="--sisi:400px">
         <div class="tabel-wrap">
             <div class="tabel-scroll">
                 <table class="tabel">

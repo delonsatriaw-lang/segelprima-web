@@ -432,6 +432,11 @@ class ManajerPesananController extends Controller
 
         $pesanan->update(['status_pesanan' => Pesanan::SELESAI]);
 
+        $pesanan->loadMissing('klien');
+        Notifikasi::kirimAdmin('pesanan_selesai', 'Pesanan selesai · '.$pesanan->nomor,
+            ($pesanan->klien->nama_perusahaan ?? 'Klien').' mengonfirmasi pesanan '.$pesanan->nomor.' sudah diterima dan selesai.',
+            route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan], false));
+
         return redirect()->route('pesanan.show', $pesanan)
             ->with('success', 'Terima kasih! Pesanan '.$pesanan->nomor.' telah selesai.');
     }

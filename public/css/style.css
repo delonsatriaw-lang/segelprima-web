@@ -222,7 +222,7 @@ p { margin: 0; }
 .detail-produk .tombol { max-width: 380px; }
 
 /* Keranjang / checkout */
-.dua-kolom { display: grid; grid-template-columns: 1fr 392px; gap: 26px; align-items: start; }
+.dua-kolom { display: grid; grid-template-columns: 1fr var(--sisi, 392px); gap: 26px; align-items: start; }
 .item-keranjang { display: grid; grid-template-columns: 108px 1fr auto; gap: 22px; align-items: center; padding: 16px; }
 .item-keranjang + .item-keranjang { border-top: 1px solid var(--garis); }
 .thumb { width: 108px; height: 108px; border-radius: 12px; background: var(--krem); display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -370,7 +370,8 @@ p { margin: 0; }
 .grafik.terang .batang i { background: var(--hijau); }
 .grafik.terang .batang.puncak i { background: var(--mint); }
 
-.form-samping { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+.form-samping { display: grid; grid-template-columns: 1fr var(--sisi, 360px); gap: 24px; align-items: start; }
+.form-samping.depan { grid-template-columns: var(--sisi, 290px) 1fr; gap: 36px; }
 .panel { background: var(--permukaan); border: 1px solid var(--garis); border-radius: var(--radius); padding: 24px; margin-top: 24px; }
 .panel-judul { font-size: 17px; font-weight: 700; color: var(--teks); margin-bottom: 18px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
 .panel-grid { display: grid; grid-template-columns: 232px 1fr 1.6fr; gap: 30px; }
@@ -413,7 +414,7 @@ p { margin: 0; }
     .hero .seal-besar { width: 170px; right: 40px; top: auto; bottom: 20px; }
     .hero .seal-kecil { width: 90px; right: 180px; top: auto; bottom: 20px; }
     .produk-grid, .produk-grid.tiga { grid-template-columns: repeat(2, 1fr); }
-    .katalog, .detail-produk, .dua-kolom, .chat-halaman, .dashboard-grid, .form-samping, .panel-grid { grid-template-columns: 1fr; }
+    .katalog, .detail-produk, .dua-kolom, .chat-halaman, .dashboard-grid, .form-samping, .form-samping.depan, .panel-grid { grid-template-columns: 1fr; }
     .filter { position: static; }
     .detail-produk .galeri { height: 360px; }
     .chat-intro img { display: none; }
@@ -649,3 +650,139 @@ p { margin: 0; }
 .footer-klien p { margin: 0; color: var(--abu); font-size: 13px; }
 .chat-wa { padding: 10px 18px 16px; }
 .gelembung a { color: inherit; text-decoration: underline; word-break: break-all; }
+
+
+/* =========================================================
+   TAMBAHAN — komponen baru + perbaikan tampilan HP
+   (diletakkan paling akhir supaya mengalahkan aturan sebelumnya)
+   ========================================================= */
+
+/* Atribut hidden harus selalu menyembunyikan elemen (mengalahkan display:flex pada .jumlah dsb.) */
+[hidden] { display: none !important; }
+
+/* Teks bantuan umum (di luar .field) */
+.hint { color: var(--abu); font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+.info-kv .v + .hint, .info-kv .k + .v + .hint { margin-top: 8px; }
+
+/* Kartu hapus akun */
+.kartu-bahaya { border-color: #E6C0B8; background: #FAF1EE; }
+
+/* Pembantu grid (menggantikan style inline supaya bisa responsif) */
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; align-items: end; }
+.grid-3.stat-baris { gap: 20px; align-items: stretch; }
+.baris-tombol { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+.baris-tombol.sama { grid-template-columns: 1fr 1.15fr; gap: 16px; }
+.laporan-bawah { display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: end; margin-top: 20px; }
+
+/* Baris produk di halaman Kelola Pesanan (admin): foto, rincian, logo klien, subtotal */
+.item-ringkas.rinci { align-items: start; }
+.item-ringkas.rinci .thumb.kecil { margin-top: 2px; }
+.item-ringkas.rinci .item-isi { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item-ringkas.rinci .item-isi strong { overflow-wrap: anywhere; }
+.item-ringkas.rinci .harga { white-space: nowrap; align-self: start; padding-top: 2px; }
+.logo-klien { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--garis); }
+.logo-klien-label { display: block; font-size: 12px; font-weight: 600; color: var(--abu); margin-bottom: 8px; }
+.logo-klien-baris { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.logo-klien-gambar {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: 140px; height: 140px; padding: 8px; overflow: hidden;
+    background: var(--permukaan); border: 1px solid var(--garis); border-radius: 12px;
+}
+.logo-klien-gambar img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.logo-klien-gambar:hover { border-color: var(--hijau); }
+
+/* Notifikasi pop-up yang muncul langsung (tanpa muat ulang) */
+.toast + .toast { margin-top: 10px; }
+.toast.klik .toast-isi { cursor: pointer; }
+.toast.klik:hover { box-shadow: 0 12px 34px rgba(31, 61, 47, .26); }
+.toast-ikon svg { width: 14px; height: 14px; }
+
+/* ---------------- Tablet & HP ---------------- */
+@media (max-width: 960px) {
+    /* aturan .detail-produk di bagian tema berada setelah media query lama sehingga mengalahkannya */
+    .detail-produk { grid-template-columns: 1fr; gap: 24px; }
+    .detail-produk .galeri { width: 100%; max-width: 520px; margin: 0 auto; }
+    .spek-grid, .kotak-harga, .detail-produk .tombol, .kotak-logo { max-width: none; }
+
+    /* ikon keranjang, lonceng, akun merapat ke kanan bersama tombol menu */
+    .nav-keranjang { margin-left: auto; }
+    .nav-toggle { margin-left: 0; }
+
+    .grid-3 { grid-template-columns: 1fr; }
+    .laporan-bawah { grid-template-columns: 1fr; align-items: start; }
+    .chat-box { height: min(584px, 78vh); }
+}
+
+@media (max-width: 720px) {
+    /* Panel notifikasi selebar layar (sebelumnya terpotong di sisi kiri HP) */
+    .dropdown.notif-panel { position: fixed; left: 12px; right: 12px; top: 78px; width: auto; max-width: none; }
+    .notif-daftar { max-height: calc(100vh - 230px); }
+    .notif-item, .notif-halaman .notif-item { padding: 16px 18px; gap: 12px; }
+    .notif-kepala, .notif-halaman .notif-kepala { padding: 14px 18px; }
+
+    .toast-wrap { top: 12px; right: 12px; left: 12px; width: auto; }
+
+    /* Tabel berubah menjadi kartu per baris (label kolom diisi otomatis oleh app.js dari <thead>) */
+    .tabel-kartu, .tabel-kartu tbody, .tabel-kartu tr, .tabel-kartu td { display: block; width: 100%; }
+    .tabel-kartu thead { display: none; }
+    .tabel-kartu tr { padding: 12px 16px; border-top: 1px solid var(--garis); }
+    .tabel-kartu tbody tr:first-child { border-top: 0; }
+    .tabel-kartu td { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 0; border: 0; text-align: right; white-space: normal !important; }
+    .tabel-kartu td::before { content: attr(data-label); flex: none; max-width: 42%; font-size: 12px; font-weight: 700; color: var(--abu); text-align: left; }
+    .tabel-kartu td[data-label=""]::before, .tabel-kartu td:not([data-label])::before { display: none; }
+    .tabel-kartu td[data-label=""] { justify-content: flex-start; padding-top: 10px; text-align: left; }
+    .tabel-kartu td.kosong { display: block; text-align: center; padding: 28px 12px; }
+    .tabel-kartu tr.aktif { background: var(--hijau-pucat); }
+    .tabel-kartu .aksi { justify-content: flex-start; }
+
+    .grid-3.stat-baris { gap: 12px; }
+    .baris-tombol, .baris-tombol.sama { grid-template-columns: 1fr; }
+    .baris-aksi .pilih { width: 100% !important; }
+    .baris-aksi form { width: 100%; }
+}
+
+@media (max-width: 600px) {
+    /* Navbar klien: semua ikon harus muat di layar 360px */
+    .navbar .container { gap: 10px; }
+    .logo .teks { font-size: 18px; }
+    .logo .bulat { width: 32px; height: 32px; font-size: 16px; }
+    .notif-tombol { width: 40px; height: 40px; }
+    .notif-tombol svg { width: 21px; height: 21px; }
+    .notif-tombol .jumlah { min-width: 20px; height: 20px; font-size: 11px; top: -6px; right: -6px; }
+    .nav-akun .avatar { width: 32px; height: 32px; }
+    .nav-keranjang svg { width: 25px; height: 25px; }
+
+    .halaman { padding: 20px 0 80px; }
+    .judul-halaman { font-size: 23px; }
+    .judul-status { flex-wrap: wrap; gap: 8px; }
+
+    /* Panel admin */
+    .admin-utama { padding: 18px 14px 44px; }
+    .admin-kepala { flex-wrap: nowrap; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .admin-kepala > div:first-child { min-width: 0; flex: 1; }
+    .admin-kepala h1 { font-size: 20px; }
+    .admin-kepala p { font-size: 12.5px; margin-top: 4px; }
+    .stat .v { font-size: 26px; }
+    .stat { padding: 16px; }
+
+    .card, .panel { padding: 16px 14px; }
+    .panel-judul { flex-wrap: wrap; font-size: 16px; }
+    .kotak-tengah { margin-top: 24px; padding: 30px 18px 26px; }
+    .kotak-tengah.lebar { padding: 22px 16px; }
+    .modal-kotak { padding: 32px 22px 26px; }
+    .modal-kotak p { margin-bottom: 28px; }
+    .dua-tombol { margin-top: 28px; gap: 12px; }
+
+    .item-ringkas { grid-template-columns: 48px 1fr; gap: 12px; padding: 12px; }
+    .item-ringkas .harga { grid-column: 2; }
+    .thumb.kecil { width: 48px; height: 48px; }
+    .thumb.kecil img { width: 48px; }
+    .logo-klien-gambar { width: 120px; height: 120px; }
+
+    .btn { padding: 12px 18px; }
+    .btn-sm { padding: 9px 14px; }
+    .pagination .page { min-width: 38px; height: 38px; }
+    .auth-form h2 { font-size: 26px; }
+    .auth-form .sub { margin-bottom: 26px; }
+    .footer-klien .container { flex-direction: column; align-items: flex-start; }
+}

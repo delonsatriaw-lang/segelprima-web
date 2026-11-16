@@ -7,7 +7,7 @@
         <a href="{{ route('komplain.form') }}" class="btn btn-primary btn-sm">+ Ajukan komplain</a>
     </div>
 
-    <div class="dua-kolom" style="grid-template-columns:1fr 400px">
+    <div class="dua-kolom" style="--sisi:400px">
         <div class="tabel-wrap">
             <div class="tabel-scroll">
                 <table class="tabel">

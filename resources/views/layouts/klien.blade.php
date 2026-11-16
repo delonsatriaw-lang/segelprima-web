@@ -37,6 +37,7 @@
                     <span class="nama">{{ $klien->nama_pendek }}</span>
                 </button>
                 <div class="dropdown" id="menuAkun">
+                    <a href="{{ route('akun') }}">Akun saya</a>
                     <a href="{{ route('pesanan.index') }}">Pesanan saya</a>
                     <a href="{{ route('komplain.index') }}">Komplain saya</a>
                     <a href="{{ route('notifikasi.index') }}">Notifikasi</a>

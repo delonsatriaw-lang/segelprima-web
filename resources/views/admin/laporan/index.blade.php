@@ -4,7 +4,7 @@
 @section('sub', 'Tentukan periode dan format laporan.')
 
 @section('content')
-    <div class="form-samping" style="grid-template-columns:1fr 342px">
+    <div class="form-samping" style="--sisi:342px">
         <form method="POST" action="{{ route('admin.laporan.buat') }}" class="card" style="min-height:350px">
             @csrf
             <h3 class="card-title" style="margin-bottom:8px">Parameter laporan</h3>
@@ -25,7 +25,7 @@
                     <label><input type="radio" name="format_file" value="Excel" @checked(old('format_file') === 'Excel')><span>Excel</span></label>
                 </div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:30px">
+            <div class="baris-tombol" style="margin-top:30px">
                 <button type="submit" class="btn btn-primary btn-lg">Buat laporan</button>
                 <button type="submit" formmethod="GET" formaction="{{ route('admin.laporan.index') }}" class="btn btn-outline btn-lg" title="Hitung ringkasan tanpa menyimpan laporan">Pratinjau</button>
             </div>

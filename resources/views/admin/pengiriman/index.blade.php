@@ -15,7 +15,7 @@
             <p class="muted">Tidak ada pesanan yang menunggu dikirim. Pesanan muncul di sini setelah pembayarannya diterima.</p>
         @else
             <form method="POST" action="{{ $edit ? route('admin.pengiriman.update', $edit) : route('admin.pengiriman.store') }}"
-                  style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 24px;align-items:end">
+                  class="grid-3">
                 @csrf
                 @if ($edit) @method('PUT') @endif
                 <div class="field">

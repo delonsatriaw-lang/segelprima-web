@@ -45,15 +45,16 @@ class AppServiceProvider extends ServiceProvider
             $admin = $view->name() === 'layouts.admin';
             $user = auth($admin ? 'admin' : 'klien')->user();
 
-        if (! $user) {
-            return $view->with(['notifJumlah' => 0, 'notifTerbaru' => collect()]);
-        }
+            if (! $user) {
+                return $view->with(['notifJumlah' => 0, 'notifTerakhir' => 0, 'notifTerbaru' => collect()]);
+            }
 
-        $dasar = Notifikasi::untuk($admin ? 'admin' : 'klien', $admin ? null : $user->id_klien);
-        $view->with([
-            'notifJumlah' => (clone $dasar)->belumDibaca()->count(),
-            'notifTerbaru' => $dasar->orderByDesc('id_notifikasi')->limit(6)->get(),
-        ]);
+            $dasar = Notifikasi::untuk($admin ? 'admin' : 'klien', $admin ? null : $user->id_klien);
+            $view->with([
+                'notifJumlah' => (clone $dasar)->belumDibaca()->count(),
+                'notifTerakhir' => (int) (clone $dasar)->max('id_notifikasi'),
+                'notifTerbaru' => $dasar->orderByDesc('id_notifikasi')->limit(6)->get(),
+            ]);
         });
     }
 }

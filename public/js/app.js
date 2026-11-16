@@ -13,6 +13,9 @@
         document.querySelectorAll('.dropdown.open').forEach(function (d) {
             if (!d.parentElement.contains(e.target)) d.classList.remove('open');
         });
+        // tutup sidebar admin (tampilan HP) bila mengetuk di luar sidebar
+        var sb = document.querySelector('.sidebar.open');
+        if (sb && !sb.contains(e.target)) sb.classList.remove('open');
     });
 
     document.addEventListener('DOMContentLoaded', function () {
@@ -32,25 +35,161 @@
         initDropdown();
         initChatbot();
         initToast();
+        initTabel();
+        initNotifikasi();
     });
 
-    /* Notifikasi pop-up admin: hilang otomatis (lebih lama bila ada rincian), bisa ditutup manual */
+    /* Notifikasi pop-up: hilang otomatis (lebih lama bila ada rincian), bisa ditutup manual */
+    function pasangToast(toast) {
+        var timer;
+        function tutup() {
+            clearTimeout(timer);
+            toast.classList.add('keluar');
+            setTimeout(function () { toast.remove(); }, 260);
+        }
+        function jadwalkan() {
+            timer = setTimeout(tutup, toast.querySelector('ul') ? 12000 : 6000);
+        }
+        var x = toast.querySelector('[data-toast-tutup]');
+        if (x) x.addEventListener('click', function (e) { e.stopPropagation(); tutup(); });
+        toast.addEventListener('mouseenter', function () { clearTimeout(timer); });
+        toast.addEventListener('mouseleave', jadwalkan);
+        jadwalkan();
+    }
+
     function initToast() {
-        document.querySelectorAll('[data-toast]').forEach(function (toast) {
-            var timer;
-            function tutup() {
-                clearTimeout(timer);
-                toast.classList.add('keluar');
-                setTimeout(function () { toast.remove(); }, 260);
-            }
-            function jadwalkan() {
-                timer = setTimeout(tutup, toast.querySelector('ul') ? 12000 : 6000);
-            }
-            toast.querySelector('[data-toast-tutup]').addEventListener('click', tutup);
-            toast.addEventListener('mouseenter', function () { clearTimeout(timer); });
-            toast.addEventListener('mouseleave', jadwalkan);
-            jadwalkan();
+        document.querySelectorAll('[data-toast]').forEach(pasangToast);
+    }
+
+    /* Tabel -> kartu di HP: salin teks <th> ke atribut data-label tiap <td> (dipakai CSS pada layar kecil) */
+    function initTabel() {
+        document.querySelectorAll('table.tabel').forEach(function (tabel) {
+            var judul = Array.prototype.map.call(tabel.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+            if (!judul.length) return;
+            tabel.classList.add('tabel-kartu');
+            tabel.querySelectorAll('tbody tr').forEach(function (tr) {
+                Array.prototype.forEach.call(tr.children, function (td, i) {
+                    if (td.tagName !== 'TD' || td.colSpan > 1) return;
+                    td.setAttribute('data-label', judul[i] || '');
+                });
+            });
         });
+    }
+
+    /* Notifikasi langsung: tanya server tiap beberapa detik; bila ada yang baru -> pop-up, angka & isi lonceng ikut diperbarui */
+    function initNotifikasi() {
+        var lonceng = document.querySelector('[data-notif]');
+        if (!lonceng || !lonceng.dataset.cek) return;
+
+        var url = lonceng.dataset.cek;
+        var terakhir = parseInt(lonceng.dataset.terakhir || '0', 10) || 0;
+        var badge = lonceng.querySelector('[data-notif-jumlah]');
+        var daftar = lonceng.querySelector('[data-notif-daftar]');
+        var semua = lonceng.querySelector('[data-notif-semua]');
+        var judulAwal = document.title.replace(/^\(\d+\+?\)\s*/, '');
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        var csrf = meta ? meta.getAttribute('content') : '';
+        var berhenti = false;
+        var sedangCek = false;
+        var JEDA = 15000;
+
+        var IKON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+        var PERINGATAN = ['pembayaran_gagal', 'pembatalan_pesanan', 'akun_dihapus'];
+
+        function bukaNotifikasi(alamat) {
+            // alamat /baca memakai POST: tandai dibaca lalu diarahkan ke halaman tujuan
+            var f = document.createElement('form');
+            f.method = 'POST';
+            f.action = alamat;
+            var t = document.createElement('input');
+            t.type = 'hidden'; t.name = '_token'; t.value = csrf;
+            f.appendChild(t);
+            document.body.appendChild(f);
+            f.submit();
+        }
+
+        function bungkusToast() {
+            var wrap = document.querySelector('.toast-wrap');
+            if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'toast-wrap';
+                wrap.setAttribute('aria-live', 'polite');
+                document.body.appendChild(wrap);
+            }
+            return wrap;
+        }
+
+        function tampilToast(n) {
+            var toast = document.createElement('div');
+            toast.className = 'toast klik ' + (PERINGATAN.indexOf(n.jenis) >= 0 ? 'toast-peringatan' : 'toast-sukses');
+            toast.setAttribute('role', 'status');
+
+            var ikon = document.createElement('div');
+            ikon.className = 'toast-ikon';
+            ikon.setAttribute('aria-hidden', 'true');
+            ikon.innerHTML = IKON; // konstanta, bukan data dari server
+
+            var isi = document.createElement('div');
+            isi.className = 'toast-isi';
+            var judul = document.createElement('strong');
+            judul.textContent = n.judul;
+            var pesan = document.createElement('p');
+            pesan.textContent = n.pesan;
+            isi.appendChild(judul);
+            isi.appendChild(pesan);
+            isi.addEventListener('click', function () { bukaNotifikasi(n.baca); });
+
+            var tutup = document.createElement('button');
+            tutup.type = 'button';
+            tutup.className = 'toast-tutup';
+            tutup.setAttribute('data-toast-tutup', '');
+            tutup.setAttribute('aria-label', 'Tutup notifikasi');
+            tutup.textContent = '×';
+
+            toast.appendChild(ikon);
+            toast.appendChild(isi);
+            toast.appendChild(tutup);
+            bungkusToast().appendChild(toast);
+            pasangToast(toast);
+        }
+
+        function perbarui(data) {
+            var jumlah = data.jumlah || 0;
+            if (badge) {
+                badge.textContent = jumlah > 99 ? '99+' : String(jumlah);
+                badge.hidden = jumlah <= 0;
+            }
+            if (semua) semua.hidden = jumlah <= 0;
+            if (daftar) {
+                daftar.innerHTML = data.daftar || '<div class="notif-kosong">Belum ada notifikasi.</div>'; // HTML dirender server (Blade, sudah di-escape)
+            }
+            document.title = (jumlah > 0 ? '(' + (jumlah > 99 ? '99+' : jumlah) + ') ' : '') + judulAwal;
+        }
+
+        function cek() {
+            if (berhenti || sedangCek || document.hidden) return;
+            sedangCek = true;
+            fetch(url + '?sesudah=' + terakhir, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            })
+                .then(function (r) {
+                    // sesi habis -> server mengarahkan ke halaman login (bukan JSON): berhenti bertanya
+                    if (!r.ok || r.redirected) { berhenti = true; return null; }
+                    return r.json();
+                })
+                .then(function (data) {
+                    if (!data) return;
+                    (data.baru || []).slice(0, 3).forEach(tampilToast);
+                    if (data.terakhir > terakhir) terakhir = data.terakhir;
+                    perbarui(data);
+                })
+                .catch(function () { /* jaringan putus sebentar: coba lagi pada putaran berikutnya */ })
+                .then(function () { sedangCek = false; });
+        }
+
+        setInterval(cek, JEDA);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) cek(); });
     }
 
     /* Dropdown kustom: <select> asli tetap dipakai (nilai, validasi, kirim form), hanya tampilannya diganti */

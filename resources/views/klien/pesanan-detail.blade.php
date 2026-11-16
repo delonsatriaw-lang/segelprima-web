@@ -18,7 +18,7 @@
         <div class="alert alert-kuning">Surat pemesanan terkirim. Menunggu penawaran harga dari kami.</div>
     @endif
 
-    <div class="dua-kolom" style="grid-template-columns:1fr 442px">
+    <div class="dua-kolom" style="--sisi:442px">
         <div class="card">
             <h3 class="card-title">Rincian produk</h3>
             @foreach ($pesanan->detail as $d)

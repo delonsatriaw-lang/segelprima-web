@@ -53,8 +53,14 @@ Route::middleware('auth:klien,admin')->group(function () {
 Route::middleware('auth:klien')->group(function () {
     // Notifikasi
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('/notifikasi/cek', [NotifikasiController::class, 'cek'])->name('notifikasi.cek');
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id')->name('notifikasi.baca');
+
+    // Akun saya & hapus akun
+    Route::get('/akun', [ManajerKlienController::class, 'tampilAkun'])->name('akun');
+    Route::get('/akun/hapus', [ManajerKlienController::class, 'tampilKonfirmasiHapusAkun'])->name('akun.hapus.konfirmasi');
+    Route::delete('/akun', [ManajerKlienController::class, 'hapusAkun'])->middleware('throttle:5,1')->name('akun.hapus');
 
     // Keranjang & pemesanan
     Route::get('/keranjang', [ManajerPesananController::class, 'tampilKeranjang'])->name('keranjang');
@@ -101,6 +107,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
 
     // Notifikasi
     Route::get('notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
+    Route::get('notifikasi/cek', [NotifikasiController::class, 'cek'])->name('notifikasi.cek');
     Route::post('notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id')->name('notifikasi.baca');
 
@@ -133,7 +140,6 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::patch('pesanan/{pesanan}/tolak-pembayaran', [ManajerPembayaranController::class, 'tolakPembayaran'])->name('pesanan.tolak-pembayaran');
 
     // Pengiriman
-        // Pengiriman
     Route::get('pengiriman', [ManajerPengirimanController::class, 'mengelolaPengiriman'])->name('pengiriman.index');
     Route::post('pengiriman', [ManajerPengirimanController::class, 'simpanPengiriman'])->name('pengiriman.store');
     Route::put('pengiriman/{pengiriman}', [ManajerPengirimanController::class, 'ubahPengiriman'])->name('pengiriman.update');

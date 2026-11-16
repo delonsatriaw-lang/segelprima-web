@@ -42,21 +42,23 @@
                 <span>Kelola {{ $kelola->nomor }} · {{ $kelola->klien->nama_perusahaan ?? '-' }}</span>
                 @include('partials.badge', ['status' => $kelola->status_pesanan])
             </div>
-            <div class="form-samping" style="grid-template-columns:1fr 330px">
+            <div class="form-samping" style="--sisi:330px">
                 <div>
                     @foreach ($kelola->detail as $d)
-                        <div class="item-ringkas">
+                        <div class="item-ringkas rinci">
                             <div class="thumb kecil">@include('partials.foto-produk', ['produk' => $d])</div>
-                            <div>
+                            <div class="item-isi">
                                 <strong>{{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</strong>
                                 <small>{{ $d->spesifikasi }}@if ($d->harga_satuan !== null) · @rupiah($d->harga_satuan) / pcs @endif</small>
                                 @if ($d->file_logo)
-                                    <div style="margin-top:8px">
-                                        <small>Logo dari klien (untuk dicetak):</small><br>
-                                        <a href="{{ $d->logo_url }}" target="_blank" rel="noopener">
-                                            <img src="{{ $d->logo_url }}" alt="Logo klien" style="max-width:140px;max-height:100px;object-fit:contain;border:1px solid var(--garis);border-radius:8px;background:var(--krem);padding:4px">
-                                        </a><br>
-                                        <a href="{{ $d->logo_url }}" download class="small">Unduh logo</a>
+                                    <div class="logo-klien">
+                                        <span class="logo-klien-label">Logo dari klien (untuk dicetak)</span>
+                                        <div class="logo-klien-baris">
+                                            <a href="{{ $d->logo_url }}" target="_blank" rel="noopener" class="logo-klien-gambar" title="Buka logo ukuran penuh">
+                                                <img src="{{ $d->logo_url }}" alt="Logo klien">
+                                            </a>
+                                            <a href="{{ $d->logo_url }}" download class="btn btn-outline btn-sm">Unduh logo</a>
+                                        </div>
                                     </div>
                                 @endif
                             </div>
@@ -88,7 +90,7 @@
                             <button type="submit" class="btn btn-primary">Simpan harga &amp; terbitkan faktur</button>
                         </form>
                     @endif
-                    <div class="grid-2" style="margin-top:18px">
+                    <div class="grid-2 info-grid" style="margin-top:18px">
                         <div class="info-kv"><div class="k">Alamat pengiriman</div><div class="v">{{ $kelola->alamat_pengiriman }}</div></div>
                         <div class="info-kv"><div class="k">Kontak klien</div><div class="v">{{ $kelola->klien->contact_person ?? '-' }} · {{ $kelola->klien->nomor_telepon ?? '' }}</div></div>
                         <div class="info-kv"><div class="k">Catatan</div><div class="v" style="white-space:pre-line">{{ $kelola->catatan ?: '-' }}</div></div>
@@ -112,7 +114,7 @@
                         </div></div>
                     </div>
                 </div>
-                                <div>
+                <div>
                     <div class="info-kv">
                         <div class="k">Status pesanan</div>
                         <div class="v">@include('partials.badge', ['status' => $kelola->status_pesanan])</div>
