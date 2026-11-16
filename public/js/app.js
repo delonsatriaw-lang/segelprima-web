@@ -164,6 +164,26 @@
                 daftar.innerHTML = data.daftar || '<div class="notif-kosong">Belum ada notifikasi.</div>'; // HTML dirender server (Blade, sudah di-escape)
             }
             document.title = (jumlah > 0 ? '(' + (jumlah > 99 ? '99+' : jumlah) + ') ' : '') + judulAwal;
+            perbaruiLencana(data.lencana);
+        }
+
+        /* Angka penanda di menu samping Admin (jumlah pekerjaan yang menunggu), ikut diperbarui tanpa reload */
+        function perbaruiLencana(peta) {
+            if (!peta) return;
+            Object.keys(peta).forEach(function (rute) {
+                var el = document.querySelector('[data-lencana="' + rute + '"]');
+                if (!el) return;
+                var n = peta[rute] || 0;
+                el.textContent = n > 99 ? '99+' : String(n);
+                el.hidden = n <= 0;
+            });
+            document.querySelectorAll('[data-lencana-grup]').forEach(function (g) {
+                var grup = g.closest('details');
+                var total = 0;
+                if (grup) grup.querySelectorAll('[data-lencana]').forEach(function (e) { total += peta[e.getAttribute('data-lencana')] || 0; });
+                g.textContent = total > 99 ? '99+' : String(total);
+                g.hidden = total <= 0;
+            });
         }
 
         function cek() {

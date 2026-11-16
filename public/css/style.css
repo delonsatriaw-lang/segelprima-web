@@ -786,3 +786,14 @@ p { margin: 0; }
     .auth-form .sub { margin-bottom: 26px; }
     .footer-klien .container { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------------- Lencana angka di menu samping Admin ---------------- */
+.sidebar nav .nav-isi a { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lencana {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+    background: var(--merah); color: #fff; font-size: 11px; font-weight: 800; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.lencana[hidden] { display: none; }
+.lencana-grup { margin-left: auto; margin-right: 10px; }
+.sidebar nav details.nav-grup[open] > summary .lencana-grup { display: none; } /* grup terbuka: angka tampil di tiap menu */

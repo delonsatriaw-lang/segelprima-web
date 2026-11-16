@@ -13,6 +13,7 @@ use App\Http\Controllers\ManajerPesananController;
 use App\Http\Controllers\ManajerProdukController;
 use App\Http\Controllers\ManajerSpesifikasiController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,6 +23,22 @@ use Illuminate\Support\Facades\Route;
 | ManajerChatbot, ManajerLaporan
 |--------------------------------------------------------------------------
 */
+
+/* ---------- Berkas unggahan (/storage/...) ----------
+   Di Railway tautan simbolis public/storage tidak ada (dan tidak ikut di git), sehingga alamat /storage/... jadi 404.
+   Rute ini melayani berkas langsung dari disk "public". Bila tautan simbolis ada, server web yang melayani lebih dulu.
+   Foto produk terbuka untuk umum (dipakai di beranda); bukti transfer, logo, komplain, dsb. hanya untuk yang sudah login. */
+Route::get('/storage/{path}', function (string $path) {
+    if (str_contains($path, '..') || str_contains($path, "\0")) {
+        abort(404);
+    }
+    if (! str_starts_with($path, 'produk/') && ! auth('klien')->check() && ! auth('admin')->check()) {
+        abort(404);
+    }
+    abort_unless(Storage::disk('public')->exists($path), 404);
+
+    return Storage::disk('public')->response($path);
+})->where('path', '.*')->name('storage.berkas');
 
 /* ---------- Beranda (satu-satunya halaman yang boleh dilihat tamu) ---------- */
 Route::get('/', [ManajerProdukController::class, 'tampilBeranda'])->middleware('tanpa.admin')->name('beranda');
@@ -108,6 +125,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     // Notifikasi
     Route::get('notifikasi', [NotifikasiController::class, 'index'])->name('notifikasi.index');
     Route::get('notifikasi/cek', [NotifikasiController::class, 'cek'])->name('notifikasi.cek');
+    Route::get('notifikasi/diagnosa', [NotifikasiController::class, 'diagnosa'])->name('notifikasi.diagnosa');
     Route::post('notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id')->name('notifikasi.baca');
 

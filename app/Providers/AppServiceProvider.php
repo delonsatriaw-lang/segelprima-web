@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Notifikasi;
 use App\Services\Keranjang;
+use App\Services\LencanaAdmin;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Schema;
@@ -38,6 +39,11 @@ class AppServiceProvider extends ServiceProvider
         // Jumlah item keranjang untuk ikon di navbar
         View::composer('layouts.klien', function ($view) {
             $view->with('jumlahKeranjang', auth('klien')->check() ? Keranjang::jumlahItem() : 0);
+        });
+
+        // Angka penanda pekerjaan yang menunggu di menu samping Admin
+        View::composer('layouts.admin', function ($view) {
+            $view->with('lencana', LencanaAdmin::hitung());
         });
 
         // Lonceng notifikasi (navbar klien & header admin)

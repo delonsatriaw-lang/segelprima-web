@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
+use App\Services\LencanaAdmin;
 use Illuminate\Http\Request;
 
 class NotifikasiController extends Controller
@@ -39,6 +40,7 @@ class NotifikasiController extends Controller
         $terbaru = $this->dasar($request)->orderByDesc('id_notifikasi')->limit(6)->get();
 
         return response()->json([
+            'lencana' => $adm ? LencanaAdmin::hitung() : null,
             'jumlah' => $this->dasar($request)->belumDibaca()->count(),
             'terakhir' => (int) $this->dasar($request)->max('id_notifikasi'),
             'baru' => $baru->map(fn ($n) => [
@@ -49,7 +51,7 @@ class NotifikasiController extends Controller
                 'baca' => route($adm ? 'admin.notifikasi.baca' : 'notifikasi.baca', $n->id_notifikasi, false),
             ])->values(),
             'daftar' => $terbaru->map(fn ($n) => view('partials.notif-item', ['n' => $n])->render())->implode(''),
-        ]);
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
     /** Tandai satu notifikasi dibaca, lalu buka halaman tujuannya */
@@ -66,5 +68,21 @@ class NotifikasiController extends Controller
         $this->dasar($request)->belumDibaca()->update(['sudah_dibaca' => true]);
 
         return back();
+    }
+
+    /** Halaman diagnosa (khusus Admin): mencoba menyimpan notifikasi dan menampilkan penyebab bila gagal */
+    public function diagnosa()
+    {
+        $galat = Notifikasi::uji();
+        $kolom = [];
+        try {
+            $kolom = \Illuminate\Support\Facades\DB::select(
+                "SELECT COLUMN_NAME, COLUMN_KEY, EXTRA, COLUMN_DEFAULT, IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notifikasi'"
+            );
+        } catch (\Throwable $e) {
+            $kolom = [];
+        }
+
+        return response()->view('notifikasi.diagnosa', ['galat' => $galat, 'kolom' => $kolom]);
     }
 }
