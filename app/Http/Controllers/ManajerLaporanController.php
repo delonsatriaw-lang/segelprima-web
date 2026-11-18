@@ -7,8 +7,6 @@ use App\Models\Pesanan;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -67,12 +65,7 @@ class ManajerLaporanController extends Controller
             'format_file' => $data['format_file'],
         ]);
 
-        // File hanya arsip: kegagalan menyimpannya tidak boleh menggagalkan pembuatan laporan
-        try {
-            $laporan->update(['file_laporan' => $this->simpanFile($laporan, $data['format_file'] === 'PDF' ? 'pdf' : 'excel')]);
-        } catch (\Throwable $e) {
-            Log::error('Gagal menyimpan file laporan: '.$e->getMessage(), ['id_laporan' => $laporan->id_laporan]);
-        }
+        $laporan->update(['file_laporan' => $this->simpanFile($laporan, $data['format_file'] === 'PDF' ? 'pdf' : 'excel')]);
 
         return redirect()->route('admin.laporan.show', $laporan);
     }
@@ -88,26 +81,20 @@ class ManajerLaporanController extends Controller
         ]);
     }
 
-    /**
-     * unduhLaporan(): file dibuat saat diminta lalu langsung dikirim ke peramban,
-     * tanpa membaca dari disk (disk server hosting bisa kosong setelah deploy ulang).
-     */
+    /** unduhLaporan(): file yang tersimpan dipakai; format lain dibuat saat diminta */
     public function unduhLaporan(LaporanPenjualan $laporan, string $format)
     {
-        try {
-            $isi = $this->buatIsi($laporan, $format);
-        } catch (\Throwable $e) {
-            Log::error('Gagal membuat file laporan '.$format.': '.$e->getMessage(), ['id_laporan' => $laporan->id_laporan]);
+        $formatTersimpan = $laporan->format_file === 'PDF' ? 'pdf' : 'excel';
+        $path = $laporan->file_laporan;
 
-            return redirect()->route('admin.laporan.show', $laporan)
-                ->with('error', 'Laporan belum dapat diunduh. Silakan coba lagi.');
+        if ($format !== $formatTersimpan || ! $path || ! Storage::disk('public')->exists($path)) {
+            $path = $this->simpanFile($laporan, $format);
+            if ($format === $formatTersimpan) {
+                $laporan->update(['file_laporan' => $path]);
+            }
         }
 
-        return response($isi, 200, [
-            'Content-Type' => $format === 'pdf' ? 'application/pdf' : 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="'.$this->namaFile($laporan, $format).'"',
-            'Content-Length' => strlen($isi),
-        ]);
+        return Storage::disk('public')->download($path, $this->namaFile($laporan, $format));
     }
 
     public function hapusLaporan(LaporanPenjualan $laporan)
@@ -163,27 +150,21 @@ class ManajerLaporanController extends Controller
         return $batang;
     }
 
-    /** Membuat isi file: PDF (dompdf) atau Excel (.xls berbasis tabel HTML) */
-    private function buatIsi(LaporanPenjualan $laporan, string $format): string
+    /** Membuat file PDF (dompdf) atau Excel (.xls berbasis tabel HTML) di storage/app/public/laporan */
+    private function simpanFile(LaporanPenjualan $laporan, string $format): string
     {
         $hasil = $this->hitung($laporan->periode_awal, $laporan->periode_akhir);
         $data = ['laporan' => $laporan, 'pesanan' => $hasil['pesanan']];
 
         if ($format === 'pdf') {
-            // dompdf menyimpan cache font di storage/fonts; foldernya dipastikan ada
-            File::ensureDirectoryExists(storage_path('fonts'));
-
-            return Pdf::loadView('admin.laporan.pdf', $data)->setPaper('a4', 'portrait')->output();
+            $path = 'laporan/laporan-'.$laporan->id_laporan.'.pdf';
+            $isi = Pdf::loadView('admin.laporan.pdf', $data)->setPaper('a4', 'portrait')->output();
+        } else {
+            $path = 'laporan/laporan-'.$laporan->id_laporan.'.xls';
+            $isi = view('admin.laporan.excel', $data)->render();
         }
 
-        return view('admin.laporan.excel', $data)->render();
-    }
-
-    /** Menyimpan arsip file laporan di storage/app/public/laporan */
-    private function simpanFile(LaporanPenjualan $laporan, string $format): string
-    {
-        $path = 'laporan/laporan-'.$laporan->id_laporan.($format === 'pdf' ? '.pdf' : '.xls');
-        Storage::disk('public')->put($path, $this->buatIsi($laporan, $format));
+        Storage::disk('public')->put($path, $isi);
 
         return $path;
     }
