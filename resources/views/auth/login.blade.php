@@ -26,10 +26,7 @@
         </div>
         <div class="baris-lupa">
             <span class="muted">Belum bisa masuk?</span>
-            <a href="#" data-toggle="#infoLupa">Lupa kata sandi?</a>
-        </div>
-        <div id="infoLupa" class="alert alert-kuning hidden" data-kelas="hidden" style="margin-top:-30px">
-            Silakan hubungi admin ELID melalui email atau telepon perusahaan untuk mengatur ulang kata sandi.
+            <a href="{{ route('password.request') }}">Lupa password?</a>
         </div>
         <button type="submit" class="btn btn-primary btn-block btn-lg">Masuk</button>
     </form>

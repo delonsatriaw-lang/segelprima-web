@@ -26,25 +26,24 @@
                     <div class="thumb kecil">@include('partials.foto-produk', ['produk' => $d])</div>
                     <div>
                         <strong>{{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</strong>
-                        <small>{{ $d->spesifikasi }}@if ($adaHarga) · @rupiah($d->harga_satuan)/pcs @endif</small>
+                        <small>{{ $d->spesifikasi }}</small>
                         @if ($d->file_logo)
                             <small style="display:block">Logo cetak: <a href="{{ $d->logo_url }}" target="_blank" rel="noopener">lihat logo</a></small>
                         @endif
                     </div>
-                    @if ($adaHarga)
-                        <div class="harga">@rupiah($d->hitungSubtotal())</div>
-                    @endif
                 </div>
             @endforeach
+
+            {{-- Harga satuan, subtotal, dan total ditampilkan jelas dalam daftar rincian (bukan diselipkan di spesifikasi) --}}
+            @if ($adaHarga)
+                @include('partials.rincian-harga', ['pesanan' => $pesanan])
+            @endif
 
             <div class="info-kv" style="margin-top:40px"><div class="k">Alamat pengiriman</div><div class="v">{{ $pesanan->alamat_pengiriman }}</div></div>
             @if ($pesanan->catatan)
                 <div class="info-kv"><div class="k">Catatan</div><div class="v" style="white-space:pre-line">{{ $pesanan->catatan }}</div></div>
             @endif
-            <div class="info-kv" @if (! $adaHarga) style="margin:0" @endif><div class="k">Tanggal pesan</div><div class="v">{{ $pesanan->tanggal_pesan->translatedFormat('d F Y') }}</div></div>
-            @if ($adaHarga)
-                <div class="info-kv" style="margin:0"><div class="k">Total pesanan</div><div class="v besar">@rupiah($pesanan->total)</div></div>
-            @endif
+            <div class="info-kv" style="margin:0"><div class="k">Tanggal pesan</div><div class="v">{{ $pesanan->tanggal_pesan->translatedFormat('d F Y') }}</div></div>
         </div>
 
         <div>
@@ -60,12 +59,13 @@
                     <h3 class="card-title">Status pembayaran</h3>
                     @if ($status === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
                         <p class="muted">Belum ada tagihan. Harga akan dikonfirmasi tim kami setelah surat pemesanan diterima.</p>
-                    @elseif ($status === \App\Models\Pesanan::MENUNGGU_PEMBAYARAN)
-                        @if ($pesanan->catatan_verifikasi)
+                    @elseif ($pesanan->bisaDibayar())
+                        @if ($pesanan->pembayaranDitolak())
+                            <div class="info-kv"><div class="k">Status pembayaran</div><div class="v">@include('partials.badge', ['status' => $status])</div></div>
                             <div class="alert alert-error" style="margin:0 0 14px">
                                 <strong>Bukti transfer ditolak.</strong><br>
-                                Alasan: {{ $pesanan->catatan_verifikasi }}<br>
-                                Silakan unggah ulang bukti transfer yang benar.
+                                Alasan: {{ $pesanan->catatan_verifikasi ?: '-' }}<br>
+                                Silakan unggah ulang bukti transfer yang benar, atau batalkan pesanan bila tidak jadi.
                             </div>
                         @endif
                         @if ($pesanan->nomor_faktur)
@@ -106,7 +106,7 @@
 
             <div class="dua-tombol" style="margin-top:20px">
                 @if ($pesanan->bisaDibayar())
-                    <a href="{{ route('pembayaran.form', $pesanan) }}" class="btn btn-primary">Bayar via Transfer</a>
+                    <a href="{{ route('pembayaran.form', $pesanan) }}" class="btn btn-primary">{{ $pesanan->pembayaranDitolak() ? 'Unggah ulang bukti transfer' : 'Bayar via Transfer' }}</a>
                 @elseif ($pesanan->bisaDiselesaikan())
                     <a href="{{ route('pesanan.terima', $pesanan) }}" class="btn btn-primary">Pesanan selesai</a>
                 @else

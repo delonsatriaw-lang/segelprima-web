@@ -49,7 +49,7 @@
                             <div class="thumb kecil">@include('partials.foto-produk', ['produk' => $d])</div>
                             <div class="item-isi">
                                 <strong>{{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</strong>
-                                <small>{{ $d->spesifikasi }}@if ($d->harga_satuan !== null) · @rupiah($d->harga_satuan) / pcs @endif</small>
+                                <small>{{ $d->spesifikasi }}</small>
                                 @if ($d->file_logo)
                                     <div class="logo-klien">
                                         <span class="logo-klien-label">Logo dari klien (untuk dicetak)</span>
@@ -62,11 +62,13 @@
                                     </div>
                                 @endif
                             </div>
-                            @if ($d->harga_satuan !== null)
-                                <div class="harga">@rupiah($d->hitungSubtotal())</div>
-                            @endif
                         </div>
                     @endforeach
+
+                    {{-- Harga satuan, subtotal, dan total dalam daftar rincian --}}
+                    @if ($kelola->hargaSudahDitetapkan())
+                        @include('partials.rincian-harga', ['pesanan' => $kelola])
+                    @endif
 
                     {{-- Penawaran harga: Admin mengisi harga per pcs sesuai keputusan Owner --}}
                     @if ($kelola->status_pesanan === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
@@ -149,7 +151,7 @@
                         </div>
 
                         <form method="POST" action="{{ route('admin.pesanan.verifikasi-pembayaran', $kelola) }}"
-                              onsubmit="return confirm('Setujui pembayaran ini? Status pesanan menjadi Diproses.')">
+                              onsubmit="return confirm('Setujui pembayaran ini? Status pesanan menjadi Diproses dan Klien menerima email konfirmasi.')">
                             @csrf
                             @method('PATCH')
                             <button type="submit" class="btn btn-primary btn-block">Setujui pembayaran</button>
@@ -159,17 +161,18 @@
                             @csrf
                             @method('PATCH')
                             <div class="field">
-                                <label for="catatan_verifikasi">Alasan penolakan</label>
-                                <input type="text" id="catatan_verifikasi" name="catatan_verifikasi" maxlength="500" required
-                                       value="{{ old('catatan_verifikasi') }}" placeholder="Mis. nominal tidak sesuai faktur">
+                                <label for="catatan_verifikasi">Alasan penolakan <span style="color:#b3261e">*</span> (wajib diisi)</label>
+                                <textarea id="catatan_verifikasi" name="catatan_verifikasi" rows="3" minlength="5" maxlength="500" required
+                                          placeholder="Mis. nominal transfer tidak sesuai faktur">{{ old('catatan_verifikasi') }}</textarea>
                                 @error('catatan_verifikasi') <div class="error">{{ $message }}</div> @enderror
+                                <div class="hint">Alasan ini ditampilkan ke Klien di detail pesanan dan dikirim ke email Klien.</div>
                             </div>
                             <button type="submit" class="btn btn-danger btn-block">Tolak bukti transfer</button>
                         </form>
                         <div style="height:16px"></div>
-                    @elseif ($kelola->status_pesanan === \App\Models\Pesanan::MENUNGGU_PEMBAYARAN && $kelola->catatan_verifikasi)
-                        <div class="info-kv"><div class="k">Bukti transfer ditolak</div><div class="v">{{ $kelola->catatan_verifikasi }}</div>
-                            <div class="hint">Menunggu Klien mengunggah ulang bukti transfer.</div></div>
+                    @elseif ($kelola->pembayaranDitolak())
+                        <div class="info-kv"><div class="k">Alasan penolakan pembayaran</div><div class="v" style="white-space:pre-line">{{ $kelola->catatan_verifikasi ?: '-' }}</div>
+                            <div class="hint">Menunggu Klien mengunggah ulang bukti transfer (atau membatalkan pesanan).</div></div>
                     @endif
 
                     {{-- Pesanan dibatalkan Klien: alasan + pengembalian dana --}}

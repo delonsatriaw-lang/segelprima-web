@@ -56,6 +56,7 @@
 <main class="halaman">
     <div class="container">
         @include('partials.alert', ['tanpaDaftarError' => $tanpaDaftarError ?? false])
+        @include('partials.banner-verifikasi')
         @yield('content')
     </div>
 </main>

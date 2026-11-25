@@ -5,10 +5,10 @@
     <h1 class="judul-halaman">Pembayaran</h1>
     <p class="sub-halaman">Transfer ke rekening PT Elid Inti Kemasan sesuai faktur, lalu unggah bukti transfer.</p>
 
-    @if ($pesanan->catatan_verifikasi)
+    @if ($pesanan->pembayaranDitolak())
         <div class="alert alert-error">
-            <strong>Bukti transfer sebelumnya ditolak.</strong>
-            Alasan: {{ $pesanan->catatan_verifikasi }} Silakan unggah ulang bukti transfer yang benar.
+            <strong>Pembayaran ditolak.</strong>
+            Alasan: {{ $pesanan->catatan_verifikasi ?: '-' }}<br>Silakan unggah ulang bukti transfer yang benar.
         </div>
     @endif
 
