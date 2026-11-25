@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Notifikasi;
 use App\Models\Pengiriman;
 use App\Models\Pesanan;
+use App\Services\EmailKlien;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,8 @@ class ManajerPengirimanController extends Controller
             'Kurir internal ELID sedang mengantar pesanan Anda. Tanggal kirim: '.Carbon::parse($data['tanggal_kirim'])->translatedFormat('d F Y').'.',
             route('pesanan.show', $pesanan, false));
 
+        EmailKlien::pesananDikirim($pesanan);
+
         return redirect()->route('admin.pengiriman.index')->with('success', 'Data pengiriman disimpan. Status pesanan menjadi Dikirim.');
     }
 
@@ -87,7 +90,9 @@ class ManajerPengirimanController extends Controller
             Notifikasi::kirimKlien($pesanan->id_klien, 'pesanan_sampai', 'Pesanan '.$pesanan->nomor.' sudah sampai',
             'Silakan periksa barang Anda. Bila sudah sesuai, tekan "Pesanan selesai". Ada masalah? Ajukan komplain.',
             route('pesanan.show', $pesanan, false));
-        
+
+        EmailKlien::pesananSampai($pesanan->fresh());
+
         return redirect()->route('admin.pengiriman.index')
             ->with('success', 'Pesanan '.$pengiriman->pesanan->nomor.' ditandai sudah sampai. Menunggu klien menyelesaikan pesanan.');
     }

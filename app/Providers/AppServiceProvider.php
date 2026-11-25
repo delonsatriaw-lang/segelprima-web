@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Mail\Transport\BrevoTransport;
 use App\Models\Notifikasi;
 use App\Services\Keranjang;
 use App\Services\LencanaAdmin;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Menghindari error "key too long" pada MySQL / MariaDB versi lama
         Schema::defaultStringLength(191);
+
+        // Mailer "brevo": kirim email lewat API Brevo (HTTPS), karena Railway paket Hobby memblokir SMTP
+        Mail::extend('brevo', fn (array $config) => new BrevoTransport(
+            (string) ($config['key'] ?? ''),
+            (int) ($config['timeout'] ?? 15),
+        ));
 
         // @rupiah($angka)  -> Rp 315.000
         Blade::directive('rupiah', function ($ekspresi) {

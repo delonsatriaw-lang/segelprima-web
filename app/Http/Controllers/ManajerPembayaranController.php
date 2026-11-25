@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
+use App\Services\EmailKlien;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,8 +17,9 @@ use Illuminate\Support\Facades\Validator;
  * Pembayaran lewat transfer bank sesuai faktur (tanpa payment gateway):
  *  1. Klien transfer ke rekening PT Elid Inti Kemasan lalu mengunggah bukti transfer
  *     (pesanan: Menunggu Pembayaran -> Menunggu Verifikasi Pembayaran).
- *  2. Admin memeriksa bukti: menyetujui (-> Diproses) atau menolak dengan alasan (-> kembali Menunggu Pembayaran,
- *     Klien dapat mengunggah ulang).
+ *  2. Admin memeriksa bukti: menyetujui (-> Diproses) atau menolak dengan alasan wajib (-> Pembayaran Ditolak).
+ *  3. Pembayaran Ditolak: Klien mengunggah ulang bukti transfer (-> Menunggu Verifikasi Pembayaran) atau membatalkan pesanan.
+ *  Setiap keputusan Admin juga dikirim ke email Klien (App\Services\EmailKlien).
  */
 class ManajerPembayaranController extends Controller
 {
@@ -30,7 +32,7 @@ class ManajerPembayaranController extends Controller
 
         if (! $pesanan->bisaDibayar()) {
             return redirect()->route('pesanan.show', $pesanan)
-                ->with('error', 'Pesanan ini tidak sedang menunggu pembayaran.');
+                ->with('error', 'Pesanan ini tidak sedang menunggu pembayaran atau unggah ulang bukti transfer.');
         }
 
         return view('klien.pembayaran', [
@@ -46,7 +48,7 @@ class ManajerPembayaranController extends Controller
 
         if (! $pesanan->bisaDibayar()) {
             return redirect()->route('pesanan.show', $pesanan)
-                ->with('error', 'Pesanan ini tidak sedang menunggu pembayaran.');
+                ->with('error', 'Pesanan ini tidak sedang menunggu pembayaran atau unggah ulang bukti transfer.');
         }
 
         $validator = $this->validasiBukti($request);
@@ -61,7 +63,7 @@ class ManajerPembayaranController extends Controller
             DB::transaction(function () use ($pesanan, $path, &$buktiLama) {
                 $p = Pesanan::lockForUpdate()->find($pesanan->id_pesanan);
                 if (! $p->bisaDibayar()) {
-                    throw new \DomainException('Pesanan ini tidak sedang menunggu pembayaran.');
+                    throw new \DomainException('Pesanan ini tidak sedang menunggu pembayaran atau unggah ulang bukti transfer.');
                 }
 
                 $buktiLama = $p->bukti_transfer; // bukti yang ditolak sebelumnya, diganti unggahan baru
@@ -121,7 +123,7 @@ class ManajerPembayaranController extends Controller
         $items = Pesanan::with(['klien', 'detail'])
             ->where('status_pesanan', '!=', Pesanan::DIBATALKAN)
             ->where(function ($q) {
-                $q->whereIn('status_pesanan', [Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::MENUNGGU_VERIFIKASI])
+                $q->whereIn('status_pesanan', [Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::MENUNGGU_VERIFIKASI, Pesanan::PEMBAYARAN_DITOLAK])
                     ->orWhereNotNull('bukti_transfer');
             })
             ->orderByRaw('CASE WHEN status_pesanan = ? THEN 0 ELSE 1 END', [Pesanan::MENUNGGU_VERIFIKASI])
@@ -151,16 +153,23 @@ class ManajerPembayaranController extends Controller
             'Pembayaran pesanan '.$pesanan->nomor.' telah dikonfirmasi',
             route('pesanan.show', $pesanan, false));
 
+        EmailKlien::pembayaranDikonfirmasi($pesanan->fresh());
+
         return redirect()->route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan])
             ->with('success', 'Pembayaran '.$pesanan->nomor.' dikonfirmasi. Pesanan masuk tahap Diproses.');
     }
 
-    /** Admin menolak bukti transfer: kembali ke Menunggu Pembayaran dengan alasan; Klien dapat mengunggah ulang */
+    /** Admin menolak bukti transfer: status Pembayaran Ditolak dengan alasan (wajib diisi); Klien dapat mengunggah ulang */
     public function tolakPembayaran(Request $request, Pesanan $pesanan)
     {
+        $request->merge(['catatan_verifikasi' => trim((string) $request->input('catatan_verifikasi'))]);
         $data = $request->validate([
-            'catatan_verifikasi' => 'required|string|max:500',
-        ], [], ['catatan_verifikasi' => 'Alasan penolakan']);
+            'catatan_verifikasi' => 'required|string|min:5|max:500',
+        ], [
+            'catatan_verifikasi.required' => 'Alasan penolakan wajib diisi.',
+            'catatan_verifikasi.min' => 'Alasan penolakan minimal 5 karakter.',
+            'catatan_verifikasi.max' => 'Alasan penolakan maksimal 500 karakter.',
+        ], ['catatan_verifikasi' => 'Alasan penolakan']);
 
         try {
             DB::transaction(function () use ($pesanan, $data) {
@@ -170,7 +179,7 @@ class ManajerPembayaranController extends Controller
                 }
 
                 $p->update([
-                    'status_pesanan' => Pesanan::MENUNGGU_PEMBAYARAN,
+                    'status_pesanan' => Pesanan::PEMBAYARAN_DITOLAK,
                     'catatan_verifikasi' => $data['catatan_verifikasi'],
                 ]);
             });
@@ -182,7 +191,9 @@ class ManajerPembayaranController extends Controller
             'Bukti transfer pesanan '.$pesanan->nomor.' ditolak. Alasan: '.$data['catatan_verifikasi'].' Silakan unggah ulang.',
             route('pesanan.show', $pesanan, false));
 
+        EmailKlien::pembayaranDitolak($pesanan->fresh());
+
         return redirect()->route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan])
-            ->with('success', 'Bukti transfer '.$pesanan->nomor.' ditolak. Klien dapat mengunggah ulang.');
+            ->with('success', 'Bukti transfer '.$pesanan->nomor.' ditolak (status: Pembayaran Ditolak). Klien sudah diberi notifikasi dan email, dan dapat mengunggah ulang.');
     }
 }

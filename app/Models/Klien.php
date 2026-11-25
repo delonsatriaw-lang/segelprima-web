@@ -19,9 +19,25 @@ class Klien extends Authenticatable
     ];
     protected $hidden = ['password'];
 
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+    ];
+
     public function getRememberTokenName()
     {
         return '';
+    }
+
+    /** Email sudah diverifikasi lewat tautan di email (syarat membuat pesanan) */
+    public function sudahVerifikasiEmail(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    /** Email untuk "Lupa kata sandi" (Password broker) */
+    public function getEmailForPasswordReset()
+    {
+        return $this->email;
     }
 
     public function pesanan()

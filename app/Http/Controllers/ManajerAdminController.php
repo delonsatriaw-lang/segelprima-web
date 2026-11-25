@@ -43,8 +43,8 @@ class ManajerAdminController extends Controller
     public function tampilDashboard()
     {
         $statistik = [
-            // Pesanan baru: menunggu penawaran harga, menunggu pembayaran, atau sudah dibayar tetapi belum dikirim
-            'pesanan_baru' => Pesanan::whereIn('status_pesanan', [Pesanan::MENUNGGU_PENAWARAN, Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::DIPROSES])
+            // Pesanan baru: menunggu penawaran harga, menunggu pembayaran / pembayaran ditolak, atau sudah dibayar tetapi belum dikirim
+            'pesanan_baru' => Pesanan::whereIn('status_pesanan', [Pesanan::MENUNGGU_PENAWARAN, Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::PEMBAYARAN_DITOLAK, Pesanan::DIPROSES])
                 ->whereDoesntHave('pengiriman')->count(),
             'menunggu_penawaran' => Pesanan::where('status_pesanan', Pesanan::MENUNGGU_PENAWARAN)->count(),
             'menunggu_verifikasi' => Pesanan::where('status_pesanan', Pesanan::MENUNGGU_VERIFIKASI)->count(),

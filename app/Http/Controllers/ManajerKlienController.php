@@ -5,13 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Admin;
 use App\Models\Klien;
 use App\Models\Notifikasi;
+use App\Services\EmailKlien;
 use App\Services\Keranjang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Validation\Rules\Password as AturanPassword;
 
 /**
  * ManajerKlien (class diagram): +registrasi() +login() +logout()  (+ hapusAkun())
+ *  + verifikasiEmail() / kirimUlangVerifikasi(): Klien wajib memverifikasi email sebelum membuat pesanan
+ *  + kirimTautanReset() / resetPassword(): lupa kata sandi lewat email
  * Halaman: MenuAutentikasiKlien (tampilRegistrasi, tampilLogin, tampilKonfirmasiLogout)
  * Halaman login ini khusus Klien; Admin memakai /admin/login (ManajerAdminController).
  */
@@ -44,7 +49,109 @@ class ManajerKlienController extends Controller
         Auth::guard('klien')->login($klien);
         $request->session()->regenerate();
 
-        return redirect()->route('beranda')->with('success', 'Registrasi berhasil. Selamat datang di ELID!');
+        // Email verifikasi (gagal kirim tidak menggagalkan registrasi; Klien bisa klik "Kirim ulang")
+        $terkirim = EmailKlien::verifikasiEmail($klien);
+
+        return redirect()->route('beranda')->with('success', $terkirim
+            ? 'Registrasi berhasil. Selamat datang di ELID! Kami sudah mengirim tautan verifikasi ke '.$klien->email.'. Verifikasi email Anda agar dapat membuat pesanan.'
+            : 'Registrasi berhasil. Selamat datang di ELID! Email verifikasi belum terkirim, klik "Kirim ulang email verifikasi" agar dapat membuat pesanan.');
+    }
+
+    /* ======================= VERIFIKASI EMAIL ======================= */
+
+    /** Tautan dari email (bertanda tangan & berlaku 24 jam). Bisa dibuka tanpa login, mis. dari HP. */
+    public function verifikasiEmail(Request $request, int $id, string $hash)
+    {
+        $klien = Klien::find($id);
+
+        if (! $klien || ! hash_equals(sha1($klien->email), $hash)) {
+            return redirect()->route(auth('klien')->check() ? 'beranda' : 'login')
+                ->with('error', 'Tautan verifikasi tidak valid. Silakan minta kirim ulang email verifikasi.');
+        }
+
+        if (! $klien->sudahVerifikasiEmail()) {
+            $klien->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        $pesan = 'Email '.$klien->email.' berhasil diverifikasi. Sekarang Anda dapat membuat pesanan.';
+
+        return auth('klien')->check()
+            ? redirect()->route('beranda')->with('success', $pesan)
+            : redirect()->route('login')->with('success', $pesan.' Silakan masuk.');
+    }
+
+    public function kirimUlangVerifikasi(Request $request)
+    {
+        $klien = $request->user('klien');
+
+        if ($klien->sudahVerifikasiEmail()) {
+            return back()->with('success', 'Email Anda sudah terverifikasi.');
+        }
+
+        return EmailKlien::verifikasiEmail($klien)
+            ? back()->with('success', 'Email verifikasi sudah dikirim ulang ke '.$klien->email.'. Periksa juga folder Spam.')
+            : back()->with('error', 'Email verifikasi gagal dikirim. Coba lagi beberapa saat lagi atau hubungi admin ELID.');
+    }
+
+    /* ======================= LUPA KATA SANDI ======================= */
+
+    public function tampilLupaPassword()
+    {
+        return view('auth.lupa-password');
+    }
+
+    /** Mengirim tautan reset ke email Klien. Pesan selalu sama agar tidak membocorkan email mana yang terdaftar. */
+    public function kirimTautanReset(Request $request)
+    {
+        $request->validate(['email' => 'required|email'], [], ['email' => 'Email']);
+
+        $status = Password::broker('klien')->sendResetLink(
+            ['email' => trim($request->input('email'))],
+            function (Klien $klien, string $token) {
+                EmailKlien::resetPassword($klien, $token);
+            }
+        );
+
+        if ($status === Password::RESET_THROTTLED) {
+            return back()->withInput()->withErrors(['email' => 'Tunggu sebentar sebelum meminta tautan baru.']);
+        }
+
+        return back()->with('success', 'Jika email tersebut terdaftar, tautan untuk mengatur ulang kata sandi sudah kami kirim. Periksa kotak masuk dan folder Spam.');
+    }
+
+    public function tampilResetPassword(Request $request, string $token)
+    {
+        return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => ['required', 'string', 'confirmed', AturanPassword::min(8)],
+        ], [], ['password' => 'Kata sandi baru']);
+
+        $status = Password::broker('klien')->reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (Klien $klien, string $password) {
+                // Membuka tautan dari email = membuktikan email miliknya, sekaligus dianggap terverifikasi
+                $klien->forceFill([
+                    'password' => Hash::make($password),
+                    'email_verified_at' => $klien->email_verified_at ?? now(),
+                ])->save();
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('login')->with('success', 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.');
+        }
+
+        return back()->withInput($request->only('email'))->withErrors(['email' => match ($status) {
+            Password::INVALID_TOKEN => 'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa. Silakan minta tautan baru.',
+            Password::INVALID_USER => 'Email tidak terdaftar sebagai akun Klien.',
+            default => 'Kata sandi gagal diubah. Silakan coba lagi.',
+        }]);
     }
 
     public function tampilLogin()

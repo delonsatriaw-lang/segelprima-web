@@ -9,6 +9,7 @@ use App\Models\OpsiCetak;
 use App\Models\Pesanan;
 use App\Models\Produk;
 use App\Services\DokumenPesanan;
+use App\Services\EmailKlien;
 use App\Services\Keranjang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -330,6 +331,9 @@ class ManajerPesananController extends Controller
             report($e);
         }
 
+        // Email ke Klien + lampiran Surat Pemesanan (gagal kirim tidak menggagalkan pesanan)
+        EmailKlien::pesananDibuat($pesanan);
+
         Notifikasi::kirimAdmin('pesanan_baru', 'Pesanan baru · '.$pesanan->nomor,
             'Pesanan baru '.$pesanan->nomor.' dari '.$klien->nama_perusahaan.', menunggu penawaran harga',
             route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan], false));
@@ -538,6 +542,9 @@ class ManajerPesananController extends Controller
             'Harga pesanan '.$pesanan->nomor.' sudah ditetapkan. Silakan transfer sesuai faktur lalu unggah bukti transfer.',
             route('pesanan.show', $pesanan, false));
 
+        // Email ke Klien + lampiran Faktur
+        EmailKlien::fakturTerbit($pesanan);
+
         $pesan = 'Harga pesanan '.$pesanan->nomor.' disimpan. Status menjadi Menunggu Pembayaran dan Klien sudah diberi notifikasi.';
 
         return redirect()->route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan])
@@ -660,6 +667,8 @@ class ManajerPesananController extends Controller
         Notifikasi::kirimKlien($pesanan->id_klien, 'refund_selesai', 'Dana dikembalikan · '.$pesanan->nomor,
             'Dana pesanan '.$pesanan->nomor.' yang dibatalkan sudah dikembalikan. Silakan cek rekening Anda.',
             route('pesanan.show', $pesanan, false));
+
+        EmailKlien::danaDikembalikan($pesanan->fresh());
 
         return redirect()->route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan])
             ->with('success', 'Pengembalian dana pesanan '.$pesanan->nomor.' dicatat dan Klien sudah diberi notifikasi.');

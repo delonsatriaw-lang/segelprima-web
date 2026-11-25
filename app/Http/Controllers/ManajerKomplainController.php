@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Komplain;
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
+use App\Services\EmailKlien;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -80,6 +81,8 @@ class ManajerKomplainController extends Controller
             .'" untuk pesanan '.$komplain->pesanan->nomor.'.',
             route('admin.komplain.index', ['tinjau' => $komplain->id_komplain], false));
 
+        EmailKlien::komplainDiajukan($komplain);
+
         return redirect()->route('komplain.berhasil', $komplain);
     }
 
@@ -134,6 +137,8 @@ class ManajerKomplainController extends Controller
         Notifikasi::kirimKlien($komplain->pesanan->id_klien, 'komplain_dibalas', 'Komplain '.$komplain->nomor.' sudah dibalas',
             'Status: '.$komplain->status_komplain.'. Buka untuk membaca tanggapan dari admin.',
             route('komplain.index', ['lihat' => $komplain->id_komplain], false));
+
+        EmailKlien::komplainDibalas($komplain);
 
         return redirect()->route('admin.komplain.index', ['tinjau' => $komplain->id_komplain])
             ->with('success', 'Tanggapan untuk '.$komplain->nomor.' disimpan.');

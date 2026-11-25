@@ -15,6 +15,7 @@ class Pesanan extends Model
     public const MENUNGGU_PENAWARAN = 'Menunggu Penawaran';
     public const MENUNGGU_PEMBAYARAN = 'Menunggu Pembayaran';
     public const MENUNGGU_VERIFIKASI = 'Menunggu Verifikasi Pembayaran';
+    public const PEMBAYARAN_DITOLAK = 'Pembayaran Ditolak'; // bukti transfer ditolak Admin; Klien dapat mengunggah ulang
     public const DIPROSES = 'Diproses';
     public const DIKIRIM = 'Dikirim';
     public const DITERIMA = 'Diterima';
@@ -22,7 +23,7 @@ class Pesanan extends Model
     public const DIBATALKAN = 'Dibatalkan';
 
     public const DAFTAR_STATUS = [
-        self::MENUNGGU_PENAWARAN, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI,
+        self::MENUNGGU_PENAWARAN, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI, self::PEMBAYARAN_DITOLAK,
         self::DIPROSES, self::DIKIRIM, self::DITERIMA, self::SELESAI, self::DIBATALKAN,
     ];
 
@@ -153,10 +154,16 @@ class Pesanan extends Model
         return $sisa > 0 ? $teks.' (+'.$sisa.' produk)' : $teks;
     }
 
-    /** Klien boleh membayar (unggah bukti transfer) hanya saat status Menunggu Pembayaran; bukti yang ditolak dapat diunggah ulang */
+    /** Klien boleh membayar (unggah bukti transfer) saat status Menunggu Pembayaran atau Pembayaran Ditolak (unggah ulang) */
     public function bisaDibayar(): bool
     {
-        return $this->status_pesanan === self::MENUNGGU_PEMBAYARAN;
+        return in_array($this->status_pesanan, [self::MENUNGGU_PEMBAYARAN, self::PEMBAYARAN_DITOLAK], true);
+    }
+
+    /** Bukti transfer terakhir ditolak Admin (alasan tersimpan di catatan_verifikasi) */
+    public function pembayaranDitolak(): bool
+    {
+        return $this->status_pesanan === self::PEMBAYARAN_DITOLAK;
     }
 
     public function bisaDiselesaikan(): bool
@@ -174,7 +181,7 @@ class Pesanan extends Model
     public function bisaDibatalkan(): bool
     {
         return in_array($this->status_pesanan, [
-            self::MENUNGGU_PENAWARAN, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI, self::DIPROSES,
+            self::MENUNGGU_PENAWARAN, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI, self::PEMBAYARAN_DITOLAK, self::DIPROSES,
         ], true);
     }
 
