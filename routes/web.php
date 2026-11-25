@@ -60,7 +60,19 @@ Route::middleware('guest:klien,admin')->group(function () {
     Route::post('/registrasi', [ManajerKlienController::class, 'registrasi'])->name('registrasi.simpan');
     Route::get('/login', [ManajerKlienController::class, 'tampilLogin'])->name('login');
     Route::post('/login', [ManajerKlienController::class, 'login'])->middleware('throttle:10,1')->name('login.proses');
+
+    // Lupa kata sandi (Klien): kirim tautan reset ke email -> form kata sandi baru
+    Route::get('/lupa-password', [ManajerKlienController::class, 'tampilLupaPassword'])->name('password.request');
+    Route::post('/lupa-password', [ManajerKlienController::class, 'kirimTautanReset'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [ManajerKlienController::class, 'tampilResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [ManajerKlienController::class, 'resetPassword'])->middleware('throttle:10,1')->name('password.update');
 });
+
+/* ---------- Verifikasi email Klien (tautan bertanda tangan dari email; bisa dibuka tanpa login) ---------- */
+Route::get('/email/verifikasi/{id}/{hash}', [ManajerKlienController::class, 'verifikasiEmail'])
+    ->middleware(['signed', 'throttle:10,1'])->whereNumber('id')->name('verifikasi.email');
+Route::post('/email/verifikasi/kirim-ulang', [ManajerKlienController::class, 'kirimUlangVerifikasi'])
+    ->middleware(['auth:klien', 'throttle:3,1'])->name('verifikasi.kirim-ulang');
 Route::middleware('auth:klien,admin')->group(function () {
     Route::get('/logout', [ManajerKlienController::class, 'tampilKonfirmasiLogout'])->name('logout.konfirmasi');
     Route::post('/logout', [ManajerKlienController::class, 'logout'])->name('logout');
@@ -85,10 +97,13 @@ Route::middleware('auth:klien')->group(function () {
     Route::patch('/keranjang/{baris}', [ManajerPesananController::class, 'ubahKeranjang'])->name('keranjang.ubah');
     Route::delete('/keranjang/{baris}', [ManajerPesananController::class, 'hapusKeranjang'])->name('keranjang.hapus');
     Route::post('/keranjang/{baris}/logo', [ManajerPesananController::class, 'ubahLogo'])->name('keranjang.logo');
-    Route::get('/checkout', [ManajerPesananController::class, 'tampilCheckout'])->name('checkout');
-    Route::post('/checkout', [ManajerPesananController::class, 'simpanCheckout'])->name('checkout.simpan');
-    Route::get('/checkout/konfirmasi', [ManajerPesananController::class, 'tampilKonfirmasiPesanan'])->name('checkout.konfirmasi');
-    Route::post('/checkout/konfirmasi', [ManajerPesananController::class, 'membuatPesanan'])->name('pesanan.buat');
+    // Membuat pesanan hanya untuk Klien yang emailnya sudah diverifikasi
+    Route::middleware('email.terverifikasi')->group(function () {
+        Route::get('/checkout', [ManajerPesananController::class, 'tampilCheckout'])->name('checkout');
+        Route::post('/checkout', [ManajerPesananController::class, 'simpanCheckout'])->name('checkout.simpan');
+        Route::get('/checkout/konfirmasi', [ManajerPesananController::class, 'tampilKonfirmasiPesanan'])->name('checkout.konfirmasi');
+        Route::post('/checkout/konfirmasi', [ManajerPesananController::class, 'membuatPesanan'])->name('pesanan.buat');
+    });
 
     // Pesanan saya
     Route::get('/pesanan', [ManajerPesananController::class, 'tampilDaftarPesanan'])->name('pesanan.index');

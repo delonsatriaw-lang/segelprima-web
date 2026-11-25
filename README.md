@@ -227,3 +227,27 @@ Baris pesanan (`detail_pesanan`) menyimpan salinan `nama_produk`, `bahan`, `ukur
   punya riwayat pesanan -> tidak bisa masuk lagi, email dilepas, data transaksi tetap disimpan. Diblokir selama ada pesanan berjalan,
   pengembalian dana tertunda, atau komplain terbuka.
 - Tampilan HP: tabel menjadi kartu, panel notifikasi selebar layar, kolom samping menjadi satu kolom.
+
+## 6. Email ke Klien (Brevo)
+
+Email dikirim ke alamat email akun Klien (tidak ada email untuk Admin, karena Admin memakai notifikasi di web):
+
+| Kejadian | Email | Lampiran |
+|---|---|---|
+| Pesanan dibuat | Pesanan berhasil dibuat | Surat Pemesanan (PDF) |
+| Admin menetapkan harga | Faktur & rekening tujuan | Faktur (PDF) |
+| Bukti transfer disetujui | Pembayaran dikonfirmasi (status Diproses) | - |
+| Bukti transfer ditolak | Alasan penolakan + tautan unggah ulang (status **Pembayaran Ditolak**) | - |
+| Data pengiriman disimpan | Pesanan sedang dikirim | - |
+| Pesanan ditandai sampai | Pesanan sudah sampai | - |
+| Dana pesanan batal dikembalikan | Dana sudah dikembalikan | - |
+| Komplain diajukan / dibalas | Konfirmasi komplain / isi tanggapan admin | - |
+| Registrasi | Tautan verifikasi email (24 jam) | - |
+| Lupa password | Tautan atur ulang kata sandi (60 menit) | - |
+
+- Klien baru boleh login, tetapi **checkout dikunci sampai email diverifikasi** (ada tombol *Kirim ulang email verifikasi*). Klien lama otomatis dianggap terverifikasi.
+- Gagal kirim email tidak menggagalkan proses (pesanan/pembayaran/komplain tetap tersimpan); errornya dicatat dengan awalan `[EMAIL GAGAL]` di log.
+- Kode: `app/Services/EmailKlien.php` (isi tiap email), `app/Mail/PesanEmail.php` + `resources/views/emails/` (template), `app/Mail/Transport/BrevoTransport.php` (kirim lewat API Brevo tanpa package tambahan).
+
+**Variabel Railway:** `MAIL_MAILER=brevo`, `BREVO_API_KEY=...`, `MAIL_FROM_ADDRESS=` (email pengirim yang sudah diverifikasi di Brevo), `MAIL_FROM_NAME`, dan `APP_URL=https://<domain-railway>`.
+Setelah deploy jalankan `php artisan migrate` (migrasi `000032` status Pembayaran Ditolak, `000033` verifikasi email & tabel reset password).

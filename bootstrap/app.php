@@ -16,7 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Railway berada di belakang proxy: percayai header X-Forwarded-* agar URL https & IP klien benar
         $middleware->trustProxies(at: '*');
 
-        $middleware->alias(['tanpa.admin' => \App\Http\Middleware\TanpaAdmin::class]);
+        $middleware->alias([
+            'tanpa.admin' => \App\Http\Middleware\TanpaAdmin::class,
+            'email.terverifikasi' => \App\Http\Middleware\EmailTerverifikasi::class,
+        ]);
 
         // Tamu diarahkan ke halaman masuk yang sesuai; admin yang nyasar ke halaman klien kembali ke dashboard
         $middleware->redirectGuestsTo(function (Request $request) {
