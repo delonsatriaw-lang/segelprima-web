@@ -32,10 +32,11 @@ class ManajerChatbotController extends Controller
     private const POLA_HARGA = ['harga', 'biaya', 'tarif', 'rupiah', 'price', 'murah', 'diskon', 'nego'];
 
     /** Pertanyaan "cara/langkah/tutorial memesan" selalu dijawab dengan panduan pemesanan lengkap. */
-    private const POLA_CARA = ['cara', 'langkah', 'tahap', 'tahapan', 'prosedur', 'alur', 'tutorial', 'panduan', 'petunjuk', 'proses', 'step', 'urutan', 'bagaimana', 'gimana', 'gmn', 'how'];
+    private const POLA_CARA = ['cara', 'langkah', 'tahap', 'tahapan', 'prosedur', 'alur', 'tutorial', 'panduan', 'petunjuk', 'proses', 'step', 'urutan',
+        'sistem', 'mekanisme', 'skema', 'flow', 'bagaimana', 'bagaimanakah', 'gimana', 'gmn', 'gmana', 'gimna', 'how', 'caranya'];
     private const POLA_PESAN = ['pesan', 'memesan', 'pemesanan', 'pesanan', 'order', 'beli', 'membeli', 'pembelian', 'checkout'];
     /** Topik lain yang juga menyebut "pesan" (minimal pesanan, batal, status, kirim, bayar) tetap dijawab lewat jalur biasa. */
-    private const BUKAN_CARA_PESAN = ['minimal', 'minimum', 'moq', 'batal', 'membatalkan', 'pembatalan', 'komplain', 'lama', 'kapan', 'status', 'lacak', 'kirim', 'pengiriman', 'bayar', 'pembayaran', 'transfer', 'harga', 'biaya', 'refund', 'logo'];
+    private const BUKAN_CARA_PESAN = ['minimal', 'minimum', 'moq', 'batal', 'batalin', 'batalkan', 'membatalkan', 'pembatalan', 'cancel', 'komplain', 'lama', 'kapan', 'status', 'lacak', 'kirim', 'pengiriman', 'bayar', 'pembayaran', 'transfer', 'harga', 'biaya', 'refund', 'logo'];
 
     /**
      * Barang yang TIDAK dijual ELID. Bila ditanyakan (tanpa menyebut seal), chatbot menjawab sopan bahwa ELID hanya menjual seal tutup botol.
@@ -134,11 +135,245 @@ class ManajerChatbotController extends Controller
         return redirect()->route('chatbot');
     }
 
+
+    /* ======================= BAHASA INGGRIS ======================= */
+
+    /** Kata khas bahasa Inggris & Indonesia untuk menebak bahasa pertanyaan */
+    private const KATA_INGGRIS = [
+        // Kata fungsi bahasa Inggris. Kata serapan yang lazim dipakai dalam bahasa Indonesia (order, cancel, refund, password, checkout, size, delivery)
+        // sengaja TIDAK dimasukkan, agar "mau cancel order" tetap dianggap bahasa Indonesia.
+        'what', 'whats', 'how', 'is', 'are', 'do', 'does', 'did', 'can', 'could', 'would', 'will', 'the', 'you', 'your', 'i', 'im', 'my', 'me', 'we', 'our',
+        'which', 'where', 'when', 'why', 'who', 'much', 'many', 'please', 'thanks', 'thank', 'hello', 'hey', 'have', 'has', 'there', 'any',
+        'sell', 'buy', 'price', 'cost', 'shipping', 'color', 'colour', 'material', 'materials', 'forgot', 'about', 'for', 'of', 'to', 'it', 'a', 'an', 'want', 'need',
+    ];
+    private const KATA_INDONESIA = [
+        'apa', 'apakah', 'bagaimana', 'gimana', 'gmn', 'berapa', 'saya', 'aku', 'kami', 'yang', 'ada', 'bisa', 'tidak', 'ga', 'gak', 'nggak', 'dong',
+        'ya', 'kak', 'min', 'mau', 'ingin', 'pesan', 'pesanan', 'harga', 'kirim', 'bayar', 'dan', 'atau', 'untuk', 'dengan', 'kalau', 'sudah', 'belum',
+        'jual', 'tolong', 'mohon', 'halo', 'terima', 'kasih', 'makasih', 'cara', 'ukuran', 'bahan', 'warna', 'selain', 'lain', 'nya', 'sih', 'kah',
+    ];
+
+    /** Terjemahan nama pilihan produk yang tersimpan dalam bahasa Indonesia */
+    private const TERJEMAHAN = [
+        'kertas pulp board' => 'pulp board paper', 'plastik' => 'plastic', 'aluminium foil' => 'aluminium foil',
+        'abu-abu metalik' => 'metallic grey', 'abu-abu' => 'grey', 'putih' => 'white', 'hitam' => 'black', 'emas' => 'gold', 'perak' => 'silver',
+        'polos' => 'plain (no print)', 'cetak logo 1 warna' => '1-color logo print',
+    ];
+
+    private function bahasaInggris(string $pertanyaan): bool
+    {
+        $kata = array_filter(explode(' ', trim($this->normal($pertanyaan))));
+        $en = count(array_intersect($kata, self::KATA_INGGRIS));
+        $id = count(array_intersect($kata, self::KATA_INDONESIA));
+
+        return $en >= 1 && $en > $id;
+    }
+
+    private function inggris(string $nama): string
+    {
+        return self::TERJEMAHAN[Str::lower(trim($nama))] ?? $nama;
+    }
+
+    /** @return array{jawaban: string, jenis: string, sumber: string} */
+    private function jawabanInggris(string $pertanyaan): array
+    {
+        $q = $this->normal($pertanyaan);
+        $ada = fn (array $daftar) => $this->adaKata($q, $daftar) !== null;
+        $wa = WhatsApp::tautan('Hello ELID, I would like to ask about bottle cap seals.');
+        $baku = fn (string $teks) => ['jawaban' => $teks, 'jenis' => 'biasa', 'sumber' => 'baku'];
+        $sebutSeal = $ada(['seal', 'seals', 'liner', 'liners', 'foil', 'induction', 'pressure', 'pulp']);
+        $tanyaHarga = $ada(['price', 'prices', 'pricing', 'cost', 'costs', 'how much', 'discount', 'cheap', 'quote', 'quotation', 'rate']);
+        $daftar = fn ($koleksi) => $koleksi->map(fn ($n) => $this->inggris($n))->unique()->values()
+            ->pipe(fn ($c) => $c->count() > 1 ? $c->slice(0, -1)->join(', ').' and '.$c->last() : $c->join(''));
+        $ukuran = Produk::aktif()->orderBy('ukuran_mm')->pluck('ukuran_mm')->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, '.', ''), '0'), '.'))->unique()->values();
+
+        // Barang lain (bukan seal)
+        $bukan = ['clothes', 'clothing', 't shirts', 't shirt', 'tshirt', 'shirt', 'shirts', 'pants', 'jeans', 'jacket', 'dress', 'shoes', 'shoe', 'sandals', 'bag', 'bags', 'hat',
+            'watch', 'jewelry', 'food', 'foods', 'snack', 'snacks', 'drink', 'drinks', 'beverage', 'coffee', 'tea', 'milk', 'juice', 'rice', 'cake', 'bread',
+            'phone', 'phones', 'smartphone', 'laptop', 'laptops', 'computer', 'tv', 'electronics', 'car', 'cars', 'motorcycle', 'bike', 'medicine', 'cosmetics',
+            'skincare', 'perfume', 'soap', 'shampoo', 'toys', 'toy', 'books', 'book', 'furniture', 'chair', 'table', 'glass', 'plates', 'cardboard', 'boxes'];
+        $tanyaKeamanan = $ada(['safe', 'food grade', 'food safe', 'halal', 'certified', 'certificate', 'certification', 'toxic', 'bpom', 'fda']);
+        if ($tanyaKeamanan) {
+            return $baku('Seals protect bottle contents from leaks and contamination. For detailed material specifications or certifications, please contact our team via WhatsApp: '.$wa);
+        }
+        if (! $sebutSeal && ! $ada(['bottle', 'bottles', 'cap', 'caps', 'jar', 'container', 'packaging', 'suitable', 'fit', 'use']) && ($barang = $this->adaKata($q, $bukan))) {
+            $barang = ['t shirt' => 't-shirts', 't shirts' => 't-shirts', 'tshirt' => 't-shirts', 'shirt' => 'shirts', 'shoe' => 'shoes', 'bag' => 'bags', 'phone' => 'phones', 'laptop' => 'laptops', 'car' => 'cars', 'toy' => 'toys', 'book' => 'books', 'snack' => 'snacks', 'drink' => 'drinks'][$barang] ?? $barang;
+
+            return $baku('Sorry, ELID does not sell '.$barang.'. PT Elid Inti Kemasan only supplies bottle cap seals (aluminium foil, pulp board paper, and plastic) '
+                .'for companies\' packaging needs. Is there anything I can help you with about bottle cap seals?');
+        }
+        if (! $sebutSeal && $ada(['bottle', 'bottles', 'cap', 'caps', 'lid', 'lids']) && $ada(['sell', 'selling', 'buy', 'price', 'supply', 'produce', 'have'])) {
+            return $baku('Sorry, ELID does not sell bottles or bottle caps. We only supply seals, the thin sealing layer placed under the bottle cap '
+                .'(aluminium foil, pulp board paper, and plastic). Is there anything I can help you with about seals?');
+        }
+        if ($ada(['other', 'else', 'besides', 'apart from', 'what do you sell', 'what products', 'which products', 'product range', 'catalog', 'catalogue'])
+            && ! $ada(['size', 'sizes', 'color', 'colors', 'colour', 'colours', 'material', 'materials', 'method', 'methods', 'logo', 'payment', 'pay',
+                'ship', 'shipping', 'deliver', 'delivery', 'city', 'cities', 'country', 'countries', 'area', 'areas', 'island', 'courier'])) {
+            return $baku('ELID only sells bottle cap seals; we have no other products. Seals are available in '.$daftar(\App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan'))
+                .($ukuran->isNotEmpty() ? ', in diameters of '.$ukuran->join(', ').' mm,' : ',')
+                .' with induction sealing or pressure sensitive methods, plain or with a 1-color logo print. See all options in the Products menu.');
+        }
+
+        // Sapaan & terima kasih
+        if ($ada(['thank', 'thanks', 'thx', 'thank you'])) {
+            return $baku('You\'re welcome! Let me know if you have any other questions about bottle cap seals.');
+        }
+        if ($ada(['hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening']) && str_word_count($q) <= 4) {
+            return $baku('Hello! How can I help you with bottle cap seals today?');
+        }
+
+        // Akun
+        if ($ada(['forgot', 'forget', 'reset', 'lost']) && $ada(['password', 'account', 'login'])) {
+            return $baku('Click "Lupa password?" (Forgot password) on the login page and enter your account email. We will send you a link to create a new password '
+                .'(valid for 60 minutes). Please also check your Spam folder.');
+        }
+        if ($ada(['verify', 'verification', 'confirm', 'confirmation', 'activate', 'activation']) && $ada(['email', 'account', 'link'])) {
+            return $baku('After registering, we send a verification link to your email (valid for 24 hours). If it has not arrived, check your Spam folder, '
+                .'or log in and click "Kirim ulang email verifikasi" (Resend verification email) on the yellow notice at the top of the page. '
+                .'Your email must be verified before you can place an order.');
+        }
+        if ($ada(['register', 'registration', 'sign up', 'signup', 'create an account', 'create account', 'open an account'])) {
+            return $baku('Click "Daftar" (Register) on the login page, fill in your company details (company name, NPWP/NIB, contact person, phone number, email, address) '
+                .'and a password. Then open the verification link we send to your email so you can place orders.');
+        }
+        if ($ada(['rejected', 'declined', 'refused']) && $ada(['payment', 'transfer', 'proof'])) {
+            return $baku('If your transfer proof is rejected, the order status becomes "Pembayaran Ditolak" (Payment Rejected). The admin\'s reason is shown on the order detail page '
+                .'and sent to your email. Please check your transfer (the amount must match the invoice) and upload a correct transfer proof again from the order detail page. '
+                .'You can also cancel the order if you no longer need it.');
+        }
+        if ($ada(['checkout', 'order']) && $ada(['cannot', 'cant', 'can not', 'unable', 'failed', 'fail', 'error', 'why'])) {
+            return $baku('An order may not go through because: (1) your account email is not verified yet; (2) your cart is empty; (3) the quantity is below the product\'s MOQ; '
+                .'(4) you chose a logo print but have not uploaded the logo file. If the problem continues, contact us via WhatsApp: '.$wa);
+        }
+
+        // Pembatalan & refund
+        if ($ada(['cancel', 'cancellation', 'canceled', 'cancelled', 'refund', 'money back'])) {
+            return $baku('An order can be cancelled as long as it has not been shipped: open "Pesanan Saya" (My Orders), choose the order, click "Batalkan pesanan" (Cancel order) '
+                .'and give a reason. If you have already paid, our team will refund you within 24 hours of the cancellation, and you will receive an email once the refund is done.');
+        }
+
+        // Harga & pembayaran
+        if ($tanyaHarga) {
+            return $baku('Prices are confirmed by our team after you submit an order. You can place an order and wait for our price quotation, '
+                .'or ask us directly via WhatsApp: '.WhatsApp::tautan('Hello ELID, I would like to ask about bottle cap seal prices.'));
+        }
+        if ($ada(['pay', 'payment', 'payments', 'transfer', 'invoice', 'cod', 'cash on delivery', 'installment', 'installments', 'credit card', 'qris', 'e-wallet', 'ewallet', 'paypal'])) {
+            $lain = $ada(['cod', 'cash on delivery', 'installment', 'installments', 'credit card', 'qris', 'e-wallet', 'ewallet', 'paypal'])
+                ? ' Other payment methods (such as COD, installments, credit cards, or e-wallets) are not available at the moment.' : '';
+
+            return $baku('Payment is made by bank transfer according to the invoice issued after the price is confirmed. Upload your transfer proof on the order page '
+                .'so our team can verify it.'.$lain);
+        }
+
+        // Cara memesan
+        if ($ada(['how', 'steps', 'step', 'process', 'procedure', 'guide', 'tutorial', 'flow', 'system']) && $ada(['order', 'ordering', 'buy', 'buying', 'purchase', 'checkout', 'place an order'])
+            && ! $ada(['minimum', 'moq', 'long', 'when', 'track', 'status', 'cancel', 'pay', 'payment', 'ship', 'shipping', 'delivery'])) {
+            return $baku("Here is how to order seals at ELID:\n"
+                ."1. Log in or register, then verify your email.\n"
+                ."2. Open the Products menu and choose a product by material, size (diameter), and color.\n"
+                ."3. Choose the sealing method and print option. If you choose a logo print, upload your logo file.\n"
+                ."4. Enter the quantity (at least the MOQ), then click Add to Cart.\n"
+                ."5. Open the Cart, click Checkout, check the shipping address, and confirm the order. An order letter (PDF) is created automatically and sent to your email.\n"
+                ."6. Wait for our price quotation. Once the price is set, the invoice is sent to your email and shown on the order page.\n"
+                ."7. Transfer the invoice total, then upload the transfer proof on the order detail page.\n"
+                ."8. After the payment is verified, your order is processed and delivered by ELID's in-house courier. Confirm receipt once it arrives.");
+        }
+
+        // Pengiriman
+        if ($ada(['tracking', 'tracking number', 'courier', 'expedition', 'logistics', 'carrier', 'dhl', 'fedex', 'jne'])) {
+            return $baku('Orders are delivered directly by ELID\'s in-house courier, so there is no third-party courier or tracking number. '
+                .'You can see the delivery status on the "Pesanan Saya" (My Orders) page, and we email you when the order is shipped and when it has arrived.');
+        }
+        if ($ada(['status', 'track', 'where is my order', 'not arrived', 'not received', 'late', 'delayed'])) {
+            return $baku('You can check your order status in "Pesanan Saya" (My Orders) by opening the order detail. We also email you whenever an important status changes. '
+                .'If your order is late, please contact us via WhatsApp: '.$wa);
+        }
+        if ($ada(['outside', 'other city', 'other cities', 'abroad', 'international', 'overseas', 'area', 'region', 'coverage', 'deliver to'])) {
+            return $baku('Orders are delivered by ELID\'s in-house courier to the shipping address you enter at checkout. '
+                .'To confirm delivery coverage for your area, please contact us via WhatsApp: '.$wa);
+        }
+        if ($ada(['how long', 'delivery time', 'shipping time', 'lead time', 'production time', 'when will', 'days'])) {
+            return $baku('Orders are processed within 2–5 working days after the payment is received, then delivered directly by ELID\'s in-house courier.');
+        }
+
+        // MOQ
+        $angkaPcs = preg_match('/ (\d+) ?(pcs|pc|pieces|piece|units|unit) /', $q, $mPcs) ? (int) $mPcs[1] : null;
+        if ($ada(['minimum', 'moq', 'min order', 'retail', 'small quantity', 'least']) || $angkaPcs !== null) {
+            $moq = (int) (Produk::aktif()->min('moq') ?: 100);
+            $awal = $angkaPcs !== null && $angkaPcs < $moq ? 'Sorry, an order of '.number_format($angkaPcs).' pcs is below the minimum order quantity. ' : '';
+
+            return $baku($awal.'The minimum order quantity (MOQ) starts from '.number_format($moq).' pcs per product; the exact number is shown on each product page. '
+                .'ELID serves business (B2B) orders and does not sell at retail.');
+        }
+
+        // Ukuran
+        if ($ada(['size', 'sizes', 'diameter', 'mm', 'dimension', 'dimensions'])) {
+            if (preg_match('/ (\d+(?:\.\d+)?) ?(mm)? /', $q, $mUk) && $ukuran->isNotEmpty() && ! $ukuran->contains(fn ($u) => abs((float) $u - (float) $mUk[1]) < 0.01)) {
+                return $baku('Sorry, the '.$mUk[1].' mm size is not available. Available sizes: '.$ukuran->join(', ').' mm. For a custom size, contact us via WhatsApp: '.$wa);
+            }
+
+            return $baku('Available sizes (diameter): '.$ukuran->join(', ').' mm. Choose the size that matches the diameter of your bottle opening.');
+        }
+
+        // Bahan, warna, logo, metode, opsi cetak
+        if ($ada(['material', 'materials', 'made of', 'type', 'types'])) {
+            return $baku('Available seal materials: '.$daftar(\App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan')).'. Choose the material that suits your product in the Products menu.');
+        }
+        if ($ada(['color', 'colors', 'colour', 'colours'])) {
+            return $baku('Available seal colors: '.$daftar(\App\Models\Warna::orderBy('nama_warna')->pluck('nama_warna')).'. For a custom color, contact us via WhatsApp: '.$wa);
+        }
+        if ($ada(['logo', 'print', 'printing', 'brand', 'branding', 'custom print'])) {
+            return $baku('Yes. Choose the "Cetak logo 1 warna" (1-color logo print) option on the product page, then upload your logo file (PNG, JPG, or JPEG, max 2 MB) '
+                .'before adding it to the cart. Print options available: '.$daftar(\App\Models\OpsiCetak::orderBy('nama_opsi')->pluck('nama_opsi')).'.');
+        }
+        if ($ada(['difference', 'different', 'compare', 'vs', 'versus', 'method', 'methods', 'induction', 'pressure', 'sealing'])) {
+            return $baku('Two sealing methods are available: induction sealing, which is bonded with an induction machine so the seal is very tight and leak-proof, '
+                .'and pressure sensitive, which only needs to be pressed by the bottle cap without a machine. You choose the method when ordering on the product page.');
+        }
+
+        // Komplain
+        if ($ada(['complaint', 'complain', 'damaged', 'broken', 'defect', 'defective', 'missing', 'wrong', 'return'])) {
+            return $baku('Submit a complaint from the order detail page and attach a photo as proof. Our admin will review it and provide a solution, '
+                .'and you will receive an email when the admin replies.');
+        }
+
+        // Kontak, alamat, jam operasional (sebelum "what is" agar "what is your whatsapp number" tidak tertukar)
+        if ($ada(['address', 'location', 'office', 'factory', 'whatsapp', 'phone', 'contact', 'call', 'opening hours', 'business hours', 'open', 'customer service'])) {
+            return $baku('For our address, business hours, or to talk directly with the ELID team, please contact us via WhatsApp: '.$wa);
+        }
+
+        // Pengertian / fungsi seal
+        if ($ada(['what is', 'whats', 'meaning', 'define', 'function', 'purpose', 'used for', 'benefit', 'benefits', 'why'])) {
+            return $baku('A bottle cap seal is a thin sealing layer (aluminium foil, pulp board paper, or plastic) placed under the bottle cap to close the bottle opening tightly. '
+                .'It keeps the contents from leaking, protects them from contamination, and acts as a tamper-evident seal because it breaks once the bottle has been opened.');
+        }
+
+        // Lainnya
+        if ($ada(['stock', 'in stock', 'ready', 'availability'])) {
+            return $baku('Stock availability for each product is shown on its product page in the Products menu.');
+        }
+        if ($ada(['sample', 'samples', 'custom', 'customize', 'customise', 'special'])) {
+            return $baku('For samples or special specifications (size, color, or material outside the available options), please discuss directly with our team via WhatsApp: '.$wa);
+        }
+        if ($ada(['suitable', 'compatible', 'fit', 'fits', 'work with', 'use for', 'glass', 'plastic bottle'])) {
+            return $baku('Seals can be used for both plastic and glass bottles. Choose the size that matches your bottle opening, then choose induction sealing '
+                .'(requires an induction machine, very tight and leak-proof) or pressure sensitive (pressed by the cap, no machine needed). '
+                .'For special needs, contact us via WhatsApp: '.$wa);
+        }
+
+        return ['jawaban' => 'Sorry, I cannot answer that yet. I can help with seal products, how to order, payment, shipping, and complaints. '
+            .'For other questions, please contact us via WhatsApp: '.$wa, 'jenis' => 'tidak_tahu', 'sumber' => '-'];
+    }
+
     /* ---------------------------------------------------------------- */
 
     /** @return array{jawaban: string, jenis: string, sumber: string} */
     private function mintaJawaban(string $pertanyaan): array
     {
+        // Pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris
+        if ($this->bahasaInggris($pertanyaan)) {
+            return $this->jawabanInggris($pertanyaan);
+        }
+
         // 0) Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?") -> jawab sopan: hanya menjual seal
         if ($barang = $this->barangBukanSeal($pertanyaan)) {
             return ['jawaban' => $this->jawabanBukanProduk($barang), 'jenis' => 'biasa', 'sumber' => 'baku'];
@@ -187,6 +422,7 @@ class ManajerChatbotController extends Controller
                 .'JANGAN menyebut Midtrans, virtual account, e-wallet, QRIS, kartu kredit, atau nama bank dan nomor rekening tertentu. '
                 .'ELID HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
                 .'minta maaf dengan sopan dan jelaskan bahwa ELID tidak menjual barang tersebut, hanya seal tutup botol. '
+                .'Jawab dalam bahasa yang sama dengan bahasa pertanyaan klien (Indonesia atau Inggris). '
                 .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
                 .'Hanya bila pertanyaan sama sekali tidak berkaitan dengan seal/kemasan/pemesanan, atau menyangkut data perusahaan yang tidak ada di konteks, '
                 .'balas persis: "'.self::TIDAK_TAHU.'"'
@@ -286,7 +522,7 @@ class ManajerChatbotController extends Controller
         }
 
         // Pembatalan & pengembalian dana
-        if ($ada(['batal', 'membatalkan', 'pembatalan', 'dibatalkan', 'cancel', 'refund', 'uang kembali', 'dana kembali', 'dikembalikan', 'pengembalian dana'])) {
+        if ($ada(['batal', 'batalin', 'batalkan', 'dibatalin', 'membatalkan', 'pembatalan', 'dibatalkan', 'cancel', 'gajadi', 'ga jadi', 'gak jadi', 'tidak jadi', 'nggak jadi', 'refund', 'uang kembali', 'dana kembali', 'dikembalikan', 'pengembalian dana'])) {
             return 'Pesanan dapat dibatalkan selama belum dikirim: buka Pesanan Saya, pilih pesanan, lalu klik "Batalkan pesanan" dan isi alasannya. '
                 .'Bila Anda sudah membayar, dana dikembalikan oleh tim kami paling lambat 1×24 jam setelah pembatalan, dan Anda akan menerima email '
                 .'saat dana sudah dikembalikan.';
@@ -382,7 +618,12 @@ class ManajerChatbotController extends Controller
     /** Huruf kecil, hanya huruf/angka/spasi, diapit spasi agar mudah dicocokkan per kata utuh */
     private function normal(string $teks): string
     {
-        return ' '.trim(preg_replace('/\s+/', ' ', preg_replace('/[^a-z0-9 ]+/', ' ', Str::lower($teks)))).' ';
+        $teks = preg_replace('/[^a-z0-9 ]+/', ' ', Str::lower($teks));
+        // Huruf yang diulang karena gaya mengetik: "gimanaa" -> "gimana", "pesannn" -> "pesan", "dongggg" -> "dong"
+        $teks = preg_replace('/([aiueo])\1+\b/', '$1', $teks);
+        $teks = preg_replace('/([a-z])\1{2,}/', '$1', $teks);
+
+        return ' '.trim(preg_replace('/\s+/', ' ', $teks)).' ';
     }
 
     /** Mengandung salah satu kata (utuh, boleh berimbuhan -nya/-an/-kah, mis. "bajunya", "pemesanannya") */
