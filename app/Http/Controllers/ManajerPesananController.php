@@ -209,7 +209,7 @@ class ManajerPesananController extends Controller
         $klien = $request->user('klien');
         $checkout = session('checkout', [
             'nomor_telepon' => $klien->nomor_telepon,
-            'alamat_pengiriman' => $klien->alamat_lengkap,
+            'alamat_pengiriman' => $klien->alamatDenganPatokan(),
             'catatan' => '',
         ]);
 
@@ -224,10 +224,11 @@ class ManajerPesananController extends Controller
     public function simpanCheckout(Request $request)
     {
         $data = $request->validate([
-            'nomor_telepon' => 'required|string|max:16',
+            'nomor_telepon' => ['required', 'string', 'max:20', new \App\Rules\NomorTelepon],
             'alamat_pengiriman' => 'required|string|max:500',
             'catatan' => 'nullable|string|max:500',
-        ]);
+        ], [], ['nomor_telepon' => 'Nomor telepon']);
+        $data['nomor_telepon'] = \App\Rules\NomorTelepon::rapikan($data['nomor_telepon']);
 
         session(['checkout' => $data]);
 
