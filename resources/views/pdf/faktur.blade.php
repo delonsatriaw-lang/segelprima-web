@@ -51,6 +51,9 @@
     <tr><td class="k">Contact person</td><td>: {{ $klien->contact_person ?? '-' }}</td></tr>
     <tr><td class="k">Telepon</td><td>: {{ $klien->nomor_telepon ?? '-' }}</td></tr>
     <tr><td class="k">Alamat</td><td>: {{ $klien->alamat_lengkap ?? '-' }}</td></tr>
+    @if (! empty($klien->patokan_alamat))
+    <tr><td class="k">Patokan</td><td>: {{ $klien->patokan_alamat }}</td></tr>
+    @endif
 </table>
 
 <h2>Rincian Tagihan</h2>
