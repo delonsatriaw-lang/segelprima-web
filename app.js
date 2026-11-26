@@ -32,6 +32,7 @@
             el.addEventListener('change', function () { el.form.submit(); });
         });
 
+        initMatikanIsiOtomatis();
         initPilihFile();
         initValidasiForm();
         initKonfirmasi();
@@ -42,6 +43,32 @@
         initNotifikasi();
     });
 
+
+
+    /* =====================================================================
+     * Matikan kotak "Saved info / isi otomatis" bawaan browser pada form isian.
+     * Tampilan kotak itu milik browser dan tidak bisa diubah, jadi dimatikan.
+     * Browser Chromium (Chrome/Edge) mengabaikan autocomplete="off" pada kolom nama/alamat/telepon,
+     * tetapi berhenti menawarkan isi otomatis bila nilai autocomplete-nya tidak dikenali.
+     * Form MASUK (login) tidak diubah agar pengelola kata sandi browser tetap bisa dipakai.
+     * ===================================================================== */
+    function initMatikanIsiOtomatis() {
+        document.querySelectorAll('form').forEach(function (form) {
+            if (form.hasAttribute('data-isi-otomatis')) return;
+            var sandi = form.querySelectorAll('input[type=password]');
+            var formLogin = sandi.length === 1 && !form.querySelector('[name=password_confirmation]') && !form.querySelector('[name=token]');
+            if (formLogin) return;
+
+            form.setAttribute('autocomplete', 'off');
+            form.querySelectorAll('input, textarea, select').forEach(function (el) {
+                var tipe = (el.type || '').toLowerCase();
+                if (['hidden', 'file', 'submit', 'button', 'checkbox', 'radio', 'range', 'color'].indexOf(tipe) >= 0) return;
+                if (el.hasAttribute('data-isi-otomatis')) return;
+                // kata sandi baru: cegah saran isi otomatis; kolom lain: nilai unik yang tidak dikenali browser
+                el.setAttribute('autocomplete', tipe === 'password' ? 'new-password' : 'elid-' + (el.name || el.id || 'isian').replace(/[^a-z0-9_-]/gi, ''));
+            });
+        });
+    }
 
     /* =====================================================================
      * Tombol pilih file bergaya website (pengganti "Choose File / No file chosen")
