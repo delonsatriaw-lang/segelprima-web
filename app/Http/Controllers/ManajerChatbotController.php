@@ -243,6 +243,19 @@ class ManajerChatbotController extends Controller
                 .'yang dipasang di bawah tutup botol (bahan aluminium foil, kertas pulp board, dan plastik). Ada yang bisa saya bantu seputar seal?';
         }
 
+        // Produk lain selain seal / ELID menjual apa saja
+        if ($ada(['selain', 'lain', 'lainnya', 'apa saja', 'apa aja', 'jual apa', 'menjual apa', 'produk apa', 'barang apa'])
+            && $ada(['produk', 'jual', 'menjual', 'jualan', 'barang', 'sedia', 'menyediakan', 'tersedia'])
+            && ! $ada(['bahan', 'ukuran', 'diameter', 'warna', 'metode', 'penyegelan', 'opsi', 'cetak', 'logo', 'pembayaran', 'bayar', 'kirim', 'pengiriman'])) {
+            $bahan = \App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan')->join(', ', ' dan ') ?: 'aluminium foil, kertas pulp board, dan plastik';
+            $ukuran = Produk::aktif()->orderBy('ukuran_mm')->pluck('ukuran_mm')->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, ',', ''), '0'), ','))->unique()->join(', ');
+
+            return 'ELID hanya menjual seal tutup botol, tidak ada produk lain. Seal tersedia dalam bahan '.Str::lower($bahan)
+                .($ukuran !== '' ? ', ukuran (diameter) '.$ukuran.' mm,' : ',')
+                .' dengan metode penyegelan induction sealing atau pressure sensitive, serta pilihan polos atau cetak logo 1 warna. '
+                .'Lihat semua pilihan di menu Produk.';
+        }
+
         // Akun
         if ($ada(['lupa', 'reset', 'atur ulang']) && $ada(['password', 'sandi', 'kata sandi', 'akun', 'login', 'masuk'])) {
             return 'Klik "Lupa password?" di halaman Masuk, lalu isi email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru '
