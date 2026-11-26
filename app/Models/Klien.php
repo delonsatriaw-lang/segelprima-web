@@ -14,7 +14,7 @@ class Klien extends Authenticatable
     public $timestamps = false;
 
     protected $fillable = [
-        'nama_perusahaan', 'npwp_nib', 'alamat_lengkap', 'contact_person',
+        'nama_perusahaan', 'npwp_nib', 'alamat_lengkap', 'patokan_alamat', 'contact_person',
         'email', 'password', 'nomor_telepon',
     ];
     protected $hidden = ['password'];
@@ -26,6 +26,12 @@ class Klien extends Authenticatable
     public function getRememberTokenName()
     {
         return '';
+    }
+
+    /** Alamat lengkap ditambah detail/patokan (bila diisi), dipakai untuk alamat pengiriman */
+    public function alamatDenganPatokan(): string
+    {
+        return trim($this->alamat_lengkap.($this->patokan_alamat ? ' (Patokan: '.$this->patokan_alamat.')' : ''));
     }
 
     /** Email sudah diverifikasi lewat tautan di email (syarat membuat pesanan) */
