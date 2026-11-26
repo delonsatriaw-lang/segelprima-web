@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Admin;
 use App\Models\Klien;
 use App\Models\Notifikasi;
+use App\Rules\NomorTelepon;
+use App\Rules\NpwpNib;
 use App\Services\EmailKlien;
 use App\Services\Keranjang;
 use Illuminate\Http\Request;
@@ -31,14 +33,26 @@ class ManajerKlienController extends Controller
     {
         $data = $request->validate([
             'nama_perusahaan' => 'required|string|max:100',
-            'npwp_nib' => 'required|string|max:32',
+            'npwp_nib' => ['required', 'string', 'max:32', new NpwpNib],
             'contact_person' => 'required|string|max:100',
-            'nomor_telepon' => 'required|string|max:16',
+            'nomor_telepon' => ['required', 'string', 'max:20', new NomorTelepon],
             'email' => 'required|email|max:100|unique:klien,email|unique:admin,email',
-            'alamat_lengkap' => 'required|string',
+            'alamat_lengkap' => 'required|string|min:10|max:500',
+            'patokan_alamat' => 'nullable|string|max:255',
             'password' => 'required|string|min:8|confirmed',
+        ], [
+            'alamat_lengkap.min' => 'Alamat lengkap terlalu singkat. Tulis nama jalan, nomor, kota, dan kode pos.',
+        ], [
+            'npwp_nib' => 'NPWP / NIB',
+            'nomor_telepon' => 'Nomor telepon',
+            'alamat_lengkap' => 'Alamat lengkap',
+            'patokan_alamat' => 'Detail / patokan alamat',
         ]);
 
+        // Disimpan dalam format rapi
+        $data['npwp_nib'] = NpwpNib::rapikan($data['npwp_nib']);
+        $data['nomor_telepon'] = NomorTelepon::rapikan($data['nomor_telepon']);
+        $data['patokan_alamat'] = trim((string) ($data['patokan_alamat'] ?? '')) ?: null;
         $data['password'] = Hash::make($data['password']);
         $klien = Klien::create($data);
 
@@ -46,15 +60,15 @@ class ManajerKlienController extends Controller
             $klien->nama_perusahaan.' ('.$klien->email.') baru saja membuat akun.',
             route('admin.dashboard', [], false));
 
-        Auth::guard('klien')->login($klien);
-        $request->session()->regenerate();
-
-        // Email verifikasi (gagal kirim tidak menggagalkan registrasi; Klien bisa klik "Kirim ulang")
+        // Email verifikasi (gagal kirim tidak menggagalkan registrasi; Klien bisa klik "Kirim ulang" setelah masuk)
         $terkirim = EmailKlien::verifikasiEmail($klien);
 
-        return redirect()->route('beranda')->with('success', $terkirim
-            ? 'Registrasi berhasil. Selamat datang di ELID! Kami sudah mengirim tautan verifikasi ke '.$klien->email.'. Verifikasi email Anda agar dapat membuat pesanan.'
-            : 'Registrasi berhasil. Selamat datang di ELID! Email verifikasi belum terkirim, klik "Kirim ulang email verifikasi" agar dapat membuat pesanan.');
+        // Setelah daftar TIDAK langsung masuk: Klien diarahkan ke halaman Masuk untuk login dengan akun barunya
+        return redirect()->route('login')
+            ->withInput(['email' => $klien->email])
+            ->with('success', $terkirim
+                ? 'Registrasi berhasil. Silakan masuk dengan email dan kata sandi Anda. Kami juga sudah mengirim tautan verifikasi ke '.$klien->email.'; verifikasi email agar dapat membuat pesanan.'
+                : 'Registrasi berhasil. Silakan masuk dengan email dan kata sandi Anda. Email verifikasi belum terkirim; setelah masuk, klik "Kirim ulang email verifikasi" agar dapat membuat pesanan.');
     }
 
     /* ======================= VERIFIKASI EMAIL ======================= */
