@@ -14,6 +14,7 @@
             <div class="info-kv"><div class="k">Nomor telepon</div><div class="v">{{ $klien->nomor_telepon }}</div></div>
             <div class="info-kv"><div class="k">Email</div><div class="v" style="overflow-wrap:anywhere">{{ $klien->email }}</div></div>
             <div class="info-kv"><div class="k">Alamat lengkap</div><div class="v">{{ $klien->alamat_lengkap }}</div></div>
+            <div class="info-kv"><div class="k">Detail / patokan alamat</div><div class="v">{{ $klien->patokan_alamat ?: '-' }}</div></div>
         </div>
     </div>
 
