@@ -235,6 +235,16 @@ class ManajerChatbotController extends Controller
             return $baku('Click "Daftar" (Register) on the login page, fill in your company details (company name, NPWP/NIB, contact person, phone number, email, address) '
                 .'and a password. Then open the verification link we send to your email so you can place orders.');
         }
+        if ($ada(['login', 'log in', 'signin', 'sign in', 'logon']) || ($ada(['access', 'enter']) && $ada(['account']))) {
+            if ($ada(['cannot', 'cant', 'can not', 'unable', 'failed', 'fail', 'error', 'wrong', 'why', 'problem'])) {
+                return $baku('If you cannot log in: (1) make sure your email and password are correct (passwords are case-sensitive); '
+                    .'(2) if you forgot your password, click "Lupa password?" (Forgot password) on the login page to create a new one; '
+                    .'(3) if you do not have an account yet, click "Daftar" (Register) first. If the problem continues, contact us via WhatsApp: '.$wa);
+            }
+
+            return $baku('To log in, click "Masuk" (Log in) at the top right, enter the email and password you used when registering, then click the Masuk button. '
+                .'If you forgot your password, click "Lupa password?" (Forgot password). If you do not have an account yet, click "Daftar" (Register) first.');
+        }
         if ($ada(['rejected', 'declined', 'refused']) && $ada(['payment', 'transfer', 'proof'])) {
             return $baku('If your transfer proof is rejected, the order status becomes "Pembayaran Ditolak" (Payment Rejected). The admin\'s reason is shown on the order detail page '
                 .'and sent to your email. Please check your transfer (the amount must match the invoice) and upload a correct transfer proof again from the order detail page. '
@@ -497,6 +507,19 @@ class ManajerChatbotController extends Controller
             return 'Klik "Lupa password?" di halaman Masuk, lalu isi email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru '
                 .'(berlaku 60 menit). Periksa juga folder Spam bila email belum terlihat.';
         }
+        if ($ada(['email', 'surel']) && $ada(['tidak masuk', 'belum masuk', 'ga masuk', 'gak masuk', 'nggak masuk', 'tidak sampai', 'belum sampai',
+            'tidak terima', 'belum terima', 'tidak dapat', 'belum dapat', 'tidak ada', 'belum ada']) && ! $ada(['verifikasi', 'konfirmasi', 'aktivasi'])) {
+            return 'Email dari ELID (verifikasi akun, surat pemesanan, faktur, status pesanan, dan balasan komplain) dikirim ke email yang terdaftar di akun Anda. '
+                .'Bila belum terlihat, periksa folder Spam/Promosi dan pastikan alamat email di akun sudah benar. Untuk email verifikasi, masuk ke akun lalu klik '
+                .'"Kirim ulang email verifikasi". Semua informasi pesanan juga tetap dapat dilihat di menu Pesanan Saya.';
+        }
+        if ($ada(['kapan', 'berapa lama', 'estimasi']) && $ada(['barang', 'pesanan', 'paket', 'seal', 'order'])
+            && $ada(['sampai', 'datang', 'masuk', 'tiba', 'dikirim', 'diterima', 'diantar', 'kirim'])) {
+            $faqKirim = Faq::aktif()->where('kategori_faq', 'Pengiriman')->value('jawaban')
+                ?: 'Pesanan diproses setelah pembayaran diterima, lalu diantar langsung oleh kurir internal ELID.';
+
+            return $faqKirim.' Status terbaru pesanan dapat dilihat di menu Pesanan Saya, dan kami mengirim email saat pesanan dikirim dan saat sudah sampai.';
+        }
         if ($ada(['verifikasi', 'konfirmasi', 'aktivasi']) && $ada(['email', 'akun', 'tautan', 'link'])) {
             return 'Setelah mendaftar, kami mengirim tautan verifikasi ke email Anda (berlaku 24 jam). Bila belum masuk, periksa folder Spam/Promosi, '
                 .'atau masuk ke akun lalu klik "Kirim ulang email verifikasi" pada pemberitahuan kuning di bagian atas halaman. '
@@ -514,6 +537,20 @@ class ManajerChatbotController extends Controller
         if ($ada(['sampel', 'sample', 'contoh produk', 'contoh barang', 'custom', 'kustom', 'khusus']) && ! $ada(['logo'])) {
             return 'Untuk permintaan sampel atau spesifikasi khusus (ukuran, warna, atau bahan di luar pilihan yang tersedia), '
                 .'silakan diskusikan langsung dengan tim kami via WhatsApp: '.$wa();
+        }
+        // Masuk / login akun
+        $kataLogin = $ada(['login', 'log in', 'signin', 'sign in', 'logon']);
+        $masukAkun = $ada(['masuk']) && ($ada(['akun', 'account', 'halaman masuk']) || $ada(self::POLA_CARA) || $ada(['tidak bisa', 'gak bisa', 'ga bisa', 'nggak bisa', 'gagal', 'kenapa']))
+            && ! $ada(['email', 'pesanan', 'barang', 'paket', 'dana', 'uang', 'notifikasi', 'keranjang']);
+        if ($kataLogin || $masukAkun) {
+            if ($ada(['tidak bisa', 'gak bisa', 'ga bisa', 'nggak bisa', 'gagal', 'kenapa', 'salah', 'error', 'tidak dapat'])) {
+                return 'Bila belum bisa masuk: (1) pastikan email dan kata sandi sudah benar (perhatikan huruf besar/kecil); '
+                    .'(2) bila lupa kata sandi, klik "Lupa password?" di halaman Masuk untuk membuat kata sandi baru; '
+                    .'(3) bila belum punya akun, klik "Daftar" terlebih dahulu. Bila masih terkendala, hubungi kami via WhatsApp: '.$wa();
+            }
+
+            return 'Cara masuk ke akun: klik "Masuk" di pojok kanan atas, isi email dan kata sandi yang Anda pakai saat mendaftar, lalu klik tombol Masuk. '
+                .'Bila lupa kata sandi, klik "Lupa password?" di halaman Masuk. Bila belum punya akun, klik "Daftar" terlebih dahulu.';
         }
         if ($ada(['checkout', 'pesan', 'memesan', 'order']) && $ada(['tidak bisa', 'belum bisa', 'gak bisa', 'ga bisa', 'nggak bisa', 'gagal', 'kenapa', 'error', 'tidak dapat'])) {
             return 'Beberapa hal yang membuat pesanan belum bisa dibuat: (1) email akun belum diverifikasi, klik "Kirim ulang email verifikasi" bila perlu; '
@@ -618,7 +655,7 @@ class ManajerChatbotController extends Controller
     /** Huruf kecil, hanya huruf/angka/spasi, diapit spasi agar mudah dicocokkan per kata utuh */
     private function normal(string $teks): string
     {
-        $teks = preg_replace('/[^a-z0-9 ]+/', ' ', Str::lower($teks));
+        $teks = preg_replace('/[^a-z0-9 ]+/', ' ', str_replace(["'", '’', '`'], '', Str::lower($teks)));
         // Huruf yang diulang karena gaya mengetik: "gimanaa" -> "gimana", "pesannn" -> "pesan", "dongggg" -> "dong"
         $teks = preg_replace('/([aiueo])\1+\b/', '$1', $teks);
         $teks = preg_replace('/([a-z])\1{2,}/', '$1', $teks);
