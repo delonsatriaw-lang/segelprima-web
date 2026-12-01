@@ -115,7 +115,7 @@ class DatabaseSeeder extends Seeder
             ['Pengiriman', 'Berapa lama pesanan dikirim?', 'Pesanan diproses 2–5 hari kerja setelah pembayaran diterima, lalu diantar langsung oleh kurir internal ELID.', 'kirim, pengiriman, lama, kurir, antar'],
             ['Produk', 'Apa fungsi seal tutup botol?', 'Seal tutup botol menutup rapat mulut botol agar isi tidak bocor, tidak terkontaminasi debu atau udara, tetap segar, dan menjadi segel keaslian (tanda bahwa kemasan belum pernah dibuka).', 'fungsi, kegunaan, manfaat, guna, seal'],
             ['Pemesanan', 'Bagaimana cara memesan?', 'Pilih produk (bahan, ukuran, warna) di menu Produk, tentukan metode penyegelan dan opsi cetak, isi jumlah minimal sesuai MOQ lalu masukkan ke keranjang, checkout dan konfirmasi pesanan. Surat pemesanan (PDF) dibuat otomatis, lalu tim kami menetapkan harga dan menerbitkan faktur. Setelah itu transfer sesuai faktur dan unggah bukti transfer; pesanan diproses setelah pembayaran diverifikasi, lalu dikirim.', 'cara, pesan, memesan, order, beli, checkout, surat, faktur'],
-            ['Komplain', 'Bagaimana jika barang rusak atau kurang?', 'Ajukan komplain dari halaman detail pesanan dengan menyertakan foto bukti. Admin akan meninjau dan memberikan penyelesaian.', 'rusak, kurang, komplain, retur, cacat'],
+            ['Komplain', 'Bagaimana jika barang rusak atau kurang?', 'Ajukan komplain dari halaman detail pesanan dengan menyertakan foto bukti. Setiap pesanan hanya dapat dikomplain satu kali, jadi tuliskan semua masalah sekaligus. Admin akan meninjau dan memberikan penyelesaian.', 'rusak, kurang, komplain, retur, cacat'],
         ];
         foreach ($faq as $f) {
             Faq::create([

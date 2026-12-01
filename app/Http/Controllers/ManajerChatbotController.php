@@ -78,6 +78,12 @@ class ManajerChatbotController extends Controller
      * Dipakai sebagai konteks tambahan untuk Ollama dan sebagai jawaban cadangan.
      * Format: [daftar potongan teks huruf kecil, jawaban]
      */
+    /** Aturan komplain sesuai aplikasi: satu pesanan hanya dapat dikomplain satu kali */
+    private const JAWABAN_KOMPLAIN = 'Komplain diajukan dari halaman detail pesanan (tombol "Ajukan komplain") atau menu Komplain, '
+        .'dengan menuliskan masalahnya dan melampirkan foto bukti. Setiap pesanan hanya dapat diajukan komplain SATU KALI, '
+        .'jadi pastikan semua masalah (mis. barang rusak, kurang, atau tidak sesuai) dituliskan sekaligus. '
+        .'Admin akan meninjau dan memberi tanggapan dengan status Diproses, Selesai, atau Ditolak; status dan tanggapannya dapat dipantau di menu Komplain.';
+
     private const PENGETAHUAN = [
         [['fungsi', 'kegunaan', 'manfaat', 'gunanya', 'untuk apa', 'buat apa'],
             'Seal tutup botol berfungsi menutup rapat mulut botol sehingga isi tidak bocor atau tumpah saat pengiriman, '
@@ -89,6 +95,7 @@ class ManajerChatbotController extends Controller
             .'surat pemesanan (PDF) dibuat otomatis, (4) tunggu penawaran harga dari tim kami; setelah harga ditetapkan, faktur diterbitkan, '
             .'(5) transfer bank sesuai faktur lalu unggah bukti transfer di halaman pesanan; pesanan diproses setelah pembayaran diverifikasi, lalu dikirim.'],
         [self::POLA_PEMBAYARAN, self::JAWABAN_PEMBAYARAN],
+        [['komplain', 'komplen', 'complain', 'keluhan', 'klaim', 'retur'], self::JAWABAN_KOMPLAIN],
     ];
 
     private const SAPAAN_KATA = ['halo', 'hai', 'hi', 'hello', 'selamat', 'pagi', 'siang', 'sore', 'malam', 'assalamualaikum', 'permisi'];
@@ -479,6 +486,19 @@ class ManajerChatbotController extends Controller
                 .($ukuran !== '' ? ', ukuran (diameter) '.$ukuran.' mm,' : ',')
                 .' dengan metode penyegelan induction sealing atau pressure sensitive, serta pilihan polos atau cetak logo 1 warna. '
                 .'Lihat semua pilihan di menu Produk.';
+        }
+
+        // Komplain: berapa kali / cara mengajukan (satu pesanan hanya boleh dikomplain satu kali)
+        if ($ada(['komplain', 'komplen', 'complain', 'keluhan', 'klaim', 'retur'])) {
+            if ($ada(['berapa kali', 'brp kali', 'lagi', 'ulang', 'kedua', 'dua kali', '2 kali', 'lebih dari', 'berkali', 'sekali', 'beberapa kali', 'tambah', 'batas'])) {
+                return 'Setiap pesanan hanya dapat diajukan komplain satu kali, apa pun hasilnya (diproses, selesai, atau ditolak). '
+                    .'Karena itu, tuliskan semua masalah pada pesanan tersebut sekaligus dan lampirkan foto buktinya. '
+                    .'Bila ada pesanan lain yang bermasalah, komplain dapat diajukan terpisah untuk pesanan itu. '
+                    .'Status dan tanggapan admin dapat dipantau di menu Komplain.';
+            }
+            if ($ada(['cara', 'bagaimana', 'gimana', 'ajukan', 'mengajukan', 'buat', 'bikin', 'kirim', 'rusak', 'kurang', 'cacat', 'salah'])) {
+                return self::JAWABAN_KOMPLAIN;
+            }
         }
 
         // Akun
