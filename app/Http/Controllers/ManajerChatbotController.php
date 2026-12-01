@@ -635,9 +635,9 @@ class ManajerChatbotController extends Controller
                 .'silakan hubungi tim kami via WhatsApp: '.$wa();
         }
 
-        // Kecocokan dengan jenis botol
+        // Kecocokan dengan jenis botol: bila AI aktif, biarkan AI menjawab sesuai isi botol yang ditanyakan (madu, minyak, dll.)
         $untukBotol = $sebutSeal && $ada(['untuk', 'buat']) && $ada(['botol', 'jar', 'toples', 'wadah']);
-        if (! $tanyaHarga && ($untukBotol || ($ada(['cocok', 'dipakai', 'digunakan', 'dipake', 'bisa untuk', 'bisa buat', 'bisa dipakai']) && $ada(['botol', 'jar', 'toples', 'wadah', 'kemasan', 'kaca', 'plastik'])))) {
+        if (! $this->ollama->aktif() && ! $tanyaHarga && ($untukBotol || ($ada(['cocok', 'dipakai', 'digunakan', 'dipake', 'bisa untuk', 'bisa buat', 'bisa dipakai']) && $ada(['botol', 'jar', 'toples', 'wadah', 'kemasan', 'kaca', 'plastik'])))) {
             return 'Seal dapat dipakai untuk botol plastik maupun kaca. Pilih ukuran sesuai diameter mulut botol Anda, lalu pilih metode penyegelan: '
                 .'induction sealing (memerlukan mesin induksi, segel sangat rapat dan tahan bocor) atau pressure sensitive (cukup ditekan oleh tutup, tanpa mesin). '
                 .'Untuk konsultasi kebutuhan khusus, hubungi kami via WhatsApp: '.$wa();
@@ -871,6 +871,8 @@ class ManajerChatbotController extends Controller
                 .'Jawab dengan ramah dan singkat (maksimal 5 kalimat). '
                 .'SELALU jawab dalam bahasa yang sama dengan bahasa PERTANYAAN KLIEN, bahasa apa pun itu (Indonesia, Inggris, Jawa, Sunda, Mandarin, Jepang, Korea, Arab, Spanyol, dll.), '
                 .'walaupun konteks di bawah ditulis dalam bahasa Indonesia; terjemahkan isi konteks bila perlu. '
+                .'Kenali dulu bahasa pertanyaannya: pertanyaan berbahasa Spanyol dijawab dalam bahasa Spanyol, Jepang dalam bahasa Jepang, Jawa dalam bahasa Jawa, dan seterusnya. '
+                .'JANGAN menjawab dalam bahasa Inggris kecuali pertanyaannya memang berbahasa Inggris. '
                 .'Sumber utama: KONTEKS (FAQ, produk, pengetahuan dasar). Untuk pertanyaan umum seputar seal tutup botol, kemasan, '
                 .'bahan, fungsi, atau cara kerjanya, Anda BOLEH menjawab dengan pengetahuan umum yang benar. '
                 .'Pahami maksud pertanyaan walau kalimatnya tidak baku atau typo. '
@@ -880,6 +882,9 @@ class ManajerChatbotController extends Controller
                 .'Jangan mengarang stok atau kebijakan perusahaan yang tidak ada di konteks. '
                 .'Pembayaran HANYA lewat transfer bank sesuai faktur yang diterbitkan setelah harga dikonfirmasi; bukti transfer diunggah di halaman pesanan untuk diverifikasi tim kami. '
                 .'JANGAN menyebut Midtrans, virtual account, e-wallet, QRIS, kartu kredit, atau nama bank dan nomor rekening tertentu. '
+                .'Seal ELID dapat dipakai untuk botol berisi apa pun (madu, minyak goreng, minuman, wine/anggur, obat, kosmetik, bahan kimia, dll.) '
+                .'selama ukuran seal sesuai diameter mulut botol; pertanyaan seperti ini adalah pertanyaan tentang seal, bukan barang lain. '
+                .'Aluminium foil dengan induction sealing paling rapat dan tahan bocor (cocok untuk cairan seperti madu dan minyak); pressure sensitive praktis tanpa mesin. '
                 .'ELID HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
                 .'minta maaf dengan sopan dan jelaskan bahwa ELID tidak menjual barang tersebut, hanya seal tutup botol. '
                 .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
