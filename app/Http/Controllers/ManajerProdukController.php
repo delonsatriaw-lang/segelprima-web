@@ -173,12 +173,23 @@ class ManajerProdukController extends Controller
     /** mengelolaProduk(): tampilDaftarProduk() + tampilFormProduk() */
     public function tampilDaftarProduk(Request $request)
     {
-        $edit = $request->filled('edit') ? Produk::find($request->query('edit')) : null;
+        // Tautan lama "?edit=ID" diarahkan ke halaman Ubah Produk
+        if ($request->filled('edit') && ($lama = Produk::find($request->query('edit')))) {
+            return redirect()->route('admin.produk.edit', $lama);
+        }
 
         return view('admin.produk.index', [
             'items' => Produk::withCount('detailPesanan')->orderBy('bahan')->orderBy('ukuran_mm')->orderBy('nama_produk')->get(),
-            'edit' => $edit,
             // isi dropdown spesifikasi: diambil dari menu Bahan, Ukuran, Warna, Metode Penyegelan, Opsi Cetak
+            'pilihan' => ManajerSpesifikasiController::daftarPilihan(),
+        ]);
+    }
+
+    /** Halaman terpisah untuk mengubah satu produk (harga, stok, spesifikasi, status) */
+    public function tampilUbahProduk(Produk $produk)
+    {
+        return view('admin.produk.edit', [
+            'edit' => $produk->loadCount('detailPesanan'),
             'pilihan' => ManajerSpesifikasiController::daftarPilihan(),
         ]);
     }
