@@ -924,3 +924,27 @@ a.produk-card .bawah .btn { pointer-events: none; }
 
 /* Gelembung "belum menangkap maksud" tampil sama seperti balasan bot biasa (bukan kuning/krem) */
 .gelembung.tidak_tahu { background: var(--krem); color: var(--teks, inherit); }
+
+/* Notifikasi: setiap grup (per pesanan / Umum) tampil sebagai kartu terpisah dengan kepala berwarna kontras,
+   sehingga notifikasi satu grup tidak tampak menyatu dengan grup lain */
+.notif-daftar { background: var(--latar); padding: 10px; }
+.notif-halaman { background: var(--latar); }
+.notif-halaman > .notif-grup, .notif-daftar > .notif-grup { margin: 0 0 12px; }
+.notif-halaman > .notif-grup:first-of-type { margin-top: 14px; }
+.notif-halaman > .notif-grup { margin-left: 14px; margin-right: 14px; }
+.notif-grup { border: 1px solid var(--garis) !important; border-radius: 12px; overflow: hidden; background: var(--permukaan); box-shadow: 0 2px 8px rgba(31, 61, 47, .08); }
+.notif-grup:last-child { margin-bottom: 4px; }
+.notif-grup-pesanan > .notif-grup-kepala { background: var(--hijau-tua-2); }
+.notif-grup-umum > .notif-grup-kepala { background: #5B6560; }
+.notif-grup > .notif-grup-kepala { border-bottom: 0; }
+.notif-grup > .notif-grup-kepala .notif-grup-judul strong { color: #fff; }
+.notif-grup > .notif-grup-kepala .notif-grup-judul small { color: rgba(255, 255, 255, .78); }
+.notif-grup > .notif-grup-kepala::before { border-color: #fff; }
+.notif-grup > .notif-grup-kepala .notif-grup-jumlah { background: #fff; color: var(--merah); }
+.notif-grup-pesanan > .notif-grup-aksi { background: var(--hijau-pucat); }
+.notif-grup-umum > .notif-grup-aksi { background: var(--krem); }
+.notif-grup .notif-grup-aksi a { color: var(--hijau-tua-2); }
+.notif-grup .notif-baris:last-child .notif-item { border-bottom: 0; }
+.notif-grup .notif-item { background: var(--permukaan); }
+.notif-grup .notif-item.baru { background: #E3EEE7; }
+.notif-grup .notif-item:hover { background: var(--hijau-pucat); }

@@ -4,7 +4,7 @@
 @endphp
 {{-- Notifikasi dikelompokkan per pesanan supaya tidak bercampur; tiap grup bisa dihapus sekaligus --}}
 @foreach ($grup as $g)
-    <details class="notif-grup" @if ($halaman ? true : $loop->index < 3) open @endif>
+    <details class="notif-grup {{ $g->kunci ? 'notif-grup-pesanan' : 'notif-grup-umum' }}" @if ($halaman ? true : $loop->index < 3) open @endif>
         <summary class="notif-grup-kepala">
             <span class="notif-grup-judul">
                 <strong>{{ $g->judul }}</strong>
