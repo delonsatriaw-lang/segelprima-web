@@ -1005,8 +1005,15 @@ class ManajerChatbotController extends Controller
                 .'Gunakan riwayat percakapan untuk memahami pesan lanjutan yang singkat. '
                 .'Bila ditanya stok, sebutkan angkanya dari INFORMASI RESMI atau KONTEKS; jangan menyuruh klien mengecek sendiri. '
                 .'Bila INFORMASI RESMI berupa daftar bernomor (mis. daftar produk atau langkah pemesanan), tampilkan SELURUH daftar apa adanya, satu item per baris, tanpa diringkas atau dikelompokkan. '
-                .'Hanya bila pertanyaan sama sekali tidak menyinggung seal, botol, kemasan, produk, atau pemesanan (mis. cuaca, politik, PR sekolah), atau menyangkut data perusahaan yang tidak ada di konteks, '
-                .'balas persis: "'.self::TIDAK_TAHU.'"'
+                .'Klien yang kesal, marah, atau mengeluh (mis. "emosi saya", "kecewa", "lama banget"): tunjukkan empati, minta maaf atas ketidaknyamanannya, '
+                .'tanyakan kendalanya (mis. soal pesanan, pembayaran, atau pengiriman), dan sebutkan bahwa masalah pesanan dapat diajukan lewat menu Komplain atau WhatsApp kami. '
+                .'Pertanyaan pengetahuan umum seputar seal (mis. "cara bikin seal", "seal terbuat dari apa") dijawab singkat dengan pengetahuan umum yang benar, '
+                .'lalu sampaikan bahwa klien cukup memesan seal jadi di ELID. '
+                .'Pertanyaan apakah seal cocok untuk keperluan lain (mis. iklan, dekorasi): jelaskan fungsi seal sebenarnya; bila relevan sebutkan bahwa seal dapat dicetak logo 1 warna untuk branding kemasan. '
+                .'Pertanyaan yang sama sekali di luar topik (mis. cara bikin iklan, cuaca, politik, PR sekolah): sampaikan dengan sopan bahwa Anda asisten khusus seputar seal tutup botol dan pemesanan di ELID, '
+                .'lalu tawarkan bantuan seputar itu; JANGAN berkata "belum menangkap maksud" bila maksudnya sebenarnya jelas. '
+                .'Bila ditanya data perusahaan yang tidak ada di konteks, katakan Anda belum memiliki informasi tersebut dan sarankan menghubungi tim kami via WhatsApp. '
+                .'Selalu berikan jawaban yang membantu; jangan pernah membalas hanya dengan kalimat "tidak tahu".'
             );
 
             if ($jawaban) {
