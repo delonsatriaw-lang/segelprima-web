@@ -21,15 +21,13 @@
                 </div>
                 <div class="field">
                     <label for="nomor_telepon">Nomor telepon</label>
-                    <input type="tel" id="nomor_telepon" name="nomor_telepon" value="{{ old('nomor_telepon', $klien->nomor_telepon) }}" maxlength="20" inputmode="tel" required>
-                    <div class="hint">10–13 digit, diawali 08 / 0 kode area / +62.</div>
+                    @include('partials.input-telepon', ['nilai' => $klien->nomor_telepon])
                     @error('nomor_telepon')<div class="error">{{ $message }}</div>@enderror
                 </div>
             </div>
             <div class="field">
                 <label for="alamat_lengkap">Alamat lengkap</label>
-                <input type="text" id="alamat_lengkap" name="alamat_lengkap" value="{{ old('alamat_lengkap', $klien->alamat_lengkap) }}" minlength="10" maxlength="500" required>
-                <div class="hint">Dipakai sebagai alamat bawaan saat checkout. Pengiriman hanya melayani wilayah Jabodetabek.</div>
+                <input type="text" id="alamat_lengkap" name="alamat_lengkap" value="{{ old('alamat_lengkap', $klien->alamat_lengkap) }}" minlength="10" maxlength="500" required autocomplete="off" data-saran-alamat>
                 @error('alamat_lengkap')<div class="error">{{ $message }}</div>@enderror
             </div>
             <div class="field">

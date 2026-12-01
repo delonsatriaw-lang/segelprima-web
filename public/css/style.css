@@ -956,3 +956,26 @@ a.produk-card .bawah .btn { pointer-events: none; }
 /* Grup notifikasi tertutup secara bawaan; jumlah notifikasi belum dibaca = lingkaran merah di pojok kanan kepala grup */
 .notif-grup > .notif-grup-kepala .notif-grup-jumlah { background: var(--merah); color: #fff; border: 2px solid #fff; min-width: 26px; height: 26px; border-radius: 13px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
 .notif-grup > .notif-grup-kepala { padding-top: 16px; padding-bottom: 16px; }
+
+/* Isian telepon dengan awalan +62 */
+.input-awalan { display: flex; align-items: stretch; border: 1px solid var(--garis); border-radius: var(--radius-sm); background: var(--input); overflow: hidden; }
+.input-awalan:focus-within { border-color: var(--hijau); box-shadow: 0 0 0 3px rgba(62, 124, 110, .18); }
+.input-awalan .awalan { display: flex; align-items: center; padding: 0 12px 0 16px; font-weight: 700; color: var(--hijau-tua-2); border-right: 1px solid var(--garis); background: var(--krem); }
+.input-awalan input { border: 0 !important; box-shadow: none !important; background: transparent !important; flex: 1; min-width: 0; border-radius: 0 !important; }
+
+/* NPWP: 15 kotak angka */
+.kotak-npwp { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.kotak-npwp input { width: 34px; height: 46px; padding: 0 !important; text-align: center; font-size: 17px; font-weight: 700; border-radius: 8px; }
+.kotak-npwp .pemisah { font-weight: 800; color: var(--abu); padding: 0 1px; }
+@media (max-width: 600px) {
+    .kotak-npwp { gap: 2px; }
+    .kotak-npwp input { width: calc((100vw - 110px) / 15); min-width: 16px; height: 40px; font-size: 14px; border-radius: 6px; }
+}
+
+/* Saran wilayah saat mengetik alamat */
+.saran-alamat-wadah { position: relative; }
+.saran-alamat { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; margin: 0; padding: 6px; list-style: none; background: var(--permukaan); border: 1px solid var(--garis); border-radius: var(--radius-sm); box-shadow: 0 14px 32px rgba(31, 61, 47, .18); max-height: 320px; overflow-y: auto; }
+.saran-alamat li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+.saran-alamat li strong { font-size: 14px; color: var(--teks); }
+.saran-alamat li span { font-size: 12px; color: var(--abu); }
+.saran-alamat li:hover, .saran-alamat li.sorot { background: var(--hijau-pucat); }

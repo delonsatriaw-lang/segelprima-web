@@ -714,3 +714,186 @@
         });
     }
 })();
+
+/* =====================================================================
+ * Isian formulir klien:
+ *  - Nomor telepon dengan awalan +62 tetap ([data-telepon62])
+ *  - Pilihan NPWP / NIB; NPWP diisi lewat 15 kotak berformat 00.000.000.0-000.000
+ *  - Saran wilayah Jabodetabek saat mengetik alamat ([data-saran-alamat]),
+ *    sumber data: /data/wilayah-jabodetabek.json (kode wilayah Kemendagri)
+ * ===================================================================== */
+(function () {
+    'use strict';
+
+    /* ---------- Telepon +62: hanya angka, tanpa 0 / 62 di depan ---------- */
+    document.addEventListener('input', function (e) {
+        var el = e.target;
+        if (!el.matches || !el.matches('[data-telepon62]')) return;
+        var d = el.value.replace(/\D+/g, '');
+        if (d.indexOf('62') === 0 && d.length > 10) d = d.slice(2);
+        d = d.replace(/^0+/, '').slice(0, 13);
+        if (el.value !== d) el.value = d;
+    });
+
+    /* ---------- NPWP / NIB ---------- */
+    function aturIdentitas(select) {
+        var form = select.form || document;
+        form.querySelectorAll('[data-isian-identitas]').forEach(function (blok) {
+            var aktif = blok.getAttribute('data-isian-identitas') === select.value;
+            blok.hidden = !aktif;
+            blok.querySelectorAll('input[name]').forEach(function (i) { i.disabled = !aktif; });
+        });
+    }
+    document.querySelectorAll('select[data-pilih-identitas]').forEach(function (s) {
+        aturIdentitas(s);
+        s.addEventListener('change', function () {
+            aturIdentitas(s);
+            var blok = (s.form || document).querySelector('[data-isian-identitas="' + s.value + '"]');
+            var pertama = blok && blok.querySelector('input:not([type=hidden])');
+            if (pertama) setTimeout(function () { pertama.focus(); }, 50);
+        });
+    });
+    document.querySelectorAll('input[name="npwp_nib"][inputmode="numeric"]').forEach(function (nib) {
+        nib.addEventListener('input', function () { nib.value = nib.value.replace(/\D+/g, '').slice(0, 13); });
+    });
+
+    document.querySelectorAll('[data-npwp-kotak]').forEach(function (wadah) {
+        var kotak = Array.prototype.slice.call(wadah.querySelectorAll('input'));
+        var nilai = wadah.parentNode.querySelector('[data-npwp-nilai]');
+        function simpan() { if (nilai) nilai.value = kotak.map(function (k) { return k.value; }).join(''); }
+        function isiDari(i, teks) {
+            var d = teks.replace(/\D+/g, '').split('');
+            for (var j = i; j < kotak.length && d.length; j++) kotak[j].value = d.shift();
+            simpan();
+            var berikut = kotak.find(function (k) { return k.value === ''; });
+            (berikut || kotak[kotak.length - 1]).focus();
+        }
+        if (nilai && nilai.value) isiDari(0, nilai.value);
+        kotak.forEach(function (k, i) {
+            k.addEventListener('input', function () {
+                if (k.value.length > 1) { isiDari(i, k.value); return; }
+                k.value = k.value.replace(/\D/g, '');
+                simpan();
+                if (k.value && kotak[i + 1]) kotak[i + 1].focus();
+            });
+            k.addEventListener('keydown', function (e) {
+                if (e.key === 'Backspace' && !k.value && kotak[i - 1]) { kotak[i - 1].value = ''; kotak[i - 1].focus(); simpan(); e.preventDefault(); }
+                else if (e.key === 'ArrowLeft' && kotak[i - 1]) { kotak[i - 1].focus(); e.preventDefault(); }
+                else if (e.key === 'ArrowRight' && kotak[i + 1]) { kotak[i + 1].focus(); e.preventDefault(); }
+            });
+            k.addEventListener('paste', function (e) {
+                var t = (e.clipboardData || window.clipboardData).getData('text');
+                if (t) { e.preventDefault(); isiDari(i, t); }
+            });
+            k.addEventListener('focus', function () { k.select(); });
+        });
+    });
+
+    /* ---------- Saran alamat (wilayah Jabodetabek) ---------- */
+    var dataWilayah = null, memuatWilayah = null;
+    function muatWilayah() {
+        if (dataWilayah) return Promise.resolve(dataWilayah);
+        if (!memuatWilayah) {
+            memuatWilayah = fetch('/data/wilayah-jabodetabek.json', { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    d.forEach(function (w) { w._n = w.n.toLowerCase(); w._c = (w.c || '').toLowerCase(); w._w = w.w.toLowerCase(); });
+                    dataWilayah = d;
+                    return d;
+                })
+                .catch(function () { memuatWilayah = null; return []; });
+        }
+        return memuatWilayah;
+    }
+    function cariWilayah(data, kata) {
+        var hasil = [];
+        data.forEach(function (w) {
+            var skor = -1;
+            if (w._n.indexOf(kata) === 0) skor = 0;
+            else if (w._n.indexOf(' ' + kata) !== -1) skor = 1;
+            else if (w._c.indexOf(kata) === 0) skor = 2;
+            else if (w._w.replace(/^(kab\. |kota )/, '').indexOf(kata) === 0) skor = 3;
+            if (skor >= 0) hasil.push({ w: w, s: skor + (w.t === 'Kecamatan' ? 0.5 : 0) });
+        });
+        hasil.sort(function (a, b) { return a.s - b.s || a.w.n.localeCompare(b.w.n); });
+        return hasil.slice(0, 8).map(function (h) { return h.w; });
+    }
+    function teksWilayah(w) {
+        var awal = w.t === 'Kecamatan' ? 'Kec. ' + w.n : (w.t === 'Kelurahan' ? 'Kel. ' : 'Desa ') + w.n + ', Kec. ' + w.c;
+        return awal + ', ' + w.w + ', ' + w.p;
+    }
+    function escapeHtml(s) { return s.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    document.querySelectorAll('input[data-saran-alamat]').forEach(function (input) {
+        var wadah = document.createElement('div');
+        wadah.className = 'saran-alamat-wadah';
+        input.parentNode.insertBefore(wadah, input);
+        wadah.appendChild(input);
+        var daftar = document.createElement('ul');
+        daftar.className = 'saran-alamat';
+        daftar.setAttribute('role', 'listbox');
+        daftar.hidden = true;
+        wadah.appendChild(daftar);
+        var saran = [], sorot = -1, potongan = null;
+
+        function tutup() { daftar.hidden = true; sorot = -1; }
+        function tandai(i) {
+            sorot = i;
+            Array.prototype.forEach.call(daftar.children, function (li, j) { li.classList.toggle('sorot', j === i); });
+        }
+        function pilih(i) {
+            var w = saran[i];
+            if (!w || !potongan) return;
+            var depan = input.value.slice(0, potongan.awal).replace(/\s+$/, '');
+            if (depan && !/,$/.test(depan)) depan += ',';
+            input.value = (depan ? depan + ' ' : '') + teksWilayah(w);
+            tutup();
+            input.focus();
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        function perbarui() {
+            var v = input.value;
+            var segmen = v.slice(v.lastIndexOf(',') + 1);
+            var awalSegmen = v.length - segmen.length;
+            var kata = segmen.replace(/^\s+/, '').split(/\s+/).filter(Boolean);
+            if (!kata.length || segmen.replace(/\s/g, '').length < 3) { tutup(); return; }
+            muatWilayah().then(function (data) {
+                if (input.value !== v) return;
+                // coba 3, 2, lalu 1 kata terakhir agar "Jl. Mangga No. 3 jela" tetap menemukan "Jelambar"
+                for (var n = Math.min(3, kata.length); n >= 1; n--) {
+                    var cari = kata.slice(-n).join(' ').toLowerCase().replace(/^(kel\.?|kelurahan|desa|kec\.?|kecamatan)\s*/, '');
+                    if (cari.length < 3) continue;
+                    var h = cariWilayah(data, cari);
+                    if (h.length) {
+                        saran = h;
+                        var akhirKata = v.lastIndexOf(kata[kata.length - n], v.length);
+                        potongan = { awal: n === kata.length ? awalSegmen : Math.max(awalSegmen, akhirKata) };
+                        daftar.innerHTML = h.map(function (w, i) {
+                            var ket = w.t === 'Kecamatan' ? 'Kecamatan · ' + w.w : w.t + ' · Kec. ' + w.c + ', ' + w.w;
+                            return '<li role="option" data-i="' + i + '"><strong>' + escapeHtml(w.n) + '</strong><span>' + escapeHtml(ket) + '</span></li>';
+                        }).join('');
+                        daftar.hidden = false;
+                        tandai(-1);
+                        return;
+                    }
+                }
+                tutup();
+            });
+        }
+
+        input.addEventListener('input', function (e) { if (e.isTrusted !== false) perbarui(); });
+        input.addEventListener('focus', function () { muatWilayah(); });
+        input.addEventListener('keydown', function (e) {
+            if (daftar.hidden) return;
+            if (e.key === 'ArrowDown') { tandai(Math.min(sorot + 1, saran.length - 1)); e.preventDefault(); }
+            else if (e.key === 'ArrowUp') { tandai(Math.max(sorot - 1, 0)); e.preventDefault(); }
+            else if (e.key === 'Enter' && sorot >= 0) { pilih(sorot); e.preventDefault(); }
+            else if (e.key === 'Escape') { tutup(); }
+        });
+        input.addEventListener('blur', function () { setTimeout(tutup, 150); });
+        daftar.addEventListener('mousedown', function (e) {
+            var li = e.target.closest('li');
+            if (li) { e.preventDefault(); pilih(+li.getAttribute('data-i')); }
+        });
+    });
+})();

@@ -33,7 +33,15 @@ class ManajerKlienController extends Controller
     {
         $data = $request->validate([
             'nama_perusahaan' => 'required|string|max:100',
-            'npwp_nib' => ['required', 'string', 'max:32', new NpwpNib],
+            'jenis_identitas' => 'required|in:npwp,nib',
+            'npwp_nib' => ['required', 'string', 'max:32', new NpwpNib, function ($atribut, $nilai, $gagal) use ($request) {
+                $digit = strlen(NpwpNib::angka((string) $nilai));
+                if ($request->input('jenis_identitas') === 'npwp' && $digit !== 15) {
+                    $gagal('NPWP harus 15 digit. Saat ini terisi '.$digit.' digit.');
+                } elseif ($request->input('jenis_identitas') === 'nib' && $digit !== 13) {
+                    $gagal('NIB harus 13 digit. Saat ini terisi '.$digit.' digit.');
+                }
+            }],
             'contact_person' => 'required|string|max:100',
             'nomor_telepon' => ['required', 'string', 'max:20', new NomorTelepon],
             'email' => 'required|email|max:100|unique:klien,email|unique:admin,email',
@@ -43,11 +51,13 @@ class ManajerKlienController extends Controller
         ], [
             'alamat_lengkap.min' => 'Alamat lengkap terlalu singkat. Tulis nama jalan, nomor, kota, dan kode pos.',
         ], [
+            'jenis_identitas' => 'Jenis identitas usaha',
             'npwp_nib' => 'NPWP / NIB',
             'nomor_telepon' => 'Nomor telepon',
             'alamat_lengkap' => 'Alamat lengkap',
             'patokan_alamat' => 'Detail / patokan alamat',
         ]);
+        unset($data['jenis_identitas']);
 
         // Disimpan dalam format rapi
         $data['npwp_nib'] = NpwpNib::rapikan($data['npwp_nib']);

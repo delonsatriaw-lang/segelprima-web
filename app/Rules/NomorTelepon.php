@@ -15,7 +15,7 @@ class NomorTelepon implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (preg_match('/[^0-9+\-\s().]/', (string) $value)) {
-            $fail('Nomor telepon hanya boleh berisi angka (boleh diawali +62).');
+            $fail('Nomor telepon hanya boleh berisi angka.');
 
             return;
         }
@@ -23,7 +23,7 @@ class NomorTelepon implements ValidationRule
         $nomor = self::rapikan((string) $value);
 
         if (! preg_match('/^0[1-9]\d{8,11}$/', $nomor)) {
-            $fail('Nomor telepon tidak valid. Gunakan format Indonesia 10–13 digit, mis. 081234567890 atau +6281234567890.');
+            $fail('Nomor telepon tidak valid. Isi 9–12 angka setelah +62, mis. 81234567890.');
         }
     }
 

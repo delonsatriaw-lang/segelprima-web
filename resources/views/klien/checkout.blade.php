@@ -16,13 +16,12 @@
                 </div>
                 <div class="field">
                     <label for="nomor_telepon">Nomor telepon</label>
-                    <input type="tel" id="nomor_telepon" name="nomor_telepon" maxlength="16" required
-                           value="{{ old('nomor_telepon', $checkout['nomor_telepon']) }}" placeholder="0812 3456 7890">
+                    @include('partials.input-telepon', ['nilai' => $checkout['nomor_telepon']])
                 </div>
             </div>
             <div class="field">
                 <label for="alamat_pengiriman">Alamat pengiriman</label>
-                <input type="text" id="alamat_pengiriman" name="alamat_pengiriman" maxlength="500" required
+                <input type="text" id="alamat_pengiriman" name="alamat_pengiriman" maxlength="500" required autocomplete="off" data-saran-alamat
                        value="{{ old('alamat_pengiriman', $checkout['alamat_pengiriman']) }}" placeholder="Jl. Industri Raya No. 12, Tangerang">
             </div>
             <div class="field">
