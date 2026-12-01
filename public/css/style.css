@@ -952,3 +952,7 @@ a.produk-card .bawah .btn { pointer-events: none; }
 /* Halaman Ubah data akun: kotak data yang dikunci (nama perusahaan, NPWP/NIB, email) */
 .info-kunci { margin-top: 18px; padding: 16px 18px; border-radius: var(--radius-sm); background: var(--input); border: 1px dashed var(--garis); }
 .info-kunci .info-kv .v { color: var(--abu); }
+
+/* Grup notifikasi tertutup secara bawaan; jumlah notifikasi belum dibaca = lingkaran merah di pojok kanan kepala grup */
+.notif-grup > .notif-grup-kepala .notif-grup-jumlah { background: var(--merah); color: #fff; border: 2px solid #fff; min-width: 26px; height: 26px; border-radius: 13px; font-size: 12.5px; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.notif-grup > .notif-grup-kepala { padding-top: 16px; padding-bottom: 16px; }
