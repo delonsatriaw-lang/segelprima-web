@@ -16,7 +16,7 @@
             <a href="{{ route('pesanan.index') }}" class="{{ request()->routeIs('pesanan.*', 'keranjang', 'checkout*', 'pembayaran.*') ? 'aktif' : '' }}">Pesanan</a>
             <a href="{{ route('komplain.index') }}" class="{{ request()->routeIs('komplain.*') ? 'aktif' : '' }}">Komplain</a>
             @if ($klien)
-                <a href="{{ route('akun') }}" class="{{ request()->routeIs('akun*') ? 'aktif' : '' }}">Akun saya</a>
+                <a href="{{ route('akun') }}" class="{{ request()->routeIs('akun*') ? 'aktif' : '' }}">Akun</a>
             @endif
         </nav>
 

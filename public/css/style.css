@@ -918,3 +918,6 @@ a.produk-card .bawah .btn { pointer-events: none; }
     .notif-grup-kepala, .notif-grup-aksi { padding-left: 18px; padding-right: 18px; }
     .notif-baris .notif-item { padding-right: 52px; }
 }
+
+/* Teks menu & nama akun tidak boleh turun ke baris kedua */
+.nav-menu a, .nav-akun .nama { white-space: nowrap; }
