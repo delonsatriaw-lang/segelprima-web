@@ -921,3 +921,6 @@ a.produk-card .bawah .btn { pointer-events: none; }
 
 /* Teks menu & nama akun tidak boleh turun ke baris kedua */
 .nav-menu a, .nav-akun .nama { white-space: nowrap; }
+
+/* Gelembung "belum menangkap maksud" tampil sama seperti balasan bot biasa (bukan kuning/krem) */
+.gelembung.tidak_tahu { background: var(--krem); color: var(--teks, inherit); }
