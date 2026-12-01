@@ -44,7 +44,7 @@
                 @foreach ([2, 3, 3, 1, 3, 3] as $g => $jumlah)
                     @if ($g > 0)<span class="pemisah" aria-hidden="true">{{ $g === 4 ? '-' : '.' }}</span>@endif
                     @for ($i = 0; $i < $jumlah; $i++)
-                        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Digit NPWP">
+                        <input type="text" inputmode="numeric" autocomplete="off" aria-label="Digit NPWP">
                     @endfor
                 @endforeach
             </div>

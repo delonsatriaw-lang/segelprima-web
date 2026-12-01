@@ -771,8 +771,9 @@
         if (nilai && nilai.value) isiDari(0, nilai.value);
         kotak.forEach(function (k, i) {
             k.addEventListener('input', function () {
-                if (k.value.length > 1) { isiDari(i, k.value); return; }
-                k.value = k.value.replace(/\D/g, '');
+                // Ketikan cepat / tempel / keyboard HP bisa memasukkan beberapa digit sekaligus: bagikan ke kotak berikutnya
+                if (k.value.replace(/\D/g, '').length > 1) { var t = k.value; k.value = ''; isiDari(i, t); return; }
+                k.value = k.value.replace(/\D/g, '').slice(0, 1);
                 simpan();
                 if (k.value && kotak[i + 1]) kotak[i + 1].focus();
             });
