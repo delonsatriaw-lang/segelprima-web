@@ -389,52 +389,21 @@ class ManajerChatbotController extends Controller
     /** @return array{jawaban: string, jenis: string, sumber: string} */
     private function mintaJawaban(string $pertanyaan): array
     {
-        // Pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris
-        if ($this->bahasaInggris($pertanyaan)) {
-            return $this->jawabanInggris($pertanyaan);
-        }
+        // Jawaban baku sesuai aturan aplikasi (barang selain seal, akun, harga, pembayaran, cara pesan, bahasa Inggris, dst.)
+        $baku = $this->jawabanBaku($pertanyaan);
 
-        // Bahasa lain (Mandarin, Jepang, Arab, Jawa, Spanyol, dst.): aturan jawaban baku hanya berbahasa Indonesia,
-        // jadi langsung minta AI menjawab dalam bahasa pertanyaan. Bila AI tidak tersedia, lanjut ke jawaban cadangan.
-        if ($this->bahasaLain($pertanyaan) && $this->ollama->aktif()) {
-            if ($hasil = $this->jawabanAi($pertanyaan)) {
+        // 1) AI aktif: jawaban baku TIDAK langsung dikirim, tetapi dijadikan "informasi resmi" untuk AI,
+        //    sehingga AI menjawab tepat sesuai maksud pertanyaan (mis. "cocok buat sepatu?") tanpa melanggar aturan aplikasi.
+        //    Bila AI gagal / tidak tahu, jawaban baku dipakai sebagai cadangan.
+        if ($this->ollama->aktif()) {
+            $acuan = ($baku && $baku['jenis'] !== 'tidak_tahu') ? $baku['jawaban'] : null;
+            if ($hasil = $this->jawabanAi($pertanyaan, $acuan)) {
                 return $hasil;
             }
         }
 
-        // 0) Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?") -> jawab sopan: hanya menjual seal
-        if ($barang = $this->barangBukanSeal($pertanyaan)) {
-            return ['jawaban' => $this->jawabanBukanProduk($barang), 'jenis' => 'biasa', 'sumber' => 'baku'];
-        }
-
-        // 0') Topik umum klien (daftar, lupa password, batal, resi, MOQ, ukuran, kontak, dst.) -> jawaban baku sesuai aplikasi
-        if ($niat = $this->jawabanNiat($pertanyaan)) {
-            return ['jawaban' => $niat, 'jenis' => 'biasa', 'sumber' => 'baku'];
-        }
-
-        // 0a) Pertanyaan harga: harga tidak ditampilkan, dijawab baku + arahan WhatsApp (tanpa lewat AI)
-        if ($this->tanyaHarga($pertanyaan)) {
-            return ['jawaban' => $this->jawabanHarga(), 'jenis' => 'biasa', 'sumber' => 'baku'];
-        }
-
-        // 0b) Pertanyaan singkat soal pembayaran: jawaban baku sesuai aplikasi (hanya transfer bank), tanpa lewat AI
-        if ($this->tanyaPembayaran($pertanyaan)) {
-            $metodeLain = $this->adaKata($this->normal($pertanyaan), ['cod', 'cicil', 'cicilan', 'paylater', 'tempo', 'qris', 'kartu kredit', 'ewallet', 'e wallet', 'gopay', 'ovo', 'dana', 'shopeepay', 'virtual account']);
-            $label = ['cod' => 'COD (bayar di tempat)', 'cicil' => 'cicilan', 'qris' => 'QRIS', 'ovo' => 'OVO', 'dana' => 'DANA', 'gopay' => 'GoPay',
-                'shopeepay' => 'ShopeePay', 'ewallet' => 'e-wallet', 'e wallet' => 'e-wallet', 'paylater' => 'PayLater', 'tempo' => 'tempo'][$metodeLain] ?? $metodeLain;
-            $tambahan = $metodeLain ? ' Saat ini belum tersedia pembayaran '.$label.'.' : '';
-
-            return ['jawaban' => self::JAWABAN_PEMBAYARAN.$tambahan, 'jenis' => 'biasa', 'sumber' => 'baku'];
-        }
-
-        // 0c) Cara / langkah / tutorial memesan -> panduan pemesanan lengkap (jawaban baku, tanpa AI)
-        if ($this->tanyaCaraPesan($pertanyaan)) {
-            return ['jawaban' => $this->jawabanCaraPesan(), 'jenis' => 'biasa', 'sumber' => 'baku'];
-        }
-
-        // 1) AI: kirim FAQ yang RELEVAN + ringkasan produk sebagai konteks, ditambah riwayat percakapan.
-        if ($this->ollama->aktif() && ($hasil = $this->jawabanAi($pertanyaan))) {
-            return $hasil;
+        if ($baku) {
+            return $baku;
         }
 
         // 2) Cadangan tanpa AI (Ollama mati / gagal / tidak tahu): sapaan, pengetahuan dasar, FAQ & produk
@@ -857,18 +826,65 @@ class ManajerChatbotController extends Controller
     }
 
     /**
+     * Jawaban baku berbasis aturan (tanpa AI). Dipakai sebagai acuan AI dan sebagai cadangan bila AI tidak tersedia.
+     *
+     * @return array{jawaban: string, jenis: string, sumber: string}|null
+     */
+    private function jawabanBaku(string $pertanyaan): ?array
+    {
+        // Pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris
+        if ($this->bahasaInggris($pertanyaan)) {
+            return $this->jawabanInggris($pertanyaan);
+        }
+
+        // Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?")
+        if ($barang = $this->barangBukanSeal($pertanyaan)) {
+            return ['jawaban' => $this->jawabanBukanProduk($barang), 'jenis' => 'biasa', 'sumber' => 'baku'];
+        }
+
+        // Topik umum klien (daftar, lupa password, batal, resi, MOQ, ukuran, komplain, kontak, dst.)
+        if ($niat = $this->jawabanNiat($pertanyaan)) {
+            return ['jawaban' => $niat, 'jenis' => 'biasa', 'sumber' => 'baku'];
+        }
+
+        // Harga tidak ditampilkan: arahkan ke penawaran / WhatsApp
+        if ($this->tanyaHarga($pertanyaan)) {
+            return ['jawaban' => $this->jawabanHarga(), 'jenis' => 'biasa', 'sumber' => 'baku'];
+        }
+
+        // Pembayaran: hanya transfer bank sesuai faktur
+        if ($this->tanyaPembayaran($pertanyaan)) {
+            $metodeLain = $this->adaKata($this->normal($pertanyaan), ['cod', 'cicil', 'cicilan', 'paylater', 'tempo', 'qris', 'kartu kredit', 'ewallet', 'e wallet', 'gopay', 'ovo', 'dana', 'shopeepay', 'virtual account']);
+            $label = ['cod' => 'COD (bayar di tempat)', 'cicil' => 'cicilan', 'qris' => 'QRIS', 'ovo' => 'OVO', 'dana' => 'DANA', 'gopay' => 'GoPay',
+                'shopeepay' => 'ShopeePay', 'ewallet' => 'e-wallet', 'e wallet' => 'e-wallet', 'paylater' => 'PayLater', 'tempo' => 'tempo'][$metodeLain] ?? $metodeLain;
+            $tambahan = $metodeLain ? ' Saat ini belum tersedia pembayaran '.$label.'.' : '';
+
+            return ['jawaban' => self::JAWABAN_PEMBAYARAN.$tambahan, 'jenis' => 'biasa', 'sumber' => 'baku'];
+        }
+
+        // Cara / langkah / tutorial memesan
+        if ($this->tanyaCaraPesan($pertanyaan)) {
+            return ['jawaban' => $this->jawabanCaraPesan(), 'jenis' => 'biasa', 'sumber' => 'baku'];
+        }
+
+        return null;
+    }
+
+    /**
      * Minta jawaban ke model AI (Ollama / Groq). Prompt sengaja ringkas: FAQ yang relevan + ringkasan katalog,
      * karena model kecil di CPU butuh waktu sebanding panjang prompt. Null = AI gagal atau menjawab "tidak tahu".
      *
      * @return array{jawaban: string, jenis: string, sumber: string}|null
      */
-    private function jawabanAi(string $pertanyaan): ?array
+    private function jawabanAi(string $pertanyaan, ?string $acuan = null): ?array
     {
             $relevan = $this->cariFAQProduk($pertanyaan);
             $jawaban = $this->ollama->kirimPrompt(
-                $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk']),
+                $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk'], $acuan),
                 'Anda adalah Asisten ELID, layanan pelanggan PT Elid Inti Kemasan (produsen seal tutup botol untuk klien perusahaan). '
-                .'Jawab dengan ramah dan singkat (maksimal 5 kalimat). '
+                .'Jawab dengan ramah dan singkat (maksimal 5 kalimat, kecuali menyampaikan langkah-langkah). '
+                .'Bila ada INFORMASI RESMI di konteks, itu adalah aturan aplikasi ELID yang WAJIB diikuti: pakai faktanya, jangan bertentangan, '
+                .'tetapi sesuaikan kalimatnya agar benar-benar menjawab pertanyaan klien (jangan sekadar menyalin bila tidak nyambung). '
                 .'SELALU jawab dalam bahasa yang sama dengan bahasa PERTANYAAN KLIEN, bahasa apa pun itu (Indonesia, Inggris, Jawa, Sunda, Mandarin, Jepang, Korea, Arab, Spanyol, dll.), '
                 .'walaupun konteks di bawah ditulis dalam bahasa Indonesia; terjemahkan isi konteks bila perlu. '
                 .'Kenali dulu bahasa pertanyaannya: pertanyaan berbahasa Spanyol dijawab dalam bahasa Spanyol, Jepang dalam bahasa Jepang, Jawa dalam bahasa Jawa, dan seterusnya. '
@@ -907,28 +923,12 @@ class ManajerChatbotController extends Controller
         return null;
     }
 
-    /** Pertanyaan bukan bahasa Indonesia maupun Inggris (huruf non-Latin, atau tak ada kata Indonesia/Inggris sama sekali) */
-    private function bahasaLain(string $pertanyaan): bool
-    {
-        // Huruf non-Latin: Mandarin, Jepang, Korea, Arab, Rusia, Thai, Hindi, dll.
-        if (preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Arabic}\p{Cyrillic}\p{Thai}\p{Devanagari}\p{Greek}\p{Hebrew}]/u', $pertanyaan)) {
-            return true;
-        }
-        $kata = array_filter(explode(' ', trim($this->normal($pertanyaan))));
-        if (count($kata) < 3) {
-            return false; // terlalu pendek untuk menebak bahasa (mis. "seal 28mm")
-        }
-        // Kata produk (seal, botol, tutup, elid) dipakai di semua bahasa, jadi tidak dihitung sebagai penanda bahasa Indonesia
-        $umum = array_diff(self::KATA_UMUM, ['seal', 'botol', 'tutup', 'elid']);
-        $id = count(array_intersect($kata, self::KATA_INDONESIA)) + count(array_intersect($kata, $umum));
-        $en = count(array_intersect($kata, self::KATA_INGGRIS));
-
-        return $id === 0 && $en === 0;
-    }
-
-    private function susunPrompt(string $pertanyaan, Collection $faq, Collection $produk): string
+    private function susunPrompt(string $pertanyaan, Collection $faq, Collection $produk, ?string $acuan = null): string
     {
         $konteks = '';
+        if ($acuan) {
+            $konteks .= "INFORMASI RESMI (aturan aplikasi ELID untuk topik ini, wajib diikuti):\n".$acuan."\n\n";
+        }
         if ($faq->isNotEmpty()) {
             $konteks .= "KONTEKS FAQ (paling relevan):\n";
             foreach ($faq as $f) {
