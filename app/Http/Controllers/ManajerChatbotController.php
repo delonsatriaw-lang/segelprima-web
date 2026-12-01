@@ -930,7 +930,12 @@ class ManajerChatbotController extends Controller
             }
         }
 
-        if ($barang = $this->barangBukanSeal($pertanyaan)) {
+        // "ELID tidak menjual X" hanya bila klien memang ingin membeli / menanyakan harga atau ketersediaan X.
+        // "cara bikin sepatu", "resep kue", dll. adalah pertanyaan di luar topik: diserahkan ke AI (dijawab sopan sesuai cakupan).
+        $niatBeli = $this->adaKata($q, ['jual', 'menjual', 'jualan', 'beli', 'membeli', 'harga', 'berapa', 'sedia', 'menyediakan', 'tersedia', 'ada',
+            'punya', 'pesan', 'memesan', 'order', 'stok', 'ready', 'produksi', 'memproduksi', 'bikin', 'buat', 'membuat', 'terima'])
+            && ! $this->adaKata($q, ['cara', 'caranya', 'bagaimana', 'gimana', 'gmn', 'tutorial', 'resep', 'tips', 'langkah', 'belajar', 'how']);
+        if ($niatBeli && ($barang = $this->barangBukanSeal($pertanyaan))) {
             $jawaban = $this->jawabanBukanProduk($barang);
 
             return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => 'baku'];
