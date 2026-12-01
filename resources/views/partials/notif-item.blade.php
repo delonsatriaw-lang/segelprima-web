@@ -34,7 +34,7 @@
         @endunless
     </button>
 </form>
-<form method="POST" action="{{ route($adm ? 'admin.notifikasi.hapus' : 'notifikasi.hapus', $n->id_notifikasi) }}" class="notif-hapus-form">
+<form method="POST" action="{{ route($adm ? 'admin.notifikasi.hapus' : 'notifikasi.hapus', $n->id_notifikasi) }}" class="notif-hapus-form" data-konfirmasi-judul="Hapus notifikasi?" data-konfirmasi="Notifikasi ini akan dihapus." data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-bahaya>
     @csrf
     @method('DELETE')
     <button type="submit" class="notif-hapus" aria-label="Hapus notifikasi" title="Hapus notifikasi">

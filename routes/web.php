@@ -154,9 +154,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     // Produk
     Route::get('produk', [ManajerProdukController::class, 'tampilDaftarProduk'])->name('produk.index');
     Route::post('produk', [ManajerProdukController::class, 'simpanProduk'])->name('produk.store');
-    Route::get('produk/{produk}/edit', [ManajerProdukController::class, 'tampilUbahProduk'])->name('produk.edit');
     Route::put('produk/{produk}', [ManajerProdukController::class, 'ubahProduk'])->name('produk.update');
     Route::delete('produk/{produk}', [ManajerProdukController::class, 'hapusProduk'])->name('produk.destroy');
+    Route::post('urungkan', [\App\Http\Controllers\UrungkanController::class, 'urungkan'])->name('urungkan');
 
     // Master spesifikasi produk (dropdown di halaman Produk): Bahan, Ukuran, Warna, Metode Penyegelan, Opsi Cetak
     foreach (ManajerSpesifikasiController::JENIS as $jenis => $cfg) {

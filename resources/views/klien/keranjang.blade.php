@@ -54,7 +54,7 @@
                                 <span class="small" style="color:#b42318">Melebihi stok ({{ $i->produk->stok_label }}). Kurangi jumlah pesanan.</span>
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('keranjang.hapus', $i->kunci) }}" class="hapus-keranjang">
+                        <form method="POST" action="{{ route('keranjang.hapus', $i->kunci) }}" class="hapus-keranjang" data-konfirmasi-judul="Hapus dari keranjang?" data-konfirmasi="{{ $i->produk->nama_produk }} akan dikeluarkan dari keranjang." data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-bahaya>
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn-hapus" aria-label="Hapus {{ $i->produk->nama_produk }} dari keranjang">
