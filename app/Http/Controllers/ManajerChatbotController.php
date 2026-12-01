@@ -596,10 +596,10 @@ class ManajerChatbotController extends Controller
                 .'karena akan rusak bila botol pernah dibuka.';
         }
 
-        // Stok
-        if ($ada(['stok', 'stock', 'ready', 'persediaan'])) {
-            return 'Ketersediaan stok setiap produk tertera di halaman detail produk pada menu Produk. Untuk pesanan dalam jumlah besar, '
-                .'Anda dapat langsung membuat pesanan; tim kami akan mengonfirmasi bersama penawaran harga.';
+        // Stok: jawab dengan data stok sebenarnya dari database
+        if ($ada(['stok', 'stock', 'ready', 'persediaan', 'out of stock', 'sold out', 'kehabisan'])
+            || ($ada(['habis', 'kosong', 'sisa', 'tersisa']) && ($sebutSeal || $ada(['barang', 'produk', 'ukuran', 'warna', 'bahan'])))) {
+            return $this->jawabanStok($pertanyaan);
         }
 
         // Keamanan bahan / sertifikasi (tidak mengarang klaim)
@@ -725,10 +725,43 @@ class ManajerChatbotController extends Controller
             .'atau tanya langsung via WhatsApp: '.WhatsApp::tautan(self::PESAN_WA_HARGA);
     }
 
+    /** Pertanyaan tidak jelas / tidak bisa dijawab: tanyakan balik maksud klien dan tawarkan bantuan */
     private function jawabanTidakTahu(): string
     {
-        return self::TIDAK_TAHU.' Saya dapat membantu seputar produk seal, cara memesan, pembayaran, pengiriman, dan komplain. '
-            .'Untuk pertanyaan lain, silakan hubungi kami via WhatsApp: '.WhatsApp::tautan(self::PESAN_WA_UMUM);
+        return 'Maaf, saya belum menangkap maksud Anda. Boleh dijelaskan sedikit lebih detail? '
+            .'Saya bisa membantu misalnya soal ukuran, bahan, dan stok seal, cara memesan, status pesanan, pembayaran, pengiriman, atau komplain. '
+            .'Untuk hal lain, Anda juga dapat menghubungi kami via WhatsApp: '.WhatsApp::tautan(self::PESAN_WA_UMUM);
+    }
+
+    /**
+     * Data stok sebenarnya. Bila pertanyaan menyebut produk/ukuran/bahan/warna tertentu, hanya produk itu yang dibahas;
+     * bila tidak, ringkasan semua produk aktif (yang habis, yang di bawah MOQ, dan yang tersedia).
+     */
+    private function jawabanStok(string $pertanyaan): string
+    {
+        $cari = $this->cariFAQProduk($pertanyaan);
+        $produk = $cari['produk']->isNotEmpty() ? $cari['produk'] : Produk::aktif()->orderBy('ukuran_mm')->get();
+        if ($produk->isEmpty()) {
+            return 'Saat ini belum ada produk aktif di katalog. Silakan hubungi kami via WhatsApp: '.WhatsApp::tautan(self::PESAN_WA_UMUM);
+        }
+
+        $fmt = fn ($p) => $p->nama_produk.' ('.number_format($p->stok, 0, ',', '.').' pcs)';
+        $habis = $produk->filter(fn ($p) => $p->stok <= 0);
+        $kurang = $produk->filter(fn ($p) => $p->stok > 0 && ! $p->bisaDipesan());
+        $siap = $produk->filter(fn ($p) => $p->bisaDipesan());
+
+        $teks = 'Data stok saat ini: ';
+        $teks .= $habis->isNotEmpty()
+            ? 'stok habis untuk '.$habis->pluck('nama_produk')->join(', ', ' dan ').'. '
+            : ($cari['produk']->isNotEmpty() ? '' : 'tidak ada produk yang stoknya habis. ');
+        if ($kurang->isNotEmpty()) {
+            $teks .= 'Stok di bawah MOQ (belum dapat dipesan): '.$kurang->map($fmt)->join(', ').'. ';
+        }
+        if ($siap->isNotEmpty()) {
+            $teks .= 'Tersedia: '.$siap->map($fmt)->join(', ').'. ';
+        }
+
+        return trim($teks).' Stok dapat berubah sewaktu-waktu; jumlah pasti dikonfirmasi tim kami bersama penawaran harga.';
     }
 
     /** Pertanyaan pendek (maks. 8 kata) yang menyangkut cara/metode pembayaran */
@@ -946,6 +979,10 @@ class ManajerChatbotController extends Controller
                 .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
                 .'Jika klien bertanya apakah seal bisa dipakai untuk benda selain botol/wadah (sepatu, baju, pintu, ponsel, dll.), jawab sopan bahwa seal ELID '
                 .'dirancang khusus untuk menyegel mulut botol/wadah sehingga tidak cocok untuk benda itu, lalu tawarkan bantuan seputar seal botol; JANGAN menjawab "tidak tahu". '
+                .'Jika pesan klien tidak jelas, terlalu singkat, atau tidak bermakna (mis. "apasih", "hah", "terus?", "asdf", "?"), JANGAN menjawab "tidak tahu": '
+                .'tanyakan dengan ramah apa maksudnya dan sebutkan beberapa contoh hal yang bisa dibantu (ukuran, bahan, stok, cara pesan, status pesanan, pembayaran, komplain). '
+                .'Gunakan riwayat percakapan untuk memahami pesan lanjutan yang singkat. '
+                .'Bila ditanya stok, sebutkan angkanya dari INFORMASI RESMI atau KONTEKS; jangan menyuruh klien mengecek sendiri. '
                 .'Hanya bila pertanyaan sama sekali tidak menyinggung seal, botol, kemasan, produk, atau pemesanan (mis. cuaca, politik, PR sekolah), atau menyangkut data perusahaan yang tidak ada di konteks, '
                 .'balas persis: "'.self::TIDAK_TAHU.'"'
             );
