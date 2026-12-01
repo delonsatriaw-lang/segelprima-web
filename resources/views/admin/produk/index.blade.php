@@ -37,7 +37,7 @@
                             <td>@include('partials.badge', ['status' => $p->status_aktif ? 'Aktif' : 'Nonaktif'])</td>
                             <td>
                                 <div class="aksi">
-                                    <a href="{{ route('admin.produk.index', ['edit' => $p->id_produk]) }}" class="btn btn-outline btn-sm">Edit</a>
+                                    <a href="{{ route('admin.produk.edit', $p) }}" class="btn btn-outline btn-sm">Edit</a>
                                     <form method="POST" action="{{ route('admin.produk.destroy', $p) }}"
                                           data-konfirmasi-judul="{{ $p->detail_pesanan_count ? 'Nonaktifkan produk?' : 'Hapus produk?' }}" data-konfirmasi="{{ $p->detail_pesanan_count ? 'Produk ini sudah pernah dipesan, jadi tidak dihapus melainkan dinonaktifkan (tidak tampil di katalog).' : 'Produk '.$p->nama_produk.' akan dihapus permanen.' }}" data-konfirmasi-tombol="{{ $p->detail_pesanan_count ? 'Ya, nonaktifkan' : 'Ya, hapus' }}" data-konfirmasi-bahaya>
                                         @csrf
