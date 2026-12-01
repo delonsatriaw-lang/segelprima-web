@@ -111,6 +111,9 @@ class ManajerChatbotController extends Controller
     /** kirimPertanyaan() -> tampilJawaban(). Dipanggil lewat fetch (JSON) maupun form biasa. */
     public function kirimPertanyaan(Request $request)
     {
+        // Beri ruang untuk menunggu AI (batas waktu Ollama sendiri lebih pendek, lalu jatuh ke jawaban cadangan)
+        @set_time_limit(90);
+
         $data = $request->validate(['pertanyaan' => 'required|string|max:500'], [], ['pertanyaan' => 'Pertanyaan']);
         $pertanyaan = trim($data['pertanyaan']);
 
@@ -414,11 +417,13 @@ class ManajerChatbotController extends Controller
             return ['jawaban' => $this->jawabanCaraPesan(), 'jenis' => 'biasa', 'sumber' => 'baku'];
         }
 
-        // 1) AI (Ollama): kirim SELURUH FAQ aktif + produk aktif sebagai konteks (bukan hasil saringan kata kunci),
-        //    ditambah riwayat percakapan. Jadi AI yang memahami maksud pertanyaan, termasuk kalimat bebas.
+        // 1) AI (Ollama): kirim FAQ yang RELEVAN + ringkasan produk sebagai konteks, ditambah riwayat percakapan.
+        //    Prompt sengaja dibuat ringkas: model kecil yang berjalan di CPU (mis. qwen2.5:3b di laptop lewat ngrok)
+        //    butuh waktu sebanding panjang prompt; mengirim seluruh FAQ + seluruh produk membuat jawaban > 60 detik.
         if ($this->ollama->aktif()) {
+            $relevan = $this->cariFAQProduk($pertanyaan);
             $jawaban = $this->ollama->kirimPrompt(
-                $this->susunPrompt($pertanyaan, Faq::aktif()->get(), Produk::aktif()->orderBy('ukuran_mm')->get()),
+                $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk']),
                 'Anda adalah Asisten ELID, layanan pelanggan PT Elid Inti Kemasan (produsen seal tutup botol untuk klien perusahaan). '
                 .'Jawab dalam Bahasa Indonesia yang ramah dan singkat (maksimal 5 kalimat). '
                 .'Sumber utama: KONTEKS (FAQ, produk, pengetahuan dasar). Untuk pertanyaan umum seputar seal tutup botol, kemasan, '
@@ -859,9 +864,12 @@ class ManajerChatbotController extends Controller
 
     private function susunPrompt(string $pertanyaan, Collection $faq, Collection $produk): string
     {
-        $konteks = "KONTEKS FAQ:\n";
-        foreach ($faq as $f) {
-            $konteks .= "- T: {$f->pertanyaan}\n  J: {$f->jawaban}\n";
+        $konteks = '';
+        if ($faq->isNotEmpty()) {
+            $konteks .= "KONTEKS FAQ (paling relevan):\n";
+            foreach ($faq as $f) {
+                $konteks .= "- T: {$f->pertanyaan}\n  J: {$f->jawaban}\n";
+            }
         }
         $konteks .= "\nPENGETAHUAN DASAR:\n";
         foreach (self::PENGETAHUAN as [, $jawab]) {
@@ -871,12 +879,23 @@ class ManajerChatbotController extends Controller
         $konteks .= "\nPILIHAN SAAT MEMESAN (berlaku untuk semua produk, dipilih klien):\n";
         $konteks .= '- Metode penyegelan: '.(\App\Models\MetodePenyegelan::orderBy('nama_metode')->pluck('nama_metode')->join(', ') ?: '-')."\n";
         $konteks .= '- Opsi cetak: '.(\App\Models\OpsiCetak::orderBy('nama_opsi')->pluck('nama_opsi')->join(', ') ?: '-')."\n";
-        $konteks .= "\nKONTEKS PRODUK (produk = bahan + ukuran + warna):\n";
-        foreach ($produk as $p) {
-            $konteks .= '- '.$this->barisProduk($p)."\n";
+        // Ringkasan katalog (bukan seluruh baris produk) agar prompt tetap pendek
+        $aktif = Produk::aktif();
+        $ukuran = (clone $aktif)->orderBy('ukuran_mm')->pluck('ukuran_mm')
+            ->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, '.', ''), '0'), '.'))->unique()->join(', ');
+        $konteks .= "\nKATALOG (produk = bahan + ukuran + warna):\n";
+        $konteks .= '- Bahan: '.((clone $aktif)->distinct()->orderBy('bahan')->pluck('bahan')->join(', ') ?: '-')."\n";
+        $konteks .= '- Ukuran (diameter): '.($ukuran ?: '-')." mm\n";
+        $konteks .= '- Warna: '.((clone $aktif)->distinct()->orderBy('warna')->pluck('warna')->join(', ') ?: '-')."\n";
+        $konteks .= '- MOQ mulai '.number_format((int) ((clone $aktif)->min('moq') ?: 100), 0, ',', '.')." pcs\n";
+        if ($produk->isNotEmpty()) {
+            $konteks .= "PRODUK YANG DISEBUT KLIEN:\n";
+            foreach ($produk->take(4) as $p) {
+                $konteks .= '- '.$this->barisProduk($p)."\n";
+            }
         }
 
-        $riwayat = collect($this->riwayat())->filter(fn ($r) => ($r['jenis'] ?? 'biasa') === 'biasa')->take(-6)
+        $riwayat = collect($this->riwayat())->filter(fn ($r) => ($r['jenis'] ?? 'biasa') === 'biasa')->take(-4)
             ->map(fn ($r) => ($r['peran'] === 'klien' ? 'Klien' : 'Asisten').': '.$r['teks'])->join("\n");
         if ($riwayat !== '') {
             $konteks .= "\nRIWAYAT PERCAKAPAN:\n".$riwayat."\n";

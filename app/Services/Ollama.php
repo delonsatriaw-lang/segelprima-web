@@ -18,7 +18,9 @@ class Ollama
     {
         $this->endpoint = rtrim((string) config('services.ollama.endpoint'), '/');
         $this->model = (string) config('services.ollama.model');
-        $this->timeout = (int) config('services.ollama.timeout', 120);
+        // Dibatasi maks. 50 detik: PHP di server memutus permintaan pada 60 detik (error 500).
+        // Bila AI lebih lambat dari ini, chatbot memakai jawaban cadangan (FAQ) alih-alih error.
+        $this->timeout = max(5, min((int) config('services.ollama.timeout', 50), 50));
     }
 
     public function aktif(): bool
@@ -30,13 +32,16 @@ class Ollama
     public function kirimPrompt(string $prompt, string $system = ''): ?string
     {
         try {
-            $respon = Http::timeout($this->timeout)->post($this->endpoint.'/api/generate', [
+            $respon = Http::timeout($this->timeout)->connectTimeout(10)
+                // Lewati halaman peringatan ngrok bila Ollama dibuka lewat tunnel ngrok
+                ->withHeaders(['ngrok-skip-browser-warning' => '1'])
+                ->post($this->endpoint.'/api/generate', [
                 'model' => $this->model,
                 'system' => $system,
                 'prompt' => $prompt,
                 'stream' => false,
                 'keep_alive' => '30m',
-                'options' => ['temperature' => 0.3, 'num_ctx' => 4096, 'num_predict' => 400],
+                'options' => ['temperature' => 0.3, 'num_ctx' => 2048, 'num_predict' => 300],
             ]);
 
             if (! $respon->successful()) {
