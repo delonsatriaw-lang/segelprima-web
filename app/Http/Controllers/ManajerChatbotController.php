@@ -448,6 +448,13 @@ class ManajerChatbotController extends Controller
                 .'yang dipasang di bawah tutup botol (bahan aluminium foil, kertas pulp board, dan plastik). Ada yang bisa saya bantu seputar seal?';
         }
 
+        // Minta daftar produk satu per satu ("sebutkan semua produknya", "list setiap produk", "produknya apa saja?")
+        if ($ada(['sebutkan', 'sebutin', 'daftar', 'list', 'semua', 'setiap', 'masing masing', 'satu satu', 'satu per satu', 'per produk', 'rinci', 'rincian', 'lengkap', 'apa saja', 'apa aja', 'katalog'])
+            && $ada(['produk', 'seal', 'barang', 'varian', 'jenis', 'item', 'katalog'])
+            && ! $ada(['bahan', 'ukuran', 'diameter', 'warna', 'metode', 'penyegelan', 'opsi', 'cetak', 'logo', 'pembayaran', 'bayar', 'kirim', 'pengiriman', 'pesanan saya', 'komplain', 'selain', 'lain', 'lainnya'])) {
+            return $this->jawabanDaftarProduk();
+        }
+
         // Produk lain selain seal / ELID menjual apa saja
         if ($ada(['selain', 'lain', 'lainnya', 'apa saja', 'apa aja', 'jual apa', 'menjual apa', 'produk apa', 'barang apa'])
             && $ada(['produk', 'jual', 'menjual', 'jualan', 'barang', 'sedia', 'menyediakan', 'tersedia'])
@@ -671,6 +678,20 @@ class ManajerChatbotController extends Controller
         return 'Seal ELID dirancang khusus untuk menyegel mulut botol atau wadah (dipasang di bawah tutup botol agar isi tidak bocor dan tetap higienis), '
             .'jadi tidak cocok dan tidak dirancang untuk '.$barang.'. Seal dapat dipakai untuk botol atau jar berisi apa pun, misalnya madu, minyak, '
             .'minuman, obat, atau kosmetik, selama ukurannya sesuai diameter mulut botol. Ada kemasan botol yang ingin Anda segel?';
+    }
+
+    /** Semua produk aktif disebut satu per satu (nama = bahan + ukuran + warna), beserta MOQ dan stok terkini */
+    private function jawabanDaftarProduk(): string
+    {
+        $produk = Produk::aktif()->orderBy('bahan')->orderBy('ukuran_mm')->orderBy('warna')->get();
+        if ($produk->isEmpty()) {
+            return 'Saat ini belum ada produk aktif di katalog.';
+        }
+
+        $baris = $produk->values()->map(fn ($p, $i) => ($i + 1).'. '.$this->barisProduk($p))->join("\n");
+
+        return 'Berikut seluruh produk seal ELID saat ini ('.$produk->count()." produk):\n".$baris
+            ."\nSetiap produk dapat dipesan dengan metode induction sealing atau pressure sensitive, polos atau cetak logo 1 warna. Detailnya ada di menu Produk.";
     }
 
     private function jawabanCocokIsi(string $isi): string
@@ -983,6 +1004,7 @@ class ManajerChatbotController extends Controller
                 .'tanyakan dengan ramah apa maksudnya dan sebutkan beberapa contoh hal yang bisa dibantu (ukuran, bahan, stok, cara pesan, status pesanan, pembayaran, komplain). '
                 .'Gunakan riwayat percakapan untuk memahami pesan lanjutan yang singkat. '
                 .'Bila ditanya stok, sebutkan angkanya dari INFORMASI RESMI atau KONTEKS; jangan menyuruh klien mengecek sendiri. '
+                .'Bila INFORMASI RESMI berupa daftar bernomor (mis. daftar produk atau langkah pemesanan), tampilkan SELURUH daftar apa adanya, satu item per baris, tanpa diringkas atau dikelompokkan. '
                 .'Hanya bila pertanyaan sama sekali tidak menyinggung seal, botol, kemasan, produk, atau pemesanan (mis. cuaca, politik, PR sekolah), atau menyangkut data perusahaan yang tidak ada di konteks, '
                 .'balas persis: "'.self::TIDAK_TAHU.'"'
             );
