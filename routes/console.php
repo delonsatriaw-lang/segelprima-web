@@ -11,8 +11,13 @@ Artisan::command('inspire', function () {
 Artisan::command('chatbot:tes', function () {
     $ollama = app(\App\Services\Ollama::class);
     $this->info('OLLAMA_ENABLED : '.(config('services.ollama.enabled') ? 'true' : 'false'));
-    $this->info('Endpoint       : '.config('services.ollama.endpoint'));
-    $this->info('Model          : '.config('services.ollama.model'));
+    $this->info('Penyedia       : '.$ollama->penyedia());
+    $this->info('Model          : '.$ollama->namaModel());
+    if ($ollama->penyedia() === 'ollama') {
+        $this->info('Endpoint       : '.config('services.ollama.endpoint'));
+    } elseif (! filled(config('services.ollama.groq.key'))) {
+        $this->error('GROQ_API_KEY belum diisi.');
+    }
     $this->line('Mengirim pertanyaan uji (bisa lambat saat pertama kali)...');
     $jawab = $ollama->kirimPrompt('Apa fungsi seal tutup botol? Jawab singkat.', 'Jawab dalam Bahasa Indonesia.');
     $jawab ? $this->info("BERHASIL:\n".$jawab)

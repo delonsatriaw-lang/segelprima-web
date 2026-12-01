@@ -450,7 +450,7 @@ class ManajerChatbotController extends Controller
                     && Str::contains(Str::lower($jawaban), Str::lower(rtrim(self::TIDAK_TAHU, '.')));
 
                 if (! $tidakTahu) {
-                    return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => 'ollama'];
+                    return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => $this->ollama->penyedia()];
                 }
                 // Ollama menjawab "tidak tahu": coba dulu cadangan lokal di bawah sebelum menyerah.
             }

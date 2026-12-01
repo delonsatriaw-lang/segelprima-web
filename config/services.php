@@ -13,6 +13,15 @@ return [
         'endpoint' => env('OLLAMA_ENDPOINT', 'http://127.0.0.1:11434'),
         'model' => env('OLLAMA_MODEL', 'llama3.2'),
         'timeout' => (int) env('OLLAMA_TIMEOUT', 50),
+
+        // Penyedia model: "ollama" (server Ollama sendiri, bawaan) atau "groq" (model Qwen lewat GroqCloud, cepat & ada kuota gratis).
+        // Dipakai untuk deployment (mis. Railway) bila server Ollama terlalu lambat; kode chatbot lain tidak berubah.
+        'provider' => env('AI_PROVIDER', 'ollama'),
+        'groq' => [
+            'key' => env('GROQ_API_KEY'),
+            'model' => env('GROQ_MODEL', 'qwen/qwen3.8-27b'),
+            'endpoint' => env('GROQ_ENDPOINT', 'https://api.groq.com/openai/v1'),
+        ],
     ],
 
     'bank' => [
