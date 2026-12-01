@@ -1,7 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Ubah Produk')
 @section('judul', 'Ubah Produk')
-@section('sub', 'Ubah detail produk. Perubahan langsung tampil di katalog klien.')
 
 @php
     $v = fn ($kolom, $default = '') => old($kolom, $edit ? $edit->$kolom : $default);
@@ -28,7 +27,6 @@
                     <label for="nama_produk">Nama produk</label>
                     <input type="text" id="nama_produk" name="nama_produk" value="{{ $v('nama_produk') }}" maxlength="100" placeholder="Otomatis, mis. Aluminium foil 28 mm Abu-abu metalik">
                     @error('nama_produk') <div class="error">{{ $message }}</div> @enderror
-                    <div class="hint">Kosongkan agar nama dibuat otomatis dari bahan, ukuran, dan warna.</div>
                 </div>
                 @foreach ($isian as [$kolom, $label, $ruteMaster])
                     @php
@@ -56,7 +54,6 @@
                 <div class="field">
                     <label for="harga">Harga per pcs (Rp)</label>
                     <input type="number" id="harga" name="harga" min="0" step="1" value="{{ $v('harga') }}" placeholder="120" required>
-                    <div class="hint">Ditetapkan oleh Owner. Admin hanya menginput sesuai ketetapan Owner; tersimpan pada data produk.</div>
                 </div>
                 <div class="field">
                     <label for="moq">MOQ (pcs)</label>
@@ -66,7 +63,6 @@
                     <label for="stok">Stok produk jadi (pcs)</label>
                     <input type="number" id="stok" name="stok" min="0" step="1" value="{{ $v('stok', 0) }}" required>
                     @error('stok') <div class="error">{{ $message }}</div> @enderror
-                    <div class="hint">Berkurang otomatis saat pesanan dibuat, dan kembali bila pesanan dibatalkan. Isi ulang di sini saat barang bertambah.</div>
                 </div>
             </div>
             <div class="field">

@@ -1,7 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Kelola FAQ')
 @section('judul', 'Kelola FAQ')
-@section('sub', 'Tambah, ubah, atau hapus data. FAQ aktif dipakai sebagai sumber jawaban chatbot.')
 
 @php
     $buka = $edit || $errors->any();

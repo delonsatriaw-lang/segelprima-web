@@ -69,7 +69,6 @@
                     <label for="logo">Unggah logo untuk dicetak (PNG, JPG, atau JPEG, maks. 2 MB)</label>
                     <input type="file" id="logo" name="logo" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
                     @error('logo') <div class="error">{{ $message }}</div> @enderror
-                    <div class="hint">Logo dicetak 1 warna pada seal dan dapat dilihat Admin di detail pesanan. Bila pilihan yang sama sudah ada di keranjang, unggah file baru hanya untuk mengganti logonya.</div>
                 </div>
 
                 <div class="kotak-harga">

@@ -3,10 +3,9 @@
 
 @section('content')
     <h1 class="judul-halaman">Produk seal</h1>
-    <p class="sub-halaman">
-        Saring berdasarkan bahan dan ukuran standar (diameter).
-        @if ($cari !== '') Hasil pencarian: <strong>"{{ $cari }}"</strong> — <a href="{{ route('produk.index') }}">hapus pencarian</a> @endif
-    </p>
+    @if ($cari !== '')
+        <p class="sub-halaman">Hasil pencarian: <strong>"{{ $cari }}"</strong> — <a href="{{ route('produk.index') }}">hapus pencarian</a></p>
+    @endif
 
     <div class="katalog">
         <form class="filter" method="GET" action="{{ route('produk.index') }}" id="formFilter">

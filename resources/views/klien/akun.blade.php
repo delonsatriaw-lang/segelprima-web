@@ -3,7 +3,6 @@
 
 @section('content')
     <h1 class="judul-halaman">Akun saya</h1>
-    <p class="sub-halaman">Data perusahaan yang Anda daftarkan di ELID.</p>
 
     <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">

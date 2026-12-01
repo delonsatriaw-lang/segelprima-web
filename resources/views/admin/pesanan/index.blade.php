@@ -77,7 +77,6 @@
                             @csrf
                             @method('PATCH')
                             <h3 class="card-title" style="margin-bottom:6px">Penawaran harga</h3>
-                            <p class="muted small" style="margin:0 0 14px">Isi harga per pcs sesuai keputusan Owner. Isian awal diambil dari harga acuan produk (internal, tidak tampil ke Klien) dan boleh diubah.</p>
                             @foreach ($kelola->detail as $d)
                                 <div class="field">
                                     <label for="harga_{{ $d->id_detail }}">Harga per pcs (sesuai keputusan Owner) — {{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</label>
@@ -120,7 +119,6 @@
                     <div class="info-kv">
                         <div class="k">Status pesanan</div>
                         <div class="v">@include('partials.badge', ['status' => $kelola->status_pesanan])</div>
-                        <div class="hint">Status berubah mengikuti penawaran harga, verifikasi pembayaran, pengiriman, dan konfirmasi atau pembatalan oleh klien.</div>
                     </div>
 
                     {{-- Dokumen --}}
@@ -166,7 +164,6 @@
                                 <textarea id="catatan_verifikasi" name="catatan_verifikasi" rows="3" minlength="5" maxlength="500" required
                                           placeholder="Mis. nominal transfer tidak sesuai faktur">{{ old('catatan_verifikasi') }}</textarea>
                                 @error('catatan_verifikasi') <div class="error">{{ $message }}</div> @enderror
-                                <div class="hint">Alasan ini ditampilkan ke Klien di detail pesanan dan dikirim ke email Klien.</div>
                             </div>
                             <button type="submit" class="btn btn-danger btn-block">Tolak bukti transfer</button>
                         </form>

@@ -3,7 +3,6 @@
 
 @section('content')
     <h1 class="judul-halaman">Checkout</h1>
-    <p class="sub-halaman">Lengkapi data pengiriman sebelum konfirmasi.</p>
 
     <form method="POST" action="{{ route('checkout.simpan') }}" class="dua-kolom">
         @csrf

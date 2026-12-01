@@ -71,7 +71,7 @@
                 @php $dipilih = $item->filter(fn ($i) => $i->dipilih); @endphp
                 <div class="baris"><span>Produk dipilih</span><span data-ringkas-jenis>{{ $dipilih->count() }} dari {{ $item->count() }}</span></div>
                 <div class="total"><span>Total jumlah</span><strong><span data-ringkas-pcs>@angka($dipilih->sum('jumlah'))</span> pcs</strong></div>
-                <p class="muted small" style="margin:0 0 14px">Harga akan dikonfirmasi tim kami setelah pesanan diajukan. Produk yang tidak dicentang tetap tersimpan di keranjang.</p>
+                <p class="muted small" style="margin:0 0 14px">Harga akan dikonfirmasi tim kami setelah pesanan diajukan.</p>
                 <button type="submit" form="formCheckout" class="btn btn-primary btn-block" data-tombol-checkout @disabled($dipilih->isEmpty())>Lanjut ke checkout</button>
             </div>
         </div>

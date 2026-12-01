@@ -6,7 +6,6 @@
 @section('content')
     <a href="{{ route('akun') }}" class="tautan" style="display:inline-block;margin-bottom:10px">&larr; Kembali ke Akun saya</a>
     <h1 class="judul-halaman">Ubah data akun</h1>
-    <p class="sub-halaman">Perbarui data kontak dan alamat, atau ganti kata sandi Anda.</p>
 
     <div class="card">
         <h3 class="card-title">Data kontak &amp; alamat</h3>
@@ -45,7 +44,7 @@
                     <div class="info-kv"><div class="k">Email</div><div class="v" style="overflow-wrap:anywhere">{{ $klien->email }}</div></div>
                 </div>
                 <p class="small muted" style="margin:6px 0 0">
-                    Data ini tercetak di faktur dan surat pemesanan, sehingga tidak dapat diubah sendiri. Bila ada yang salah, hubungi kami via
+                    Untuk memperbaiki data ini, hubungi kami via
                     <a href="{{ \App\Services\WhatsApp::tautan('Halo ELID, saya ingin memperbaiki data perusahaan pada akun '.$klien->email.'.') }}" target="_blank" rel="noopener" class="tautan">WhatsApp</a>.
                 </p>
             </div>

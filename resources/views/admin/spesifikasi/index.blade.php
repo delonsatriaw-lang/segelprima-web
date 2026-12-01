@@ -1,7 +1,6 @@
 @extends('layouts.admin')
 @section('title', 'Kelola '.$cfg['judul'])
 @section('judul', 'Kelola '.$cfg['judul'])
-@section('sub', 'Pilihan '.strtolower($cfg['judul']).' di sini akan muncul pada dropdown di halaman Produk.')
 
 @php
     $buka = $edit || $errors->any();
@@ -30,12 +29,6 @@
                     <input type="text" id="nilai" name="nilai" maxlength="100" value="{{ $nilai }}" placeholder="Contoh: {{ $cfg['contoh'] }}" required>
                 @endif
                 @error('nilai') <div class="error">{{ $message }}</div> @enderror
-                @if ($cfg['angka'])
-                    <div class="hint">Ukuran adalah diameter seal dalam mm. Isi angka saja (maksimal 2 angka di belakang titik desimal, contoh 28 atau 28.5); ukuran yang tidak presisi ditolak.</div>
-                @endif
-                @if ($edit)
-                    <div class="hint">@if ($cfg['pakai'][0] === 'produk')Mengubah nama akan ikut memperbarui semua produk yang memakainya.@else Daftar ini tampil sebagai pilihan klien di halaman detail produk. Mengubah nama ikut memperbarui riwayat pesanan yang memakainya.@endif</div>
-                @endif
             </div>
             <div style="display:flex;gap:12px">
                 <button type="submit" class="btn btn-primary">Simpan</button>

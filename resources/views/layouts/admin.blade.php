@@ -65,7 +65,7 @@
                 <button type="button" class="menu-toggle" data-toggle="#sidebar" aria-label="Menu">☰</button>
                 <div>
                     <h1>@yield('judul')</h1>
-                    <p>@yield('sub')</p>
+                    @hasSection('sub')<p>@yield('sub')</p>@endif
                 </div>
             </div>
         <div style="display:flex;align-items:center;gap:14px">

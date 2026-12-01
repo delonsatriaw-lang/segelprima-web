@@ -1,13 +1,11 @@
 @extends(request()->routeIs('admin.*') ? 'layouts.admin' : 'layouts.klien')
 @section('title', 'Notifikasi')
 @section('judul', 'Notifikasi')
-@section('sub', 'Pemberitahuan dikelompokkan per pesanan.')
 
 @section('content')
     @php $adm = request()->routeIs('admin.*'); @endphp
     @unless ($adm)
-        <h1 class="judul-halaman" style="margin-bottom:6px">Notifikasi</h1>
-        <p class="sub-halaman">Pemberitahuan dikelompokkan per pesanan. Klik judul pesanan untuk membuka atau menutup daftarnya.</p>
+        <h1 class="judul-halaman">Notifikasi</h1>
     @endunless
 
     <div class="card notif-halaman">
