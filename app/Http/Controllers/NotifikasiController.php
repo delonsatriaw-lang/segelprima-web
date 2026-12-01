@@ -15,10 +15,16 @@ class NotifikasiController extends Controller
             : Notifikasi::untuk('klien', $request->user('klien')->id_klien);
     }
 
+    /** Jumlah notifikasi terbaru yang ditampilkan di halaman notifikasi (dikelompokkan per pesanan) */
+    private const BATAS_HALAMAN = 300;
+
     public function index(Request $request)
     {
+        $items = $this->dasar($request)->orderByDesc('id_notifikasi')->limit(self::BATAS_HALAMAN)->get();
+
         return view('notifikasi.index', [
-            'items' => $this->dasar($request)->orderByDesc('id_notifikasi')->paginate(15),
+            'grup' => Notifikasi::kelompokkan($items),
+            'jumlahSemua' => $items->count(),
             'belumDibaca' => $this->dasar($request)->belumDibaca()->count(),
         ]);
     }
@@ -37,7 +43,7 @@ class NotifikasiController extends Controller
             ->where('id_notifikasi', '>', $sesudah)
             ->orderBy('id_notifikasi')->limit(5)->get();
 
-        $terbaru = $this->dasar($request)->orderByDesc('id_notifikasi')->limit(6)->get();
+        $terbaru = $this->dasar($request)->orderByDesc('id_notifikasi')->limit(8)->get();
 
         return response()->json([
             'lencana' => $adm ? LencanaAdmin::hitung() : null,
@@ -50,7 +56,7 @@ class NotifikasiController extends Controller
                 'pesan' => $n->pesan,
                 'baca' => route($adm ? 'admin.notifikasi.baca' : 'notifikasi.baca', $n->id_notifikasi, false),
             ])->values(),
-            'daftar' => $terbaru->map(fn ($n) => view('partials.notif-item', ['n' => $n])->render())->implode(''),
+            'daftar' => $terbaru->isEmpty() ? '' : view('partials.notif-grup', ['grup' => Notifikasi::kelompokkan($terbaru)])->render(),
         ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
 
@@ -68,6 +74,33 @@ class NotifikasiController extends Controller
         $this->dasar($request)->belumDibaca()->update(['sudah_dibaca' => true]);
 
         return back();
+    }
+
+    /** Hapus satu notifikasi */
+    public function hapus(Request $request, int $id)
+    {
+        $this->dasar($request)->whereKey($id)->delete();
+
+        return back()->with('success', 'Notifikasi dihapus.');
+    }
+
+    /** Hapus semua notifikasi milik satu pesanan (id 0 = grup "Umum") */
+    public function hapusGrup(Request $request, int $idPesanan)
+    {
+        $grup = Notifikasi::kelompokkan($this->dasar($request)->get())->firstWhere('kunci', $idPesanan);
+        if ($grup) {
+            $this->dasar($request)->whereIn('id_notifikasi', $grup->items->pluck('id_notifikasi')->all())->delete();
+        }
+
+        return back()->with('success', $idPesanan ? 'Notifikasi pesanan '.$grup?->judul.' dihapus.' : 'Notifikasi umum dihapus.');
+    }
+
+    /** Hapus seluruh notifikasi */
+    public function hapusSemua(Request $request)
+    {
+        $this->dasar($request)->delete();
+
+        return back()->with('success', 'Semua notifikasi dihapus.');
     }
 
     /** Halaman diagnosa (khusus Admin): mencoba menyimpan notifikasi dan menampilkan penyebab bila gagal */

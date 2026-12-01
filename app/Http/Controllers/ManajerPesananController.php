@@ -189,13 +189,55 @@ class ManajerPesananController extends Controller
         return redirect()->route('keranjang')->with('success', 'Produk dihapus dari keranjang.');
     }
 
+    /** Klien mencentang produk yang ingin di-checkout lalu menekan "Lanjut ke checkout" */
+    public function pilihKeranjang(Request $request)
+    {
+        $ada = array_map('strval', array_keys(Keranjang::isi()));
+
+        // Disimpan diam-diam setiap kali kotak centang berubah (fetch dari halaman keranjang), boleh kosong
+        if ($request->expectsJson()) {
+            $pilih = array_filter((array) $request->input('pilih', []), 'is_string');
+            Keranjang::pilih(array_values(array_intersect($pilih, $ada)));
+
+            return response()->json(['ok' => true]);
+        }
+
+        $data = $request->validate([
+            'pilih' => ['required', 'array', 'min:1'],
+            'pilih.*' => ['string', 'max:32'],
+        ], [
+            'pilih.required' => 'Centang minimal satu produk yang ingin di-checkout.',
+            'pilih.min' => 'Centang minimal satu produk yang ingin di-checkout.',
+        ]);
+
+        $dipilih = array_values(array_intersect(array_map('strval', $data['pilih']), $ada));
+        if (empty($dipilih)) {
+            return redirect()->route('keranjang')->with('error', 'Centang minimal satu produk yang ingin di-checkout.');
+        }
+
+        Keranjang::pilih($dipilih);
+
+        return redirect()->route('checkout');
+    }
+
+    /** Baris keranjang yang dipilih untuk checkout + pesan bila belum ada yang dipilih */
+    private function itemCheckout()
+    {
+        if (Keranjang::item()->isEmpty()) {
+            return [collect(), 'Keranjang masih kosong.'];
+        }
+        $item = Keranjang::itemDipilih();
+
+        return [$item, $item->isEmpty() ? 'Centang minimal satu produk yang ingin di-checkout.' : null];
+    }
+
     /* ======================= CHECKOUT ======================= */
 
     public function tampilCheckout(Request $request)
     {
-        $item = Keranjang::item();
-        if ($item->isEmpty()) {
-            return redirect()->route('keranjang')->with('error', 'Keranjang masih kosong.');
+        [$item, $kosong] = $this->itemCheckout();
+        if ($kosong) {
+            return redirect()->route('keranjang')->with('error', $kosong);
         }
 
         if ($tanpaLogo = $this->itemTanpaLogo($item)) {
@@ -237,11 +279,11 @@ class ManajerPesananController extends Controller
 
     public function tampilKonfirmasiPesanan()
     {
-        $item = Keranjang::item();
+        [$item, $kosong] = $this->itemCheckout();
         $checkout = session('checkout');
 
-        if ($item->isEmpty()) {
-            return redirect()->route('keranjang')->with('error', 'Keranjang masih kosong.');
+        if ($kosong) {
+            return redirect()->route('keranjang')->with('error', $kosong);
         }
         if (! $checkout) {
             return redirect()->route('checkout');
@@ -257,10 +299,10 @@ class ManajerPesananController extends Controller
     /** membuatPesanan(): simpan Pesanan + Detail_Pesanan dalam satu transaksi */
     public function membuatPesanan(Request $request)
     {
-        $item = Keranjang::item();
+        [$item, $kosong] = $this->itemCheckout();
         $checkout = session('checkout');
 
-        if ($item->isEmpty() || ! $checkout) {
+        if ($kosong || ! $checkout) {
             return redirect()->route('keranjang')->with('error', 'Data pesanan tidak lengkap. Silakan ulangi.');
         }
 
@@ -323,7 +365,8 @@ class ManajerPesananController extends Controller
             return redirect()->route('keranjang')->with('error', $e->getMessage().' Sesuaikan jumlah pesanan lalu coba lagi.');
         }
 
-        Keranjang::kosongkan();
+        // Hanya produk yang dipesan yang dikeluarkan; produk yang tidak dicentang tetap di keranjang
+        Keranjang::keluarkan($item->pluck('kunci')->all());
 
         // Surat Pemesanan (PDF, tanpa harga). Bila gagal dibuat, pesanan tetap tersimpan; surat dibuat ulang saat diunduh.
         try {

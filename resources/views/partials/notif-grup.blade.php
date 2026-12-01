@@ -20,7 +20,7 @@
             @else
                 <span></span>
             @endif
-            <form method="POST" action="{{ route($adm ? 'admin.notifikasi.hapus-grup' : 'notifikasi.hapus-grup', $g->kunci) }}" onsubmit="return confirm('Hapus semua notifikasi {{ $g->judul }}?')">
+            <form method="POST" action="{{ route($adm ? 'admin.notifikasi.hapus-grup' : 'notifikasi.hapus-grup', $g->kunci) }}" data-konfirmasi-judul="Hapus notifikasi?" data-konfirmasi="Semua notifikasi {{ $g->judul }} akan dihapus." data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-bahaya>
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="notif-hapus-grup">Hapus semua</button>

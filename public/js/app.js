@@ -32,12 +32,256 @@
             el.addEventListener('change', function () { el.form.submit(); });
         });
 
+        initMatikanIsiOtomatis();
+        initPilihFile();
+        initValidasiForm();
+        initKonfirmasi();
         initDropdown();
         initChatbot();
         initToast();
         initTabel();
         initNotifikasi();
     });
+
+
+
+    /* =====================================================================
+     * Matikan kotak "Saved info / isi otomatis" bawaan browser pada form isian.
+     * Tampilan kotak itu milik browser dan tidak bisa diubah, jadi dimatikan.
+     * Browser Chromium (Chrome/Edge) mengabaikan autocomplete="off" pada kolom nama/alamat/telepon,
+     * tetapi berhenti menawarkan isi otomatis bila nilai autocomplete-nya tidak dikenali.
+     * Form MASUK (login) tidak diubah agar pengelola kata sandi browser tetap bisa dipakai.
+     * ===================================================================== */
+    function initMatikanIsiOtomatis() {
+        document.querySelectorAll('form').forEach(function (form) {
+            if (form.hasAttribute('data-isi-otomatis')) return;
+            var sandi = form.querySelectorAll('input[type=password]');
+            var formLogin = sandi.length === 1 && !form.querySelector('[name=password_confirmation]') && !form.querySelector('[name=token]');
+            if (formLogin) return;
+
+            form.setAttribute('autocomplete', 'off');
+            form.querySelectorAll('input, textarea, select').forEach(function (el) {
+                var tipe = (el.type || '').toLowerCase();
+                if (['hidden', 'file', 'submit', 'button', 'checkbox', 'radio', 'range', 'color'].indexOf(tipe) >= 0) return;
+                if (el.hasAttribute('data-isi-otomatis')) return;
+                // kata sandi baru: cegah saran isi otomatis; kolom lain: nilai unik yang tidak dikenali browser
+                el.setAttribute('autocomplete', tipe === 'password' ? 'new-password' : 'elid-' + (el.name || el.id || 'isian').replace(/[^a-z0-9_-]/gi, ''));
+            });
+        });
+    }
+
+    /* =====================================================================
+     * Tombol pilih file bergaya website (pengganti "Choose File / No file chosen")
+     * Semua <input type=file> di luar kotak .upload dibungkus otomatis.
+     * ===================================================================== */
+    function initPilihFile() {
+        document.querySelectorAll('input[type=file]').forEach(function (input) {
+            if (input.closest('.upload') || input.closest('.pilih-file')) return;
+
+            var bungkus = document.createElement('label');
+            bungkus.className = 'pilih-file' + (input.dataset.ukuran === 'kecil' || input.closest('form[style*="display:flex"]') ? ' kecil' : '');
+            input.parentNode.insertBefore(bungkus, input);
+            bungkus.appendChild(input);
+
+            var tombol = document.createElement('span');
+            tombol.className = 'pilih-file-tombol';
+            tombol.textContent = input.multiple ? 'Pilih file' : 'Pilih file';
+            var nama = document.createElement('span');
+            nama.className = 'pilih-file-nama';
+            nama.textContent = 'Belum ada file dipilih';
+            bungkus.appendChild(tombol);
+            bungkus.appendChild(nama);
+
+            input.addEventListener('change', function () {
+                var ada = input.files && input.files.length;
+                nama.textContent = ada ? input.files[0].name : 'Belum ada file dipilih';
+                bungkus.classList.toggle('terisi', !!ada);
+            });
+        });
+    }
+
+    /* =====================================================================
+     * Validasi form dengan pesan bergaya website (pengganti balon bawaan browser
+     * seperti "Please fill out this field" / "Please select a file").
+     * Validasi server (Laravel) tetap berjalan seperti biasa.
+     * ===================================================================== */
+    function pesanValidasi(el) {
+        var v = el.validity;
+        var tipe = (el.type || '').toLowerCase();
+        if (v.valueMissing) {
+            if (tipe === 'file') return 'Pilih file terlebih dahulu.';
+            if (tipe === 'checkbox') return 'Centang kotak ini untuk melanjutkan.';
+            if (tipe === 'radio' || el.tagName === 'SELECT') return 'Pilih salah satu terlebih dahulu.';
+            return 'Kolom ini wajib diisi.';
+        }
+        if (v.typeMismatch) {
+            if (tipe === 'email') return 'Format email tidak valid. Contoh: nama@perusahaan.co.id';
+            if (tipe === 'url') return 'Format alamat tautan tidak valid.';
+            return 'Format isian tidak sesuai.';
+        }
+        if (v.tooShort) return 'Minimal ' + el.minLength + ' karakter (saat ini ' + el.value.length + ').';
+        if (v.tooLong) return 'Maksimal ' + el.maxLength + ' karakter.';
+        if (v.rangeUnderflow) return 'Nilai minimal ' + Number(el.min).toLocaleString('id-ID') + '.';
+        if (v.rangeOverflow) return 'Nilai maksimal ' + Number(el.max).toLocaleString('id-ID') + '.';
+        if (v.stepMismatch) return 'Isi dengan kelipatan ' + el.step + '.';
+        if (v.badInput) return tipe === 'number' ? 'Isi dengan angka.' : 'Isian tidak valid.';
+        if (v.patternMismatch) return el.title || 'Format isian tidak sesuai.';
+        return 'Isian tidak valid.';
+    }
+
+    function tempatPesan(el) {
+        return el.closest('.upload') || el.closest('.pilih-file') || el;
+    }
+
+    function hapusPesan(el) {
+        el.classList.remove('isian-salah');
+        var tempat = tempatPesan(el);
+        tempat.classList.remove('isian-salah');
+        var lama = tempat.parentNode && tempat.parentNode.querySelector('[data-error-js="' + (el.name || el.id) + '"]');
+        if (lama) lama.remove();
+    }
+
+    function tampilPesan(el, teks) {
+        hapusPesan(el);
+        var tempat = tempatPesan(el);
+        el.classList.add('isian-salah');
+        tempat.classList.add('isian-salah');
+        var div = document.createElement('div');
+        div.className = 'error error-js';
+        div.setAttribute('data-error-js', el.name || el.id);
+        div.textContent = teks;
+        tempat.insertAdjacentElement('afterend', div);
+    }
+
+    function validasiForm(form) {
+        var pertama = null;
+        var sudah = {};
+        Array.prototype.forEach.call(form.elements, function (el) {
+            if (!el.willValidate || el.type === 'submit' || el.type === 'button') return;
+            if (el.type === 'radio') {
+                if (sudah[el.name]) return;
+                sudah[el.name] = true;
+            }
+            if (el.checkValidity()) { hapusPesan(el); return; }
+            tampilPesan(el, pesanValidasi(el));
+            if (!pertama) pertama = el;
+        });
+        if (pertama) {
+            var sasaran = tempatPesan(pertama);
+            sasaran.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (pertama.type !== 'file' && pertama.offsetParent !== null) setTimeout(function () { pertama.focus({ preventScroll: true }); }, 250);
+            return false;
+        }
+        return true;
+    }
+
+    function initValidasiForm() {
+        document.querySelectorAll('form').forEach(function (f) {
+            if (!f.hasAttribute('data-validasi-browser')) f.setAttribute('novalidate', '');
+        });
+        // pesan hilang begitu kolom diperbaiki
+        ['input', 'change'].forEach(function (jenis) {
+            document.addEventListener(jenis, function (e) {
+                var el = e.target;
+                if (!el.form || !el.form.hasAttribute('novalidate') || !el.willValidate) return;
+                if (el.checkValidity()) hapusPesan(el);
+            });
+        });
+    }
+
+    /* =====================================================================
+     * Kotak konfirmasi bergaya website (pengganti confirm() bawaan browser).
+     * Pakai: <form data-konfirmasi="Pesan..." data-konfirmasi-judul="Judul?" data-konfirmasi-tombol="Ya, simpan" data-konfirmasi-bahaya>
+     *        atau pada tombol submit: <button data-konfirmasi="...">
+     * ===================================================================== */
+    function bukaKonfirmasi(opsi, lanjut) {
+        var latar = document.createElement('div');
+        latar.className = 'modal-latar modal-konfirmasi';
+        latar.setAttribute('role', 'dialog');
+        latar.setAttribute('aria-modal', 'true');
+
+        var kotak = document.createElement('div');
+        kotak.className = 'modal-kotak';
+        var judul = document.createElement('h2');
+        judul.textContent = opsi.judul || 'Lanjutkan?';
+        var pesan = document.createElement('p');
+        pesan.textContent = opsi.pesan || '';
+        var tombol = document.createElement('div');
+        tombol.className = 'dua-tombol';
+        var batal = document.createElement('button');
+        batal.type = 'button';
+        batal.className = 'btn btn-outline';
+        batal.textContent = 'Batal';
+        var ya = document.createElement('button');
+        ya.type = 'button';
+        ya.className = 'btn ' + (opsi.bahaya ? 'btn-danger' : 'btn-primary');
+        ya.textContent = opsi.tombol || 'Ya, lanjutkan';
+
+        tombol.appendChild(batal);
+        tombol.appendChild(ya);
+        kotak.appendChild(judul);
+        kotak.appendChild(pesan);
+        kotak.appendChild(tombol);
+        latar.appendChild(kotak);
+        document.body.appendChild(latar);
+        document.body.classList.add('modal-terbuka');
+        setTimeout(function () { ya.focus(); }, 30);
+
+        function tutup() {
+            latar.remove();
+            document.body.classList.remove('modal-terbuka');
+            document.removeEventListener('keydown', tombolEsc);
+        }
+        function tombolEsc(e) { if (e.key === 'Escape') tutup(); }
+        document.addEventListener('keydown', tombolEsc);
+        batal.addEventListener('click', tutup);
+        latar.addEventListener('click', function (e) { if (e.target === latar) tutup(); });
+        ya.addEventListener('click', function () {
+            ya.disabled = true;
+            tutup();
+            lanjut();
+        });
+    }
+
+    function opsiDari(el) {
+        return {
+            pesan: el.getAttribute('data-konfirmasi'),
+            judul: el.getAttribute('data-konfirmasi-judul'),
+            tombol: el.getAttribute('data-konfirmasi-tombol'),
+            bahaya: el.hasAttribute('data-konfirmasi-bahaya'),
+        };
+    }
+
+    function initKonfirmasi() {
+        var tombolTerakhir = null;
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('button[type=submit], input[type=submit], button:not([type])');
+            if (b && b.form) tombolTerakhir = b;
+        }, true);
+
+        document.addEventListener('submit', function (e) {
+            var form = e.target;
+            if (form.dataset.sudahDikonfirmasi === '1') return;
+
+            // 1) validasi isian dulu
+            if (form.hasAttribute('novalidate') && !form.hasAttribute('data-tanpa-validasi') && !validasiForm(form)) {
+                e.preventDefault();
+                return;
+            }
+
+            // 2) konfirmasi (dari tombol yang diklik, atau dari form)
+            var sumber = (tombolTerakhir && tombolTerakhir.form === form && tombolTerakhir.hasAttribute('data-konfirmasi')) ? tombolTerakhir
+                : (form.hasAttribute('data-konfirmasi') ? form : null);
+            if (!sumber) return;
+
+            e.preventDefault();
+            var tombol = tombolTerakhir && tombolTerakhir.form === form ? tombolTerakhir : null;
+            bukaKonfirmasi(opsiDari(sumber), function () {
+                form.dataset.sudahDikonfirmasi = '1';
+                if (form.requestSubmit) form.requestSubmit(tombol || undefined); else form.submit();
+            });
+        });
+    }
 
     /* Notifikasi pop-up: hilang otomatis (lebih lama bila ada rincian), bisa ditutup manual */
     function pasangToast(toast) {

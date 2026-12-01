@@ -69,7 +69,7 @@
                         <td>
                             <div class="aksi">
                                 <a href="{{ route('admin.faq.index', ['edit' => $f->id_faq]) }}" class="btn btn-outline btn-sm">Edit</a>
-                                <form method="POST" action="{{ route('admin.faq.destroy', $f) }}" onsubmit="return confirm('Hapus FAQ ini?')">
+                                <form method="POST" action="{{ route('admin.faq.destroy', $f) }}" data-konfirmasi-judul="Hapus FAQ?" data-konfirmasi="FAQ ini akan dihapus dan tidak lagi dipakai chatbot." data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-bahaya>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

@@ -39,14 +39,15 @@
 
     <div class="produk-grid">
         @forelse ($produkPopuler as $p)
-            <div class="produk-card">
+            {{-- Seluruh kartu bisa diklik dan langsung membuka form pemesanan produk (tamu diarahkan ke halaman masuk) --}}
+            <a href="{{ route('produk.show', $p) }}" class="produk-card klik" aria-label="Pesan {{ $p->nama_produk }}">
                 <div class="foto">@include('partials.foto-produk', ['produk' => $p])</div>
                 <h3>{{ $p->nama_produk }}</h3>
                 <p class="harga-kecil">MOQ @angka($p->moq) pcs · {{ $p->stok_label }}</p>
                 <div class="bawah">
-                    <a href="{{ route('produk.show', $p) }}" class="btn btn-outline btn-sm">Lihat detail</a>
+                    <span class="btn btn-primary btn-sm">Pesan</span>
                 </div>
-            </div>
+            </a>
         @empty
             <p class="muted">Belum ada produk.</p>
         @endforelse

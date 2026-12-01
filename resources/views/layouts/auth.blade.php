@@ -7,7 +7,7 @@
 <body>
 <div class="auth">
     <div class="auth-kiri">
-        <a href="{{ request()->routeIs('admin.login') ? route('admin.login') : route('beranda') }}" class="logo terang"><span class="bulat">E</span><span class="teks">ELID</span></a>
+        <a href="{{ request()->routeIs('admin.login') ? route('admin.login') : route('beranda') }}" class="logo terang"><span class="teks">ELID</span></a>
         <h1>@yield('kiri-judul')</h1>
         <p class="sub">@yield('kiri-sub')</p>
         <ul>@yield('kiri-poin')</ul>

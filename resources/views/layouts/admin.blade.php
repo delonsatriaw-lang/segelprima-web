@@ -30,7 +30,7 @@
 @endphp
 <div class="admin">
     <aside class="sidebar" id="sidebar">
-        <a href="{{ route('admin.dashboard') }}" class="logo terang"><span class="bulat">E</span><span class="teks">ELID</span></a>
+        <a href="{{ route('admin.dashboard') }}" class="logo terang"><span class="teks">ELID</span></a>
         <nav>
             @foreach ($menuAdmin as $m)
                 @if (isset($m['grup']))

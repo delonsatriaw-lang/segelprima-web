@@ -17,6 +17,7 @@
         'akun_dihapus' => '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M17 8l5 5M22 8l-5 5"/>',
     ][$n->jenis] ?? '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>';
 @endphp
+<div class="notif-baris">
 <form method="POST" action="{{ route($adm ? 'admin.notifikasi.baca' : 'notifikasi.baca', $n->id_notifikasi) }}">
     @csrf
     <button type="submit" class="notif-item {{ $n->sudah_dibaca ? '' : 'baru' }}">
@@ -33,3 +34,11 @@
         @endunless
     </button>
 </form>
+<form method="POST" action="{{ route($adm ? 'admin.notifikasi.hapus' : 'notifikasi.hapus', $n->id_notifikasi) }}" class="notif-hapus-form">
+    @csrf
+    @method('DELETE')
+    <button type="submit" class="notif-hapus" aria-label="Hapus notifikasi" title="Hapus notifikasi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+    </button>
+</form>
+</div>

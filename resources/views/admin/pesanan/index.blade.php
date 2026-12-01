@@ -73,7 +73,7 @@
                     {{-- Penawaran harga: Admin mengisi harga per pcs sesuai keputusan Owner --}}
                     @if ($kelola->status_pesanan === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
                         <form method="POST" action="{{ route('admin.pesanan.harga', $kelola) }}" class="panel" style="margin-top:18px;padding:18px"
-                              onsubmit="return confirm('Simpan harga dan terbitkan faktur? Klien akan diberi notifikasi.')">
+                              data-konfirmasi-judul="Terbitkan faktur?" data-konfirmasi="Harga akan disimpan dan faktur diterbitkan. Klien akan menerima notifikasi dan email berisi faktur." data-konfirmasi-tombol="Ya, terbitkan">
                             @csrf
                             @method('PATCH')
                             <h3 class="card-title" style="margin-bottom:6px">Penawaran harga</h3>
@@ -151,13 +151,14 @@
                         </div>
 
                         <form method="POST" action="{{ route('admin.pesanan.verifikasi-pembayaran', $kelola) }}"
-                              onsubmit="return confirm('Setujui pembayaran ini? Status pesanan menjadi Diproses dan Klien menerima email konfirmasi.')">
+                              data-konfirmasi-judul="Setujui pembayaran?" data-konfirmasi="Status pesanan menjadi Diproses dan Klien menerima email konfirmasi pembayaran." data-konfirmasi-tombol="Ya, setujui">
                             @csrf
                             @method('PATCH')
                             <button type="submit" class="btn btn-primary btn-block">Setujui pembayaran</button>
                         </form>
 
-                        <form method="POST" action="{{ route('admin.pesanan.tolak-pembayaran', $kelola) }}" style="margin-top:16px">
+                        <form method="POST" action="{{ route('admin.pesanan.tolak-pembayaran', $kelola) }}" style="margin-top:16px"
+                              data-konfirmasi-judul="Tolak bukti transfer?" data-konfirmasi="Status pesanan menjadi Pembayaran Ditolak. Klien akan menerima notifikasi dan email berisi alasan penolakan." data-konfirmasi-tombol="Ya, tolak" data-konfirmasi-bahaya>
                             @csrf
                             @method('PATCH')
                             <div class="field">
@@ -192,7 +193,7 @@
                                 Batas: {{ $kelola->batas_refund->translatedFormat('d M Y H.i') }} (1x24 jam)
                             </div>
                             <form method="POST" action="{{ route('admin.pesanan.pengembalian-dana', $kelola) }}" enctype="multipart/form-data"
-                                  onsubmit="return confirm('Tandai dana sudah dikembalikan ke Klien? Pastikan transfer pengembalian sudah dilakukan.')">
+                                  data-konfirmasi-judul="Dana sudah dikembalikan?" data-konfirmasi="Pastikan transfer pengembalian dana ke Klien sudah dilakukan. Klien akan menerima notifikasi dan email." data-konfirmasi-tombol="Ya, sudah">
                                 @csrf
                                 @method('PATCH')
                                 <div class="field">

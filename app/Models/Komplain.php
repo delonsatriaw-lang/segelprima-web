@@ -18,6 +18,9 @@ class Komplain extends Model
 
     public const DAFTAR_STATUS = [self::DIAJUKAN, self::DIPROSES, self::SELESAI, self::DITOLAK];
 
+    /** Status yang boleh dipilih Admin saat menanggapi ("Diajukan" hanya status awal dari Klien, tidak bisa dipilih) */
+    public const STATUS_TANGGAPAN = [self::DIPROSES, self::SELESAI, self::DITOLAK];
+
     public const ALASAN = [
         'Jumlah tidak sesuai', 'Kemasan rusak', 'Produk cacat', 'Spesifikasi tidak sesuai',
         'Pesanan belum diterima', 'Masalah pembayaran', 'Lainnya',

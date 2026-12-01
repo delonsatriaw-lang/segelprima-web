@@ -8,14 +8,22 @@
 @php $klien = auth('klien')->user(); @endphp
 <header class="navbar">
     <div class="container">
-        <a href="{{ route('beranda') }}" class="logo"><span class="bulat">E</span><span class="teks">ELID</span></a>
+        <a href="{{ route('beranda') }}" class="logo"><span class="teks">ELID</span></a>
 
         <nav class="nav-menu" id="navMenu">
             <a href="{{ route('beranda') }}" class="{{ request()->routeIs('beranda', 'chatbot') ? 'aktif' : '' }}">Beranda</a>
             <a href="{{ route('produk.index') }}" class="{{ request()->routeIs('produk.*') ? 'aktif' : '' }}">Produk</a>
             <a href="{{ route('pesanan.index') }}" class="{{ request()->routeIs('pesanan.*', 'keranjang', 'checkout*', 'pembayaran.*') ? 'aktif' : '' }}">Pesanan</a>
             <a href="{{ route('komplain.index') }}" class="{{ request()->routeIs('komplain.*') ? 'aktif' : '' }}">Komplain</a>
+            @if ($klien)
+                <a href="{{ route('akun') }}" class="{{ request()->routeIs('akun*') ? 'aktif' : '' }}">Akun saya</a>
+            @endif
         </nav>
+
+        {{-- Notifikasi (ikon lonceng) sejajar dengan menu utama; isinya dikelompokkan per pesanan --}}
+        @if ($klien)
+            @include('partials.notif-lonceng')
+        @endif
 
         <form class="nav-cari" method="GET" action="{{ route('produk.index') }}">
             <input type="search" name="cari" value="{{ request('cari') }}" placeholder="Cari seal tutup botol…" aria-label="Cari produk">
@@ -29,19 +37,12 @@
         </a>
 
         @if ($klien)
-            @include('partials.notif-lonceng')
-
             <div style="position:relative">
                 <button type="button" class="nav-akun" data-toggle="#menuAkun">
                     <span class="avatar">{{ $klien->inisial }}</span>
                     <span class="nama">{{ $klien->nama_pendek }}</span>
                 </button>
                 <div class="dropdown" id="menuAkun">
-                    <a href="{{ route('akun') }}">Akun saya</a>
-                    <a href="{{ route('pesanan.index') }}">Pesanan saya</a>
-                    <a href="{{ route('komplain.index') }}">Komplain saya</a>
-                    <a href="{{ route('notifikasi.index') }}">Notifikasi</a>
-                    <a href="{{ route('chatbot') }}">Asisten ELID (chatbot)</a>
                     <a href="{{ route('logout.konfirmasi') }}">Keluar</a>
                 </div>
             </div>

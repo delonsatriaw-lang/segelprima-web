@@ -5,6 +5,12 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Verifikasi email & lupa kata sandi untuk Klien.
+ * 1) klien.email_verified_at: diisi saat Klien membuka tautan verifikasi di email.
+ *    Klien lama (sudah terdaftar sebelum fitur ini) dianggap sudah terverifikasi.
+ * 2) password_reset_tokens: token "Lupa kata sandi" (dipakai Password broker "klien" di config/auth.php).
+ */
 return new class extends Migration
 {
     public function up(): void

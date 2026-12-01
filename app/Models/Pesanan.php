@@ -173,8 +173,21 @@ class Pesanan extends Model
 
     public function bisaDikomplain(): bool
     {
+        // Satu pesanan hanya boleh dikomplain satu kali (apa pun hasilnya: diproses, selesai, atau ditolak)
+        if ($this->sudahDikomplain()) {
+            return false;
+        }
+
         return in_array($this->status_pesanan, [self::DIPROSES, self::DIKIRIM, self::DITERIMA, self::SELESAI], true)
             || $this->pembayaran->isNotEmpty();
+    }
+
+    /** Pesanan ini sudah pernah diajukan komplain */
+    public function sudahDikomplain(): bool
+    {
+        return $this->relationLoaded('komplain')
+            ? $this->komplain->isNotEmpty()
+            : $this->komplain()->exists();
     }
 
     /** Klien boleh membatalkan selama pesanan belum dikirim (sudah dibayar pun boleh, dananya dikembalikan) */

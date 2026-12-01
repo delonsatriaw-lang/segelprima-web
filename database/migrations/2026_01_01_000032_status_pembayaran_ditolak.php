@@ -3,6 +3,11 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Status baru "Pembayaran Ditolak" (pesanan.status_pesanan, string(32)).
+ * Dulu bukti transfer yang ditolak mengembalikan status ke "Menunggu Pembayaran" dan hanya ditandai lewat catatan_verifikasi.
+ * Pesanan lama dengan kondisi itu dipindahkan ke status baru agar tidak sama dengan pesanan yang belum pernah mengirim bukti.
+ */
 return new class extends Migration
 {
     public function up(): void

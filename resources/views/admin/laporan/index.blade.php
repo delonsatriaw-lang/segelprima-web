@@ -57,7 +57,7 @@
                         <td>
                             <div class="aksi">
                                 <a href="{{ route('admin.laporan.show', $l) }}" class="btn btn-outline btn-sm">Lihat</a>
-                                <form method="POST" action="{{ route('admin.laporan.destroy', $l) }}" onsubmit="return confirm('Hapus laporan ini?')">
+                                <form method="POST" action="{{ route('admin.laporan.destroy', $l) }}" data-konfirmasi-judul="Hapus laporan?" data-konfirmasi="Laporan dan file PDF-nya akan dihapus permanen." data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-bahaya>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

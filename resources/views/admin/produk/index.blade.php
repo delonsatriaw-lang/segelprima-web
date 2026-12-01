@@ -39,7 +39,7 @@
                                 <div class="aksi">
                                     <a href="{{ route('admin.produk.index', ['edit' => $p->id_produk]) }}" class="btn btn-outline btn-sm">Edit</a>
                                     <form method="POST" action="{{ route('admin.produk.destroy', $p) }}"
-                                          onsubmit="return confirm('{{ $p->detail_pesanan_count ? 'Produk sudah pernah dipesan dan akan dinonaktifkan. Lanjutkan?' : 'Hapus produk ini?' }}')">
+                                          data-konfirmasi-judul="{{ $p->detail_pesanan_count ? 'Nonaktifkan produk?' : 'Hapus produk?' }}" data-konfirmasi="{{ $p->detail_pesanan_count ? 'Produk ini sudah pernah dipesan, jadi tidak dihapus melainkan dinonaktifkan (tidak tampil di katalog).' : 'Produk '.$p->nama_produk.' akan dihapus permanen.' }}" data-konfirmasi-tombol="{{ $p->detail_pesanan_count ? 'Ya, nonaktifkan' : 'Ya, hapus' }}" data-konfirmasi-bahaya>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

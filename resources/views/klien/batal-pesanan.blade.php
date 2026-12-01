@@ -26,7 +26,7 @@
             <p class="muted small">Pembatalan tidak dapat diurungkan. Anda perlu membuat pesanan baru bila ingin memesan lagi.</p>
             <div class="dua-tombol">
                 <a href="{{ route('pesanan.show', $pesanan) }}" class="btn btn-outline">Kembali</a>
-                <button type="submit" class="btn btn-danger" onclick="return confirm('Yakin batalkan pesanan ini? Tindakan ini tidak dapat diurungkan.')">Ya, batalkan pesanan</button>
+                <button type="submit" class="btn btn-danger" data-konfirmasi-judul="Batalkan pesanan?" data-konfirmasi="Yakin batalkan pesanan ini? Tindakan ini tidak dapat diurungkan." data-konfirmasi-tombol="Ya, batalkan" data-konfirmasi-bahaya>Ya, batalkan pesanan</button>
             </div>
         </form>
     </div>

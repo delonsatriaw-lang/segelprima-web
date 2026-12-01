@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Storage;
  *
  * Satu baris keranjang = produk (bahan, ukuran, warna) + pilihan klien (metode penyegelan, opsi cetak).
  * Produk yang sama dengan pilihan berbeda menjadi baris yang berbeda.
- * Format session: ['keranjang' => [kunci => ['id_produk', 'metode', 'opsi', 'jumlah', 'logo']]]
+ * Format session: ['keranjang' => [kunci => ['id_produk', 'metode', 'opsi', 'jumlah', 'logo', 'dipilih']]]
+ * "dipilih" = baris dicentang untuk di-checkout (baris baru otomatis tercentang). Hanya baris yang dipilih
+ * yang ikut dipesan; baris lain tetap tinggal di keranjang.
  */
 class Keranjang
 {
@@ -49,6 +51,7 @@ class Keranjang
             'id_produk' => $idProduk, 'metode' => $metode, 'opsi' => $opsi,
             'jumlah' => ($isi[$kunci]['jumlah'] ?? 0) + $jumlah,
             'logo' => $isi[$kunci]['logo'] ?? null,
+            'dipilih' => true,
         ];
         session([self::KUNCI => $isi]);
 
@@ -73,6 +76,30 @@ class Keranjang
     public static function hapus(string $kunci): void
     {
         self::ubah($kunci, 0);
+    }
+
+    /** Tandai baris yang dicentang untuk di-checkout; baris lain tidak dipilih */
+    public static function pilih(array $kunciDipilih): void
+    {
+        $kunciDipilih = array_map('strval', $kunciDipilih);
+        $isi = self::isi();
+        foreach ($isi as $kunci => $baris) {
+            $isi[$kunci]['dipilih'] = in_array((string) $kunci, $kunciDipilih, true);
+        }
+        session([self::KUNCI => $isi]);
+    }
+
+    /**
+     * Keluarkan baris yang sudah dipesan dari keranjang (baris yang tidak dipilih tetap tinggal).
+     * File logo tidak dihapus: setelah pesanan dibuat, logo sudah tercatat pada detail pesanan.
+     */
+    public static function keluarkan(array $daftarKunci): void
+    {
+        $isi = self::isi();
+        foreach ($daftarKunci as $kunci) {
+            unset($isi[(string) $kunci]);
+        }
+        empty($isi) ? session()->forget(self::KUNCI) : session([self::KUNCI => $isi]);
     }
 
     public static function kosongkan(): void
@@ -117,7 +144,7 @@ class Keranjang
      * Daftar baris lengkap dengan produk dan pilihan klien. Sengaja TANPA harga: harga ditetapkan Admin setelah pesanan diajukan
      * dan tidak boleh tampil ke Klien selama pesanan belum ditawar.
      *
-     * @return Collection<int, object{kunci:string, produk:Produk, metode:string, opsi:string, jumlah:int, logo:?string, butuhLogo:bool, spesifikasi:string}>
+     * @return Collection<int, object{kunci:string, produk:Produk, metode:string, opsi:string, jumlah:int, logo:?string, butuhLogo:bool, dipilih:bool, spesifikasi:string}>
      */
     public static function item(): Collection
     {
@@ -142,9 +169,16 @@ class Keranjang
                 'jumlah' => (int) $b['jumlah'],
                 'logo' => $b['logo'] ?? null,
                 'butuhLogo' => Produk::opsiButuhLogo($b['opsi']),
+                'dipilih' => (bool) ($b['dipilih'] ?? true),
                 'spesifikasi' => collect([$p->warna, $b['metode'], $b['opsi']])->filter()->join(' · '),
             ];
         })->filter()->values();
+    }
+
+    /** Hanya baris yang dicentang untuk di-checkout */
+    public static function itemDipilih(): Collection
+    {
+        return self::item()->filter(fn ($i) => $i->dipilih)->values();
     }
 
     /** Jumlah seluruh pcs di keranjang */

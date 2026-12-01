@@ -15,11 +15,11 @@
             </form>
         </div>
         <div class="notif-daftar" data-notif-daftar>
-            @forelse ($notifTerbaru as $n)
-                @include('partials.notif-item', ['n' => $n])
-            @empty
+            @if ($notifTerbaru->isNotEmpty())
+                @include('partials.notif-grup', ['grup' => \App\Models\Notifikasi::kelompokkan($notifTerbaru)])
+            @else
                 <div class="notif-kosong">Belum ada notifikasi.</div>
-            @endforelse
+            @endif
         </div>
         <a href="{{ route($adm ? 'admin.notifikasi.index' : 'notifikasi.index') }}" class="notif-lihat">Lihat semua notifikasi</a>
     </div>

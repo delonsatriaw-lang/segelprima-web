@@ -47,7 +47,7 @@
 
                 <div class="dua-tombol" style="margin-top:28px">
                     <a href="{{ route('akun') }}" class="btn btn-outline">Batal</a>
-                    <button type="submit" class="btn btn-danger" onclick="return confirm('Yakin hapus akun ini? Tindakan ini tidak dapat diurungkan.')">Ya, hapus akun</button>
+                    <button type="submit" class="btn btn-danger" data-konfirmasi-judul="Hapus akun?" data-konfirmasi="Yakin hapus akun ini? Tindakan ini tidak dapat diurungkan." data-konfirmasi-tombol="Ya, hapus akun" data-konfirmasi-bahaya>Ya, hapus akun</button>
                 </div>
             </form>
         @endif

@@ -85,6 +85,9 @@ Route::middleware('auth:klien')->group(function () {
     Route::get('/notifikasi/cek', [NotifikasiController::class, 'cek'])->name('notifikasi.cek');
     Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('/notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id')->name('notifikasi.baca');
+    Route::delete('/notifikasi', [NotifikasiController::class, 'hapusSemua'])->name('notifikasi.hapus-semua');
+    Route::delete('/notifikasi/pesanan/{idPesanan}', [NotifikasiController::class, 'hapusGrup'])->whereNumber('idPesanan')->name('notifikasi.hapus-grup');
+    Route::delete('/notifikasi/{id}', [NotifikasiController::class, 'hapus'])->whereNumber('id')->name('notifikasi.hapus');
 
     // Akun saya & hapus akun
     Route::get('/akun', [ManajerKlienController::class, 'tampilAkun'])->name('akun');
@@ -94,6 +97,7 @@ Route::middleware('auth:klien')->group(function () {
     // Keranjang & pemesanan
     Route::get('/keranjang', [ManajerPesananController::class, 'tampilKeranjang'])->name('keranjang');
     Route::post('/keranjang', [ManajerPesananController::class, 'tambahKeranjang'])->name('keranjang.tambah');
+    Route::post('/keranjang/pilih', [ManajerPesananController::class, 'pilihKeranjang'])->name('keranjang.pilih');
     Route::patch('/keranjang/{baris}', [ManajerPesananController::class, 'ubahKeranjang'])->name('keranjang.ubah');
     Route::delete('/keranjang/{baris}', [ManajerPesananController::class, 'hapusKeranjang'])->name('keranjang.hapus');
     Route::post('/keranjang/{baris}/logo', [ManajerPesananController::class, 'ubahLogo'])->name('keranjang.logo');
@@ -143,6 +147,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::get('notifikasi/diagnosa', [NotifikasiController::class, 'diagnosa'])->name('notifikasi.diagnosa');
     Route::post('notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua'])->name('notifikasi.baca-semua');
     Route::post('notifikasi/{id}/baca', [NotifikasiController::class, 'baca'])->whereNumber('id')->name('notifikasi.baca');
+    Route::delete('notifikasi', [NotifikasiController::class, 'hapusSemua'])->name('notifikasi.hapus-semua');
+    Route::delete('notifikasi/pesanan/{idPesanan}', [NotifikasiController::class, 'hapusGrup'])->whereNumber('idPesanan')->name('notifikasi.hapus-grup');
+    Route::delete('notifikasi/{id}', [NotifikasiController::class, 'hapus'])->whereNumber('id')->name('notifikasi.hapus');
 
     // Produk
     Route::get('produk', [ManajerProdukController::class, 'tampilDaftarProduk'])->name('produk.index');

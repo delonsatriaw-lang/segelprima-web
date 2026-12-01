@@ -61,7 +61,7 @@
                         <td>
                             <div class="aksi">
                                 <a href="{{ $rute('index', ['edit' => $item->getKey()]) }}" class="btn btn-outline btn-sm">Edit</a>
-                                <form method="POST" action="{{ $rute('destroy', $item->getKey()) }}" onsubmit="return confirm('Hapus {{ strtolower($cfg['judul']) }} ini?')">
+                                <form method="POST" action="{{ $rute('destroy', $item->getKey()) }}" data-konfirmasi-judul="Hapus {{ strtolower($cfg['judul']) }}?" data-konfirmasi="Pilihan {{ strtolower($cfg['judul']) }} ini akan dihapus dari daftar." data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-bahaya>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

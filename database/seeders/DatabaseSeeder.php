@@ -38,11 +38,11 @@ class DatabaseSeeder extends Seeder
             ['CV Maju Kemasan', '02.345.678.9-012.000', 'Jl. Raya Bekasi Km 22, Cakung, Jakarta Timur 13910', 'Hendra Saputra', 'majukemasan@elid.test', '081398765432'],
             ['PT Tirta Jaya', '03.456.789.0-123.000', 'Kawasan Industri Jababeka Blok C5, Cikarang 17530', 'Dewi Lestari', 'tirtajaya@elid.test', '081511223344'],
             ['UD Berkah', '9120001234567', 'Jl. Pahlawan No. 45, Sidoarjo, Jawa Timur 61213', 'Ahmad Fauzi', 'udberkah@elid.test', '085677889900'],
-        ])->map(fn ($k) => Klien::create([
+        ])->map(fn ($k) => tap(Klien::create([
             'nama_perusahaan' => $k[0], 'npwp_nib' => $k[1], 'alamat_lengkap' => $k[2],
             'contact_person' => $k[3], 'email' => $k[4], 'nomor_telepon' => $k[5],
             'password' => Hash::make('password123'),
-        ]));
+        ]), fn ($klien) => $klien->forceFill(['email_verified_at' => now()])->save())); // akun contoh dianggap sudah terverifikasi
 
         /* ---------------- Produk ---------------- */
         // Produk dibentuk dari bahan, ukuran, dan warna. Metode penyegelan & opsi cetak dipilih klien saat memesan.

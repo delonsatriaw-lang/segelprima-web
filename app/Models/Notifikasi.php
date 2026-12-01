@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class Notifikasi extends Model
@@ -28,6 +29,62 @@ class Notifikasi extends Model
     public function scopeBelumDibaca(Builder $q): Builder
     {
         return $q->where('sudah_dibaca', false);
+    }
+
+    /**
+     * ID pesanan yang dibahas notifikasi ini (null = notifikasi umum, mis. akun).
+     * Dibaca dari nomor pesanan (EL-004) pada judul/pesan, nomor komplain (KP-003), atau alamat tautan,
+     * sehingga notifikasi lama pun ikut terkelompok tanpa perlu kolom baru di database.
+     */
+    public function idPesanan(array $petaKomplain = []): ?int
+    {
+        $teks = $this->judul.' '.$this->pesan;
+        if (preg_match('/\bEL-(\d+)\b/', $teks, $m)) {
+            return (int) $m[1];
+        }
+        if (preg_match('/\bKP-(\d+)\b/', $teks, $m) && isset($petaKomplain[(int) $m[1]])) {
+            return (int) $petaKomplain[(int) $m[1]];
+        }
+        if ($this->tautan && preg_match('#/pesanan/(\d+)|[?&](?:kelola|pesanan)=(\d+)#', $this->tautan, $m)) {
+            return (int) ($m[1] ?: $m[2]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Kelompokkan notifikasi per pesanan agar tidak bercampur.
+     * Hasil: koleksi grup {kunci, id_pesanan, judul, sub, belum, items}, diurutkan dari grup dengan notifikasi terbaru.
+     * Grup "Umum" (kunci 0) menampung notifikasi yang tidak terkait pesanan.
+     */
+    public static function kelompokkan(Collection $items): Collection
+    {
+        if ($items->isEmpty()) {
+            return collect();
+        }
+
+        $idKomplain = $items->map(fn ($n) => preg_match('/\bKP-(\d+)\b/', $n->judul.' '.$n->pesan, $m) ? (int) $m[1] : null)
+            ->filter()->unique()->values();
+        $petaKomplain = $idKomplain->isEmpty() ? [] : Komplain::whereIn('id_komplain', $idKomplain)->pluck('id_pesanan', 'id_komplain')->all();
+
+        $perPesanan = $items->groupBy(fn ($n) => (int) $n->idPesanan($petaKomplain));
+        $pesanan = Pesanan::with('detail')->whereIn('id_pesanan', $perPesanan->keys()->filter()->all())->get()->keyBy('id_pesanan');
+
+        return $perPesanan->map(function ($daftar, $id) use ($pesanan) {
+            $id = (int) $id;
+            $p = $pesanan->get($id);
+
+            return (object) [
+                'kunci' => $id,
+                'id_pesanan' => $id ?: null,
+                'judul' => $id ? 'Pesanan EL-'.str_pad((string) $id, 3, '0', STR_PAD_LEFT) : 'Umum',
+                'sub' => $id ? ($p ? $p->status_pesanan : 'Pesanan sudah tidak tersedia') : 'Notifikasi akun & lainnya',
+                'tautan' => $p ? $p->id_pesanan : null,
+                'belum' => $daftar->where('sudah_dibaca', false)->count(),
+                'terbaru' => (int) $daftar->max('id_notifikasi'),
+                'items' => $daftar->sortByDesc('id_notifikasi')->values(),
+            ];
+        })->sortByDesc('terbaru')->values();
     }
 
     /** Notifikasi untuk semua admin. Gagal mengirim tidak boleh menggagalkan proses utama. */

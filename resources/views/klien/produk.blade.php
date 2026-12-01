@@ -39,16 +39,17 @@
         <div>
             <div class="produk-grid tiga">
                 @forelse ($produk as $p)
-                    <div class="produk-card">
+                    {{-- Seluruh kartu bisa diklik dan langsung membuka form pemesanan produk --}}
+                    <a href="{{ route('produk.show', $p) }}" class="produk-card klik" aria-label="Pesan {{ $p->nama_produk }}">
                         <div class="foto">@include('partials.foto-produk', ['produk' => $p])</div>
                         <h3>{{ $p->nama_produk }}</h3>
                         <p class="spes">{{ $p->bahan }} · {{ $p->warna }}</p>
                         <p class="harga-kecil" @if (! $p->bisaDipesan()) style="color:#b42318" @endif>{{ $p->stok_label }}</p>
                         <div class="bawah">
                             <span class="harga">MOQ @angka($p->moq) pcs</span>
-                            <a href="{{ route('produk.show', $p) }}" class="btn btn-outline btn-sm">Detail</a>
+                            <span class="btn btn-primary btn-sm">Pesan</span>
                         </div>
-                    </div>
+                    </a>
                 @empty
                     <div class="card muted" style="grid-column:1/-1">Produk dengan filter tersebut belum tersedia.</div>
                 @endforelse

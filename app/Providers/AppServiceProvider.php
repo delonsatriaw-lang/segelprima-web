@@ -67,7 +67,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'notifJumlah' => (clone $dasar)->belumDibaca()->count(),
                 'notifTerakhir' => (int) (clone $dasar)->max('id_notifikasi'),
-                'notifTerbaru' => $dasar->orderByDesc('id_notifikasi')->limit(6)->get(),
+                'notifTerbaru' => $dasar->orderByDesc('id_notifikasi')->limit(8)->get(),
             ]);
         });
     }

@@ -4,7 +4,9 @@
 @section('content')
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap">
         <h1 class="judul-halaman" style="margin:0">Komplain saya</h1>
-        <a href="{{ route('komplain.form') }}" class="btn btn-primary btn-sm">+ Ajukan komplain</a>
+        @if ($bisaKomplain)
+            <a href="{{ route('komplain.form') }}" class="btn btn-primary btn-sm">+ Ajukan komplain</a>
+        @endif
     </div>
 
     <div class="dua-kolom" style="--sisi:400px">
