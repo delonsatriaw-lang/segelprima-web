@@ -49,11 +49,15 @@ class ManajerChatbotController extends Controller
         // makanan & minuman
         'makanan', 'minuman', 'snack', 'camilan', 'kue', 'roti', 'nasi', 'mie', 'kopi', 'teh', 'susu', 'jus', 'galon', 'beras', 'gula', 'minyak',
         // elektronik & kendaraan
-        'smartphone', 'laptop', 'komputer', 'tablet', 'tv', 'televisi', 'kulkas', 'kipas', 'elektronik', 'charger', 'headset', 'motor', 'mobil', 'sepeda',
+        'smartphone', 'hp', 'handphone', 'ponsel', 'laptop', 'komputer', 'tablet', 'tv', 'televisi', 'kulkas', 'kipas', 'elektronik', 'charger', 'headset', 'motor', 'mobil', 'sepeda',
         // kebutuhan rumah & lainnya
         'obat', 'vitamin', 'kosmetik', 'skincare', 'parfum', 'sabun', 'sampo', 'shampo', 'detergen', 'mainan', 'buku', 'alat tulis', 'pulpen', 'furnitur', 'meja', 'kursi', 'lemari', 'kasur',
         'gelas', 'piring', 'mangkok', 'sendok', 'panci', 'kardus', 'karton', 'lakban', 'kresek', 'pulsa', 'tiket', 
     ];
+    /** Isi yang biasa dikemas dalam botol/jar: seal JUSTRU cocok untuk botol berisi barang ini */
+    private const ISI_BOTOL = ['makanan', 'minuman', 'snack', 'camilan', 'kopi', 'teh', 'susu', 'jus', 'galon', 'gula', 'minyak', 'madu', 'sirup', 'saus', 'sambal', 'kecap',
+        'obat', 'vitamin', 'kosmetik', 'skincare', 'parfum', 'sabun', 'sampo', 'shampo', 'detergen'];
+
     /** Kata yang menandakan pertanyaan tetap tentang seal/kemasan (mis. "cocok untuk botol susu?") */
     private const KATA_SEAL = ['seal', 'segel', 'foil', 'liner', 'induction', 'induksi', 'pressure', 'pulp',
         'botol', 'tutup', 'kemasan', 'wadah', 'jar', 'toples', 'cocok', 'dipakai', 'digunakan', 'dipake'];
@@ -199,7 +203,7 @@ class ManajerChatbotController extends Controller
         // Barang lain (bukan seal)
         $bukan = ['clothes', 'clothing', 't shirts', 't shirt', 'tshirt', 'shirt', 'shirts', 'pants', 'jeans', 'jacket', 'dress', 'shoes', 'shoe', 'sandals', 'bag', 'bags', 'hat',
             'watch', 'jewelry', 'food', 'foods', 'snack', 'snacks', 'drink', 'drinks', 'beverage', 'coffee', 'tea', 'milk', 'juice', 'rice', 'cake', 'bread',
-            'phone', 'phones', 'smartphone', 'laptop', 'laptops', 'computer', 'tv', 'electronics', 'car', 'cars', 'motorcycle', 'bike', 'medicine', 'cosmetics',
+            'phone', 'phones', 'smartphone', 'hp', 'handphone', 'ponsel', 'laptop', 'laptops', 'computer', 'tv', 'electronics', 'car', 'cars', 'motorcycle', 'bike', 'medicine', 'cosmetics',
             'skincare', 'perfume', 'soap', 'shampoo', 'toys', 'toy', 'books', 'book', 'furniture', 'chair', 'table', 'glass', 'plates', 'cardboard', 'boxes'];
         $tanyaKeamanan = $ada(['safe', 'food grade', 'food safe', 'halal', 'certified', 'certificate', 'certification', 'toxic', 'bpom', 'fda']);
         if ($tanyaKeamanan) {
@@ -655,6 +659,27 @@ class ManajerChatbotController extends Controller
         return $this->adaKata($q, self::BUKAN_PRODUK);
     }
 
+    /** "cocok untuk ...?", "bisa dipakai buat ...?", "seal untuk ...?" */
+    private function tanyaKecocokan(string $pertanyaan): bool
+    {
+        return $this->adaKata($this->normal($pertanyaan), ['cocok', 'bisa untuk', 'bisa buat', 'bisa dipakai', 'bisa dipake', 'dipakai', 'dipake', 'digunakan',
+            'pakai', 'pake', 'untuk', 'buat', 'kegunaan', 'fungsi', 'tutup']) !== null;
+    }
+
+    private function jawabanTidakCocok(string $barang): string
+    {
+        return 'Seal ELID dirancang khusus untuk menyegel mulut botol atau wadah (dipasang di bawah tutup botol agar isi tidak bocor dan tetap higienis), '
+            .'jadi tidak cocok dan tidak dirancang untuk '.$barang.'. Seal dapat dipakai untuk botol atau jar berisi apa pun, misalnya madu, minyak, '
+            .'minuman, obat, atau kosmetik, selama ukurannya sesuai diameter mulut botol. Ada kemasan botol yang ingin Anda segel?';
+    }
+
+    private function jawabanCocokIsi(string $isi): string
+    {
+        return 'Bisa. Seal ELID dapat dipakai untuk botol atau jar berisi '.$isi.', selama ukuran seal sesuai diameter mulut botolnya. '
+            .'Untuk isi cair atau berminyak, seal aluminium foil dengan metode induction sealing paling rapat dan tahan bocor; '
+            .'pressure sensitive lebih praktis karena tidak memerlukan mesin. Pilih ukuran dan bahan di menu Produk.';
+    }
+
     private function jawabanBukanProduk(string $barang): string
     {
         return 'Mohon maaf, ELID tidak menjual '.$barang.'. PT Elid Inti Kemasan hanya menyediakan seal tutup botol '
@@ -837,9 +862,24 @@ class ManajerChatbotController extends Controller
             return $this->jawabanInggris($pertanyaan);
         }
 
-        // Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?")
+        // Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?") atau
+        // apakah seal cocok dipakai untuk benda itu (mis. "cocok buat sepatu?")
+        // Menanyakan kecocokan seal: untuk isi botol (minyak, madu, obat) -> cocok; untuk benda lain (sepatu, baju) -> tidak cocok
+        $q = $this->normal($pertanyaan);
+        if ($this->tanyaKecocokan($pertanyaan) && ! $this->tanyaHarga($pertanyaan)) {
+            if (($isi = $this->adaKata($q, self::ISI_BOTOL)) && ! $this->adaKata($q, ['jual', 'menjual', 'jualan', 'beli', 'sedia', 'menyediakan'])) {
+                return ['jawaban' => $this->jawabanCocokIsi($isi), 'jenis' => 'biasa', 'sumber' => 'baku'];
+            }
+            $benda = $this->adaKata($q, array_values(array_diff(self::BUKAN_PRODUK, self::ISI_BOTOL)));
+            if ($benda && ($this->adaKata($q, self::KATA_SEAL) || $this->barangBukanSeal($pertanyaan))) {
+                return ['jawaban' => $this->jawabanTidakCocok($benda), 'jenis' => 'biasa', 'sumber' => 'baku'];
+            }
+        }
+
         if ($barang = $this->barangBukanSeal($pertanyaan)) {
-            return ['jawaban' => $this->jawabanBukanProduk($barang), 'jenis' => 'biasa', 'sumber' => 'baku'];
+            $jawaban = $this->jawabanBukanProduk($barang);
+
+            return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => 'baku'];
         }
 
         // Topik umum klien (daftar, lupa password, batal, resi, MOQ, ukuran, komplain, kontak, dst.)
@@ -904,7 +944,9 @@ class ManajerChatbotController extends Controller
                 .'ELID HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
                 .'minta maaf dengan sopan dan jelaskan bahwa ELID tidak menjual barang tersebut, hanya seal tutup botol. '
                 .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
-                .'Hanya bila pertanyaan sama sekali tidak berkaitan dengan seal/kemasan/pemesanan, atau menyangkut data perusahaan yang tidak ada di konteks, '
+                .'Jika klien bertanya apakah seal bisa dipakai untuk benda selain botol/wadah (sepatu, baju, pintu, ponsel, dll.), jawab sopan bahwa seal ELID '
+                .'dirancang khusus untuk menyegel mulut botol/wadah sehingga tidak cocok untuk benda itu, lalu tawarkan bantuan seputar seal botol; JANGAN menjawab "tidak tahu". '
+                .'Hanya bila pertanyaan sama sekali tidak menyinggung seal, botol, kemasan, produk, atau pemesanan (mis. cuaca, politik, PR sekolah), atau menyangkut data perusahaan yang tidak ada di konteks, '
                 .'balas persis: "'.self::TIDAK_TAHU.'"'
             );
 
