@@ -88,6 +88,27 @@ class ManajerChatbotController extends Controller
         .'jadi pastikan semua masalah (mis. barang rusak, kurang, atau tidak sesuai) dituliskan sekaligus. '
         .'Admin akan meninjau dan memberi tanggapan dengan status Diproses, Selesai, atau Ditolak; status dan tanggapannya dapat dipantau di menu Komplain.';
 
+    /** Kota/wilayah yang dilayani pengiriman (kurir internal ELID) */
+    private const WILAYAH_JABODETABEK = ['jabodetabek', 'jakarta', 'jkt', 'bogor', 'depok', 'tangerang', 'tangsel', 'bekasi', 'cikarang', 'cibubur', 'serpong', 'bsd', 'cileungsi', 'cibinong'];
+
+    /**
+     * Fakta layanan ELID yang SELALU dikirim ke AI (sesuai aturan yang berlaku di aplikasi),
+     * agar AI tidak mengarang dan dapat menjawab pertanyaan lanjutan apa pun tentang alur layanan.
+     */
+    private const FAKTA_LAYANAN = "FAKTA LAYANAN ELID (benar dan berlaku; gunakan untuk menjawab):\n"
+        ."- Klien: khusus perusahaan (B2B). Daftar akun dengan data perusahaan, NPWP/NIB, alamat lengkap + patokan, lalu WAJIB verifikasi email sebelum dapat memesan. Link reset password berlaku 60 menit.\n"
+        ."- Produk: hanya seal tutup botol; produk = bahan + ukuran (diameter) + warna. Metode penyegelan: induction sealing atau pressure sensitive. Opsi cetak: polos atau cetak logo 1 warna (logo PNG/JPG/JPEG maks. 2 MB). Jumlah pesanan minimal sesuai MOQ.\n"
+        ."- Keranjang: klien mencentang produk yang ingin di-checkout; produk yang tidak dicentang tetap tersimpan di keranjang.\n"
+        ."- Alur pesanan: Checkout & konfirmasi -> surat pemesanan (PDF) otomatis -> status Menunggu Penawaran (tim menetapkan harga) -> faktur terbit, status Menunggu Pembayaran -> klien transfer bank sesuai faktur dan unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) -> Menunggu Verifikasi Pembayaran -> Diproses (bila bukti ditolak: Pembayaran Ditolak, klien unggah ulang bukti yang benar) -> Dikirim -> Diterima -> Selesai.\n"
+        ."- Waktu: pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu dikirim.\n"
+        ."- Pengiriman: HANYA melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Diantar langsung oleh kurir internal ELID, tanpa ekspedisi dan tanpa nomor resi. Alamat di luar Jabodetabek belum dapat dilayani; untuk konsultasi, klien dapat menghubungi WhatsApp kami. Jangan menyebut tarif ongkos kirim; rincian biaya dikonfirmasi tim kami dalam penawaran/faktur.\n"
+        ."- Penerimaan: setelah barang sampai, klien menekan konfirmasi pesanan diterima di halaman pesanan (status menjadi Selesai). Bila tidak dikonfirmasi, pesanan otomatis Selesai 3 hari setelah barang diterima. Bila barang belum diterima atau bermasalah, ajukan komplain.\n"
+        ."- Pembatalan: bisa selama pesanan belum dikirim (status Menunggu Penawaran, Menunggu Pembayaran, Menunggu Verifikasi Pembayaran, Pembayaran Ditolak, atau Diproses) lewat tombol Batalkan pesanan dengan alasan. Bila sudah membayar, dana dikembalikan tim kami paling lambat 1x24 jam dan klien menerima email.\n"
+        ."- Komplain: dari halaman detail pesanan atau menu Komplain, dengan bukti foto/berkas (JPG/JPEG/PNG/PDF maks. 5 MB). Setiap pesanan hanya dapat dikomplain SATU KALI. Status komplain: Diajukan -> Diproses -> Selesai atau Ditolak, beserta tanggapan admin.\n"
+        ."- Notifikasi: pemberitahuan di ikon lonceng (dikelompokkan per pesanan, dapat dihapus) dan email untuk perubahan status penting.\n"
+        ."- Hapus akun: dari menu Akun dengan memasukkan kata sandi; hanya bisa bila tidak ada pesanan yang masih berjalan, pengembalian dana yang belum selesai, atau komplain yang belum selesai.\n"
+        ."- Harga tidak ditampilkan di website; harga dikonfirmasi tim kami dalam penawaran setelah pesanan diajukan.\n";
+
     private const PENGETAHUAN = [
         [['fungsi', 'kegunaan', 'manfaat', 'gunanya', 'untuk apa', 'buat apa'],
             'Seal tutup botol berfungsi menutup rapat mulut botol sehingga isi tidak bocor atau tumpah saat pengiriman, '
@@ -311,9 +332,9 @@ class ManajerChatbotController extends Controller
             return $baku('You can check your order status in "Pesanan Saya" (My Orders) by opening the order detail. We also email you whenever an important status changes. '
                 .'If your order is late, please contact us via WhatsApp: '.$wa);
         }
-        if ($ada(['outside', 'other city', 'other cities', 'abroad', 'international', 'overseas', 'area', 'region', 'coverage', 'deliver to'])) {
-            return $baku('Orders are delivered by ELID\'s in-house courier to the shipping address you enter at checkout. '
-                .'To confirm delivery coverage for your area, please contact us via WhatsApp: '.$wa);
+        if ($ada(['outside', 'other city', 'other cities', 'abroad', 'international', 'overseas', 'area', 'region', 'coverage', 'deliver to', 'ship to', 'send to', 'shipping area', 'jabodetabek', 'jakarta'])) {
+            return $baku('We currently deliver only within Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi), directly by ELID\'s in-house courier, without a third-party courier or tracking number. '
+                .'Orders are processed in about 2-5 working days after the payment is verified. For needs outside Jabodetabek, please consult us via WhatsApp: '.$wa);
         }
         if ($ada(['how long', 'delivery time', 'shipping time', 'lead time', 'production time', 'when will', 'days'])) {
             return $baku('Orders are processed within 2–5 working days after the payment is received, then delivered directly by ELID\'s in-house courier.');
@@ -549,9 +570,30 @@ class ManajerChatbotController extends Controller
             return 'Pesanan diantar langsung oleh kurir internal ELID, sehingga tidak menggunakan ekspedisi dan tidak ada nomor resi. '
                 .'Status pengiriman dapat dilihat di halaman Pesanan Saya, dan kami mengirim email saat pesanan dikirim dan saat pesanan sudah sampai.';
         }
-        if ($ada(['luar kota', 'luar pulau', 'luar jawa', 'luar negeri', 'seluruh indonesia', 'jangkauan', 'wilayah', 'daerah', 'kota mana'])) {
-            return 'Pesanan diantar oleh kurir internal ELID ke alamat pengiriman yang Anda isi saat checkout. '
-                .'Untuk memastikan jangkauan ke wilayah Anda, silakan hubungi kami via WhatsApp: '.$wa();
+        $kotaLain = $ada(['bandung', 'surabaya', 'semarang', 'yogyakarta', 'jogja', 'solo', 'malang', 'medan', 'makassar', 'bali', 'denpasar', 'palembang',
+            'cirebon', 'serang', 'cilegon', 'karawang', 'purwakarta', 'sukabumi', 'lampung', 'batam', 'pekanbaru', 'balikpapan', 'pontianak', 'manado']);
+        $tanyaKirim = $ada(['kirim', 'dikirim', 'pengiriman', 'antar', 'diantar', 'ongkir', 'ongkos kirim', 'sampai', 'nyampe', 'jangkauan', 'wilayah', 'daerah', 'area', 'cakupan', 'melayani', 'luar kota', 'luar pulau', 'luar jawa', 'luar negeri', 'seluruh indonesia', 'kota mana']);
+        if ($tanyaKirim && ($kotaLain || $ada(self::WILAYAH_JABODETABEK) || $ada(['luar kota', 'luar pulau', 'luar jawa', 'luar negeri', 'seluruh indonesia', 'jangkauan', 'wilayah', 'daerah', 'area', 'cakupan', 'kota mana', 'melayani', 'bisa kirim', 'kirim ke', 'ke mana', 'kemana', 'mana aja', 'mana saja']))) {
+            $awal = $kotaLain
+                ? 'Mohon maaf, saat ini pengiriman belum menjangkau '.Str::title($kotaLain).'. '
+                : ($ada(self::WILAYAH_JABODETABEK) ? 'Bisa, wilayah tersebut termasuk area pengiriman kami. ' : '');
+
+            return $awal.'Pengiriman ELID hanya melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi) dan diantar langsung oleh kurir internal ELID, '
+                .'tanpa ekspedisi dan tanpa nomor resi. Pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi. '
+                .'Untuk kebutuhan di luar Jabodetabek, silakan konsultasikan via WhatsApp: '.$wa();
+        }
+        if ($ada(['ongkir', 'ongkos kirim', 'biaya kirim', 'biaya pengiriman', 'gratis ongkir', 'free ongkir'])) {
+            return 'Pengiriman di wilayah Jabodetabek dilakukan oleh kurir internal ELID. Rincian biaya pesanan dikonfirmasi tim kami dalam penawaran dan faktur setelah pesanan diajukan. '
+                .'Untuk pertanyaan biaya lebih lanjut, hubungi kami via WhatsApp: '.$wa();
+        }
+        if ($ada(['berapa lama', 'kapan sampai', 'kapan dikirim', 'lama pengiriman', 'lama kirim', 'estimasi', 'berapa hari'])
+            && ! $ada(['verifikasi', 'refund', 'dana', 'bayar', 'pembayaran', 'penawaran', 'harga', 'komplain', 'tanggapan', 'email', 'reset'])) {
+            return 'Pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu diantar langsung oleh kurir internal ELID ke alamat Anda di Jabodetabek. '
+                .'Status pesanan dapat dipantau di menu Pesanan, dan kami mengirim email saat pesanan dikirim dan saat sudah sampai.';
+        }
+        if ($ada(['sudah sampai', 'udah sampai', 'sudah datang', 'udah datang', 'konfirmasi terima', 'konfirmasi penerimaan', 'pesanan diterima', 'selesai otomatis', 'tandai selesai'])) {
+            return 'Setelah barang sampai, buka halaman detail pesanan lalu konfirmasi bahwa pesanan sudah diterima; status akan menjadi Selesai. '
+                .'Bila tidak dikonfirmasi, pesanan otomatis Selesai 3 hari setelah barang diterima. Bila barang bermasalah, ajukan komplain dari halaman detail pesanan.';
         }
         if ($ada(['status', 'lacak', 'melacak', 'tracking', 'track', 'belum sampai', 'belum datang', 'belum diterima', 'sampai mana', 'dimana pesanan', 'posisi'])) {
             return 'Status pesanan dapat dilihat di menu Pesanan Saya: pilih pesanan untuk melihat detailnya '
@@ -1038,7 +1080,7 @@ class ManajerChatbotController extends Controller
 
     private function susunPrompt(string $pertanyaan, Collection $faq, Collection $produk, ?string $acuan = null): string
     {
-        $konteks = '';
+        $konteks = self::FAKTA_LAYANAN."\n";
         if ($acuan) {
             $konteks .= "INFORMASI RESMI (aturan aplikasi ELID untuk topik ini, wajib diikuti):\n".$acuan."\n\n";
         }
