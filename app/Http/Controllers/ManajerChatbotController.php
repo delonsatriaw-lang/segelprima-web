@@ -387,6 +387,14 @@ class ManajerChatbotController extends Controller
             return $this->jawabanInggris($pertanyaan);
         }
 
+        // Bahasa lain (Mandarin, Jepang, Arab, Jawa, Spanyol, dst.): aturan jawaban baku hanya berbahasa Indonesia,
+        // jadi langsung minta AI menjawab dalam bahasa pertanyaan. Bila AI tidak tersedia, lanjut ke jawaban cadangan.
+        if ($this->bahasaLain($pertanyaan) && $this->ollama->aktif()) {
+            if ($hasil = $this->jawabanAi($pertanyaan)) {
+                return $hasil;
+            }
+        }
+
         // 0) Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?") -> jawab sopan: hanya menjual seal
         if ($barang = $this->barangBukanSeal($pertanyaan)) {
             return ['jawaban' => $this->jawabanBukanProduk($barang), 'jenis' => 'biasa', 'sumber' => 'baku'];
@@ -417,43 +425,9 @@ class ManajerChatbotController extends Controller
             return ['jawaban' => $this->jawabanCaraPesan(), 'jenis' => 'biasa', 'sumber' => 'baku'];
         }
 
-        // 1) AI (Ollama): kirim FAQ yang RELEVAN + ringkasan produk sebagai konteks, ditambah riwayat percakapan.
-        //    Prompt sengaja dibuat ringkas: model kecil yang berjalan di CPU (mis. qwen2.5:3b di laptop lewat ngrok)
-        //    butuh waktu sebanding panjang prompt; mengirim seluruh FAQ + seluruh produk membuat jawaban > 60 detik.
-        if ($this->ollama->aktif()) {
-            $relevan = $this->cariFAQProduk($pertanyaan);
-            $jawaban = $this->ollama->kirimPrompt(
-                $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk']),
-                'Anda adalah Asisten ELID, layanan pelanggan PT Elid Inti Kemasan (produsen seal tutup botol untuk klien perusahaan). '
-                .'Jawab dalam Bahasa Indonesia yang ramah dan singkat (maksimal 5 kalimat). '
-                .'Sumber utama: KONTEKS (FAQ, produk, pengetahuan dasar). Untuk pertanyaan umum seputar seal tutup botol, kemasan, '
-                .'bahan, fungsi, atau cara kerjanya, Anda BOLEH menjawab dengan pengetahuan umum yang benar. '
-                .'Pahami maksud pertanyaan walau kalimatnya tidak baku atau typo. '
-                .'Layanan ini khusus B2B (tidak melayani eceran); jumlah pesanan minimal sebesar MOQ. '
-                .'JANGAN menyebut harga, tarif, biaya, atau hitungan total dalam bentuk apa pun. Jika ditanya harga, jawab bahwa harga dikonfirmasi tim kami '
-                .'setelah pesanan diajukan (klien membuat pesanan lalu menunggu penawaran), atau klien dapat menghubungi WhatsApp kami. '
-                .'Jangan mengarang stok atau kebijakan perusahaan yang tidak ada di konteks. '
-                .'Pembayaran HANYA lewat transfer bank sesuai faktur yang diterbitkan setelah harga dikonfirmasi; bukti transfer diunggah di halaman pesanan untuk diverifikasi tim kami. '
-                .'JANGAN menyebut Midtrans, virtual account, e-wallet, QRIS, kartu kredit, atau nama bank dan nomor rekening tertentu. '
-                .'ELID HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
-                .'minta maaf dengan sopan dan jelaskan bahwa ELID tidak menjual barang tersebut, hanya seal tutup botol. '
-                .'Jawab dalam bahasa yang sama dengan bahasa pertanyaan klien (Indonesia atau Inggris). '
-                .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
-                .'Hanya bila pertanyaan sama sekali tidak berkaitan dengan seal/kemasan/pemesanan, atau menyangkut data perusahaan yang tidak ada di konteks, '
-                .'balas persis: "'.self::TIDAK_TAHU.'"'
-            );
-
-            if ($jawaban) {
-                // Dianggap "tidak tahu" hanya bila jawaban pendek yang memang berisi kalimat itu
-                // (model sering menambah kalimat lain; jangan membuang jawaban yang sebenarnya berguna).
-                $tidakTahu = mb_strlen($jawaban) <= mb_strlen(self::TIDAK_TAHU) + 40
-                    && Str::contains(Str::lower($jawaban), Str::lower(rtrim(self::TIDAK_TAHU, '.')));
-
-                if (! $tidakTahu) {
-                    return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => $this->ollama->penyedia()];
-                }
-                // Ollama menjawab "tidak tahu": coba dulu cadangan lokal di bawah sebelum menyerah.
-            }
+        // 1) AI: kirim FAQ yang RELEVAN + ringkasan produk sebagai konteks, ditambah riwayat percakapan.
+        if ($this->ollama->aktif() && ($hasil = $this->jawabanAi($pertanyaan))) {
+            return $hasil;
         }
 
         // 2) Cadangan tanpa AI (Ollama mati / gagal / tidak tahu): sapaan, pengetahuan dasar, FAQ & produk
@@ -862,6 +836,71 @@ class ManajerChatbotController extends Controller
             ->unique()->values()->all();
     }
 
+    /**
+     * Minta jawaban ke model AI (Ollama / Groq). Prompt sengaja ringkas: FAQ yang relevan + ringkasan katalog,
+     * karena model kecil di CPU butuh waktu sebanding panjang prompt. Null = AI gagal atau menjawab "tidak tahu".
+     *
+     * @return array{jawaban: string, jenis: string, sumber: string}|null
+     */
+    private function jawabanAi(string $pertanyaan): ?array
+    {
+            $relevan = $this->cariFAQProduk($pertanyaan);
+            $jawaban = $this->ollama->kirimPrompt(
+                $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk']),
+                'Anda adalah Asisten ELID, layanan pelanggan PT Elid Inti Kemasan (produsen seal tutup botol untuk klien perusahaan). '
+                .'Jawab dengan ramah dan singkat (maksimal 5 kalimat). '
+                .'SELALU jawab dalam bahasa yang sama dengan bahasa PERTANYAAN KLIEN, bahasa apa pun itu (Indonesia, Inggris, Jawa, Sunda, Mandarin, Jepang, Korea, Arab, Spanyol, dll.), '
+                .'walaupun konteks di bawah ditulis dalam bahasa Indonesia; terjemahkan isi konteks bila perlu. '
+                .'Sumber utama: KONTEKS (FAQ, produk, pengetahuan dasar). Untuk pertanyaan umum seputar seal tutup botol, kemasan, '
+                .'bahan, fungsi, atau cara kerjanya, Anda BOLEH menjawab dengan pengetahuan umum yang benar. '
+                .'Pahami maksud pertanyaan walau kalimatnya tidak baku atau typo. '
+                .'Layanan ini khusus B2B (tidak melayani eceran); jumlah pesanan minimal sebesar MOQ. '
+                .'JANGAN menyebut harga, tarif, biaya, atau hitungan total dalam bentuk apa pun. Jika ditanya harga, jawab bahwa harga dikonfirmasi tim kami '
+                .'setelah pesanan diajukan (klien membuat pesanan lalu menunggu penawaran), atau klien dapat menghubungi WhatsApp kami. '
+                .'Jangan mengarang stok atau kebijakan perusahaan yang tidak ada di konteks. '
+                .'Pembayaran HANYA lewat transfer bank sesuai faktur yang diterbitkan setelah harga dikonfirmasi; bukti transfer diunggah di halaman pesanan untuk diverifikasi tim kami. '
+                .'JANGAN menyebut Midtrans, virtual account, e-wallet, QRIS, kartu kredit, atau nama bank dan nomor rekening tertentu. '
+                .'ELID HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
+                .'minta maaf dengan sopan dan jelaskan bahwa ELID tidak menjual barang tersebut, hanya seal tutup botol. '
+                .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
+                .'Hanya bila pertanyaan sama sekali tidak berkaitan dengan seal/kemasan/pemesanan, atau menyangkut data perusahaan yang tidak ada di konteks, '
+                .'balas persis: "'.self::TIDAK_TAHU.'"'
+            );
+
+            if ($jawaban) {
+                // Dianggap "tidak tahu" hanya bila jawaban pendek yang memang berisi kalimat itu
+                // (model sering menambah kalimat lain; jangan membuang jawaban yang sebenarnya berguna).
+                $tidakTahu = mb_strlen($jawaban) <= mb_strlen(self::TIDAK_TAHU) + 40
+                    && Str::contains(Str::lower($jawaban), Str::lower(rtrim(self::TIDAK_TAHU, '.')));
+
+                if (! $tidakTahu) {
+                    return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => $this->ollama->penyedia()];
+                }
+                // AI menjawab "tidak tahu": biarkan jawaban cadangan lokal mencoba dulu.
+            }
+
+        return null;
+    }
+
+    /** Pertanyaan bukan bahasa Indonesia maupun Inggris (huruf non-Latin, atau tak ada kata Indonesia/Inggris sama sekali) */
+    private function bahasaLain(string $pertanyaan): bool
+    {
+        // Huruf non-Latin: Mandarin, Jepang, Korea, Arab, Rusia, Thai, Hindi, dll.
+        if (preg_match('/[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Arabic}\p{Cyrillic}\p{Thai}\p{Devanagari}\p{Greek}\p{Hebrew}]/u', $pertanyaan)) {
+            return true;
+        }
+        $kata = array_filter(explode(' ', trim($this->normal($pertanyaan))));
+        if (count($kata) < 3) {
+            return false; // terlalu pendek untuk menebak bahasa (mis. "seal 28mm")
+        }
+        // Kata produk (seal, botol, tutup, elid) dipakai di semua bahasa, jadi tidak dihitung sebagai penanda bahasa Indonesia
+        $umum = array_diff(self::KATA_UMUM, ['seal', 'botol', 'tutup', 'elid']);
+        $id = count(array_intersect($kata, self::KATA_INDONESIA)) + count(array_intersect($kata, $umum));
+        $en = count(array_intersect($kata, self::KATA_INGGRIS));
+
+        return $id === 0 && $en === 0;
+    }
+
     private function susunPrompt(string $pertanyaan, Collection $faq, Collection $produk): string
     {
         $konteks = '';
@@ -901,7 +940,8 @@ class ManajerChatbotController extends Controller
             $konteks .= "\nRIWAYAT PERCAKAPAN:\n".$riwayat."\n";
         }
 
-        return $konteks."\nPERTANYAAN KLIEN: ".$pertanyaan."\nJAWABAN:";
+        return $konteks."\nPERTANYAAN KLIEN: ".$pertanyaan
+            ."\n(Jawab dalam bahasa yang sama dengan pertanyaan klien di atas.)\nJAWABAN:";
     }
 
     private function jawabanProduk(Collection $produk): string
