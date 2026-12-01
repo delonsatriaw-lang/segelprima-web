@@ -91,6 +91,9 @@ Route::middleware('auth:klien')->group(function () {
 
     // Akun saya & hapus akun
     Route::get('/akun', [ManajerKlienController::class, 'tampilAkun'])->name('akun');
+    Route::get('/akun/ubah', [ManajerKlienController::class, 'tampilUbahAkun'])->name('akun.ubah');
+    Route::put('/akun', [ManajerKlienController::class, 'ubahAkun'])->name('akun.update');
+    Route::put('/akun/password', [ManajerKlienController::class, 'ubahPassword'])->middleware('throttle:5,1')->name('akun.password');
     Route::get('/akun/hapus', [ManajerKlienController::class, 'tampilKonfirmasiHapusAkun'])->name('akun.hapus.konfirmasi');
     Route::delete('/akun', [ManajerKlienController::class, 'hapusAkun'])->middleware('throttle:5,1')->name('akun.hapus');
 

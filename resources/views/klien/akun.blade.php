@@ -6,7 +6,10 @@
     <p class="sub-halaman">Data perusahaan yang Anda daftarkan di ELID.</p>
 
     <div class="card">
-        <h3 class="card-title">Data perusahaan</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+            <h3 class="card-title" style="margin:0">Data perusahaan</h3>
+            <a href="{{ route('akun.ubah') }}" class="btn btn-outline btn-sm">Ubah data &amp; kata sandi</a>
+        </div>
         <div class="grid-2">
             <div class="info-kv"><div class="k">Nama perusahaan</div><div class="v">{{ $klien->nama_perusahaan }}</div></div>
             <div class="info-kv"><div class="k">NPWP / NIB</div><div class="v">{{ $klien->npwp_nib }}</div></div>

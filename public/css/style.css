@@ -948,3 +948,7 @@ a.produk-card .bawah .btn { pointer-events: none; }
 .notif-grup .notif-item { background: var(--permukaan); }
 .notif-grup .notif-item.baru { background: #E3EEE7; }
 .notif-grup .notif-item:hover { background: var(--hijau-pucat); }
+
+/* Halaman Ubah data akun: kotak data yang dikunci (nama perusahaan, NPWP/NIB, email) */
+.info-kunci { margin-top: 18px; padding: 16px 18px; border-radius: var(--radius-sm); background: var(--input); border: 1px dashed var(--garis); }
+.info-kunci .info-kv .v { color: var(--abu); }

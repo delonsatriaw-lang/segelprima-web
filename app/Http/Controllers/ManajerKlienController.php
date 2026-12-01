@@ -199,6 +199,79 @@ class ManajerKlienController extends Controller
         return view('klien.akun', ['klien' => $request->user('klien')]);
     }
 
+    /**
+     * Ubah data akun (terbatas). Klien hanya boleh mengubah data operasional: contact person, nomor telepon,
+     * alamat, dan patokan alamat. Nama perusahaan, NPWP/NIB, dan email dikunci karena tercetak di faktur &
+     * surat pemesanan (diambil langsung dari data akun) dan menjadi identitas login.
+     */
+    public function tampilUbahAkun(Request $request)
+    {
+        return view('klien.akun-ubah', ['klien' => $request->user('klien')]);
+    }
+
+    public function ubahAkun(Request $request)
+    {
+        $klien = $request->user('klien');
+        $data = $request->validate([
+            'contact_person' => 'required|string|max:100',
+            'nomor_telepon' => ['required', 'string', 'max:20', new NomorTelepon],
+            'alamat_lengkap' => 'required|string|min:10|max:500',
+            'patokan_alamat' => 'nullable|string|max:255',
+        ], [
+            'alamat_lengkap.min' => 'Alamat lengkap terlalu singkat. Tulis nama jalan, nomor, kota, dan kode pos.',
+        ], [
+            'contact_person' => 'Contact person',
+            'nomor_telepon' => 'Nomor telepon',
+            'alamat_lengkap' => 'Alamat lengkap',
+            'patokan_alamat' => 'Detail / patokan alamat',
+        ]);
+
+        $data['nomor_telepon'] = NomorTelepon::rapikan($data['nomor_telepon']);
+        $data['patokan_alamat'] = trim((string) ($data['patokan_alamat'] ?? '')) ?: null;
+
+        $label = ['contact_person' => 'Contact person', 'nomor_telepon' => 'Nomor telepon', 'alamat_lengkap' => 'Alamat', 'patokan_alamat' => 'Patokan alamat'];
+        $klien->fill($data);
+        $berubah = array_values(array_map(fn ($k) => $label[$k], array_keys(array_intersect_key($klien->getDirty(), $label))));
+
+        if ($berubah === []) {
+            return redirect()->route('akun')->with('success', 'Tidak ada data yang berubah.');
+        }
+
+        $klien->save();
+
+        // Admin diberi tahu agar tetap mengetahui perubahan data klien
+        Notifikasi::kirimAdmin('akun_diubah', 'Data klien diperbarui',
+            $klien->nama_perusahaan.' mengubah '.strtolower(implode(', ', $berubah)).'.',
+            route('admin.dashboard', [], false));
+
+        return redirect()->route('akun')->with('success', 'Data akun berhasil diperbarui. Alamat baru dipakai sebagai alamat bawaan untuk pesanan berikutnya; pesanan yang sudah dibuat tidak berubah.');
+    }
+
+    /** Ganti kata sandi dari halaman akun (harus memasukkan kata sandi saat ini) */
+    public function ubahPassword(Request $request)
+    {
+        $klien = $request->user('klien');
+        $request->validate([
+            'password_lama' => 'required|string',
+            'password' => 'required|string|min:8|confirmed|different:password_lama',
+        ], [
+            'password.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
+        ], [
+            'password_lama' => 'Kata sandi saat ini',
+            'password' => 'Kata sandi baru',
+        ]);
+
+        if (! Hash::check($request->input('password_lama'), $klien->password)) {
+            return back()->withErrors(['password_lama' => 'Kata sandi saat ini salah.']);
+        }
+
+        $klien->update(['password' => Hash::make($request->input('password'))]);
+        // Sesi lain (perangkat lain) dikeluarkan setelah kata sandi diganti
+        auth('klien')->logoutOtherDevices($request->input('password'));
+
+        return redirect()->route('akun')->with('success', 'Kata sandi berhasil diganti.');
+    }
+
     public function tampilKonfirmasiHapusAkun(Request $request)
     {
         $klien = $request->user('klien');
