@@ -23,7 +23,7 @@ class LencanaAdmin
         try {
             // Pesanan baru menunggu penawaran harga + pembatalan yang dananya belum dikembalikan
             $hasil['admin.pesanan.index'] =
-                Pesanan::where('status_pesanan', Pesanan::MENUNGGU_PENAWARAN)->count()
+                Pesanan::where('status_pesanan', Pesanan::MENUNGGU_HARGA)->count()
                 + Pesanan::where('status_pesanan', Pesanan::DIBATALKAN)->where('status_refund', Pesanan::REFUND_MENUNGGU)->count();
 
             // Bukti transfer menunggu diverifikasi

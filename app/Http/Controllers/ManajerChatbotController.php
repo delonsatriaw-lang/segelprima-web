@@ -99,15 +99,15 @@ class ManajerChatbotController extends Controller
         ."- Klien: khusus perusahaan (B2B). Daftar akun dengan data perusahaan, NPWP/NIB, alamat lengkap + patokan, lalu WAJIB verifikasi email sebelum dapat memesan. Link reset password berlaku 60 menit.\n"
         ."- Produk: hanya seal tutup botol; produk = bahan + ukuran (diameter) + warna. Metode penyegelan: induction sealing atau pressure sensitive. Opsi cetak: polos atau cetak logo 1 warna (logo PNG/JPG/JPEG maks. 2 MB). Jumlah pesanan minimal sesuai MOQ.\n"
         ."- Keranjang: klien mencentang produk yang ingin di-checkout; produk yang tidak dicentang tetap tersimpan di keranjang.\n"
-        ."- Alur pesanan: Checkout & konfirmasi -> surat pemesanan (PDF) otomatis -> status Menunggu Penawaran (tim menetapkan harga) -> faktur terbit, status Menunggu Pembayaran -> klien transfer bank sesuai faktur dan unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) -> Menunggu Verifikasi Pembayaran -> Diproses (bila bukti ditolak: Pembayaran Ditolak, klien unggah ulang bukti yang benar) -> Dikirim -> Diterima -> Selesai.\n"
+        ."- Alur pesanan: Checkout & konfirmasi -> surat pemesanan (PDF) otomatis -> status Menunggu Harga (tim menetapkan harga sesuai keputusan Owner) -> faktur terbit, status Menunggu Pembayaran -> klien transfer bank sesuai faktur dan unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) -> Menunggu Verifikasi Pembayaran -> Diproses (bila bukti ditolak: Pembayaran Ditolak, klien unggah ulang bukti yang benar) -> Dikirim -> Diterima -> Selesai.\n"
         ."- Waktu: pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu dikirim.\n"
-        ."- Pengiriman: HANYA melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Diantar langsung oleh kurir internal ELID, tanpa ekspedisi dan tanpa nomor resi. Alamat di luar Jabodetabek belum dapat dilayani; untuk konsultasi, klien dapat menghubungi WhatsApp kami. Jangan menyebut tarif ongkos kirim; rincian biaya dikonfirmasi tim kami dalam penawaran/faktur.\n"
+        ."- Pengiriman: HANYA melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Diantar langsung oleh kurir internal ELID, tanpa ekspedisi dan tanpa nomor resi. Alamat di luar Jabodetabek belum dapat dilayani; untuk konsultasi, klien dapat menghubungi WhatsApp kami. Jangan menyebut tarif ongkos kirim; rincian biaya tercantum dalam faktur.\n"
         ."- Penerimaan: setelah barang sampai, klien menekan konfirmasi pesanan diterima di halaman pesanan (status menjadi Selesai). Bila tidak dikonfirmasi, pesanan otomatis Selesai 3 hari setelah barang diterima. Bila barang belum diterima atau bermasalah, ajukan komplain.\n"
-        ."- Pembatalan: bisa selama pesanan belum dikirim (status Menunggu Penawaran, Menunggu Pembayaran, Menunggu Verifikasi Pembayaran, Pembayaran Ditolak, atau Diproses) lewat tombol Batalkan pesanan dengan alasan. Bila sudah membayar, dana dikembalikan tim kami paling lambat 1x24 jam dan klien menerima email.\n"
+        ."- Pembatalan: SEBELUM mengunggah bukti transfer (status Menunggu Harga, Menunggu Pembayaran, atau Pembayaran Ditolak) pesanan dapat dibatalkan tanpa biaya. SETELAH pembayaran diverifikasi (status Diproses, belum dikirim) pesanan dapat dibatalkan dengan pengembalian dana paling lambat 1x24 jam (klien menerima email). TIDAK dapat dibatalkan saat bukti transfer sedang diverifikasi (Menunggu Verifikasi Pembayaran) maupun setelah dikirim. Pembatalan lewat tombol Batalkan pesanan dengan alasan.\n"
         ."- Komplain: dari halaman detail pesanan atau menu Komplain, dengan bukti foto/berkas (JPG/JPEG/PNG/PDF maks. 5 MB). Setiap pesanan hanya dapat dikomplain SATU KALI. Status komplain: Diajukan -> Diproses -> Selesai atau Ditolak, beserta tanggapan admin.\n"
         ."- Notifikasi: pemberitahuan di ikon lonceng (dikelompokkan per pesanan, dapat dihapus) dan email untuk perubahan status penting.\n"
         ."- Hapus akun: dari menu Akun dengan memasukkan kata sandi; hanya bisa bila tidak ada pesanan yang masih berjalan, pengembalian dana yang belum selesai, atau komplain yang belum selesai.\n"
-        ."- Harga tidak ditampilkan di website; harga dikonfirmasi tim kami dalam penawaran setelah pesanan diajukan.\n";
+        ."- Harga tidak ditampilkan di website; harga ditetapkan tim kami setelah pesanan diajukan.\n";
 
     private const PENGETAHUAN = [
         [['fungsi', 'kegunaan', 'manfaat', 'gunanya', 'untuk apa', 'buat apa'],
@@ -117,7 +117,7 @@ class ManajerChatbotController extends Controller
         [['cara pesan', 'cara memesan', 'cara order', 'cara beli', 'bagaimana pesan', 'gimana pesan', 'cara checkout'],
             'Cara memesan: (1) buka menu Produk dan pilih produk (bahan, ukuran/diameter, warna), '
             .'(2) pilih metode penyegelan dan opsi cetak, isi jumlah minimal sesuai MOQ (unggah logo bila memilih cetak logo), lalu masukkan ke keranjang, (3) Checkout lalu konfirmasi pesanan, '
-            .'surat pemesanan (PDF) dibuat otomatis, (4) tunggu penawaran harga dari tim kami; setelah harga ditetapkan, faktur diterbitkan, '
+            .'surat pemesanan (PDF) dibuat otomatis, (4) tunggu harga dari tim kami; setelah harga ditetapkan, faktur diterbitkan, '
             .'(5) transfer bank sesuai faktur lalu unggah bukti transfer di halaman pesanan; pesanan diproses setelah pembayaran diverifikasi, lalu dikirim.'],
         [self::POLA_PEMBAYARAN, self::JAWABAN_PEMBAYARAN],
         [['komplain', 'komplen', 'complain', 'keluhan', 'klaim', 'retur'], self::JAWABAN_KOMPLAIN],
@@ -560,9 +560,9 @@ class ManajerChatbotController extends Controller
 
         // Pembatalan & pengembalian dana
         if ($ada(['batal', 'batalin', 'batalkan', 'dibatalin', 'membatalkan', 'pembatalan', 'dibatalkan', 'cancel', 'gajadi', 'ga jadi', 'gak jadi', 'tidak jadi', 'nggak jadi', 'refund', 'uang kembali', 'dana kembali', 'dikembalikan', 'pengembalian dana'])) {
-            return 'Pesanan dapat dibatalkan selama belum dikirim: buka Pesanan Saya, pilih pesanan, lalu klik "Batalkan pesanan" dan isi alasannya. '
-                .'Bila Anda sudah membayar, dana dikembalikan oleh tim kami paling lambat 1×24 jam setelah pembatalan, dan Anda akan menerima email '
-                .'saat dana sudah dikembalikan.';
+            return 'Buka Pesanan Saya, pilih pesanan, lalu klik "Batalkan pesanan" dan isi alasannya. Sebelum mengunggah bukti transfer, pesanan dapat dibatalkan tanpa biaya. '
+                .'Setelah pembayaran diverifikasi (status Diproses, belum dikirim), pesanan dapat dibatalkan dengan pengembalian dana paling lambat 1×24 jam, dan Anda akan menerima email. '
+                .'Pesanan tidak dapat dibatalkan saat bukti transfer sedang diverifikasi, maupun setelah pesanan dikirim.';
         }
 
         // Status, resi, kurir, wilayah
@@ -583,7 +583,7 @@ class ManajerChatbotController extends Controller
                 .'Untuk kebutuhan di luar Jabodetabek, silakan konsultasikan via WhatsApp: '.$wa();
         }
         if ($ada(['ongkir', 'ongkos kirim', 'biaya kirim', 'biaya pengiriman', 'gratis ongkir', 'free ongkir'])) {
-            return 'Pengiriman di wilayah Jabodetabek dilakukan oleh kurir internal ELID. Rincian biaya pesanan dikonfirmasi tim kami dalam penawaran dan faktur setelah pesanan diajukan. '
+            return 'Pengiriman di wilayah Jabodetabek dilakukan oleh kurir internal ELID. Rincian biaya pesanan tercantum dalam faktur setelah harga ditetapkan tim kami. '
                 .'Untuk pertanyaan biaya lebih lanjut, hubungi kami via WhatsApp: '.$wa();
         }
         if ($ada(['berapa lama', 'kapan sampai', 'kapan dikirim', 'lama pengiriman', 'lama kirim', 'estimasi', 'berapa hari'])
@@ -597,7 +597,7 @@ class ManajerChatbotController extends Controller
         }
         if ($ada(['status', 'lacak', 'melacak', 'tracking', 'track', 'belum sampai', 'belum datang', 'belum diterima', 'sampai mana', 'dimana pesanan', 'posisi'])) {
             return 'Status pesanan dapat dilihat di menu Pesanan Saya: pilih pesanan untuk melihat detailnya '
-                .'(Menunggu Penawaran, Menunggu Pembayaran, Menunggu Verifikasi Pembayaran, Pembayaran Ditolak, Diproses, Dikirim, Diterima, Selesai). '
+                .'(Menunggu Harga, Menunggu Pembayaran, Menunggu Verifikasi Pembayaran, Pembayaran Ditolak, Diproses, Dikirim, Diterima, Selesai). '
                 .'Kami juga mengirim email setiap kali status penting berubah. Bila pesanan terlambat, hubungi kami via WhatsApp: '.$wa();
         }
 
@@ -768,7 +768,7 @@ class ManajerChatbotController extends Controller
             ."3. Pilih metode penyegelan dan opsi cetak. Bila memilih cetak logo, unggah file logo Anda.\n"
             ."4. Isi jumlah pesanan (minimal sesuai MOQ), lalu klik Tambah ke Keranjang.\n"
             ."5. Buka Keranjang, klik Checkout, periksa alamat pengiriman, lalu konfirmasi pesanan. Surat pemesanan (PDF) dibuat otomatis dan dikirim ke email Anda.\n"
-            ."6. Tunggu penawaran harga dari tim kami. Setelah harga ditetapkan, faktur dikirim ke email dan tampil di halaman pesanan.\n"
+            ."6. Tunggu harga dari tim kami. Setelah harga ditetapkan, faktur dikirim ke email dan tampil di halaman pesanan.\n"
             ."7. Transfer sesuai total faktur, lalu unggah bukti transfer di halaman detail pesanan.\n"
             ."8. Setelah pembayaran diverifikasi, pesanan diproses dan dikirim oleh kurir internal ELID. Konfirmasi penerimaan setelah barang sampai.";
     }
@@ -784,7 +784,7 @@ class ManajerChatbotController extends Controller
 
     private function jawabanHarga(): string
     {
-        return 'Harga dikonfirmasi tim kami setelah pesanan diajukan. Anda dapat membuat pesanan lalu menunggu penawaran, '
+        return 'Harga dikonfirmasi tim kami setelah pesanan diajukan. Anda dapat membuat pesanan lalu menunggu harga ditetapkan, '
             .'atau tanya langsung via WhatsApp: '.WhatsApp::tautan(self::PESAN_WA_HARGA);
     }
 
@@ -824,7 +824,7 @@ class ManajerChatbotController extends Controller
             $teks .= 'Tersedia: '.$siap->map($fmt)->join(', ').'. ';
         }
 
-        return trim($teks).' Stok dapat berubah sewaktu-waktu; jumlah pasti dikonfirmasi tim kami bersama penawaran harga.';
+        return trim($teks).' Stok dapat berubah sewaktu-waktu; jumlah pasti dikonfirmasi tim kami saat menetapkan harga.';
     }
 
     /** Pertanyaan pendek (maks. 8 kata) yang menyangkut cara/metode pembayaran */
@@ -1035,7 +1035,7 @@ class ManajerChatbotController extends Controller
                 .'Pahami maksud pertanyaan walau kalimatnya tidak baku atau typo. '
                 .'Layanan ini khusus B2B (tidak melayani eceran); jumlah pesanan minimal sebesar MOQ. '
                 .'JANGAN menyebut harga, tarif, biaya, atau hitungan total dalam bentuk apa pun. Jika ditanya harga, jawab bahwa harga dikonfirmasi tim kami '
-                .'setelah pesanan diajukan (klien membuat pesanan lalu menunggu penawaran), atau klien dapat menghubungi WhatsApp kami. '
+                .'setelah pesanan diajukan (klien membuat pesanan lalu menunggu harga ditetapkan), atau klien dapat menghubungi WhatsApp kami. '
                 .'Jangan mengarang stok atau kebijakan perusahaan yang tidak ada di konteks. '
                 .'Pembayaran HANYA lewat transfer bank sesuai faktur yang diterbitkan setelah harga dikonfirmasi; bukti transfer diunggah di halaman pesanan untuk diverifikasi tim kami. '
                 .'JANGAN menyebut Midtrans, virtual account, e-wallet, QRIS, kartu kredit, atau nama bank dan nomor rekening tertentu. '

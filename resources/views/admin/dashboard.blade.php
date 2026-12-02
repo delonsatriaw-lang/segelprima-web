@@ -8,7 +8,7 @@
 @section('content')
     <div class="stat-grid">
         <a href="{{ route('admin.pesanan.index') }}" class="stat" style="text-decoration:none"><div class="k">Pesanan baru</div><div class="v">{{ $statistik['pesanan_baru'] }}</div></a>
-        <a href="{{ route('admin.pesanan.index', ['status' => \App\Models\Pesanan::MENUNGGU_PENAWARAN]) }}" class="stat" style="text-decoration:none"><div class="k">Menunggu penawaran</div><div class="v kuning">{{ $statistik['menunggu_penawaran'] }}</div></a>
+        <a href="{{ route('admin.pesanan.index', ['status' => \App\Models\Pesanan::MENUNGGU_HARGA]) }}" class="stat" style="text-decoration:none"><div class="k">Menunggu harga</div><div class="v kuning">{{ $statistik['menunggu_penawaran'] }}</div></a>
         <a href="{{ route('admin.pembayaran.index') }}" class="stat" style="text-decoration:none"><div class="k">Menunggu verifikasi pembayaran</div><div class="v kuning">{{ $statistik['menunggu_verifikasi'] }}</div></a>
         <a href="{{ route('admin.pesanan.index', ['status' => \App\Models\Pesanan::DIBATALKAN]) }}" class="stat" style="text-decoration:none"><div class="k">Menunggu pengembalian dana</div><div class="v merah">{{ $statistik['menunggu_refund'] }}</div></a>
         <a href="{{ route('admin.pengiriman.index') }}" class="stat" style="text-decoration:none"><div class="k">Siap dikirim</div><div class="v hijau">{{ $statistik['siap_dikirim'] }}</div></a>

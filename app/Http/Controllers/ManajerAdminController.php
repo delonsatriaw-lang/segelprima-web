@@ -44,9 +44,9 @@ class ManajerAdminController extends Controller
     {
         $statistik = [
             // Pesanan baru: menunggu penawaran harga, menunggu pembayaran / pembayaran ditolak, atau sudah dibayar tetapi belum dikirim
-            'pesanan_baru' => Pesanan::whereIn('status_pesanan', [Pesanan::MENUNGGU_PENAWARAN, Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::PEMBAYARAN_DITOLAK, Pesanan::DIPROSES])
+            'pesanan_baru' => Pesanan::whereIn('status_pesanan', [Pesanan::MENUNGGU_HARGA, Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::PEMBAYARAN_DITOLAK, Pesanan::DIPROSES])
                 ->whereDoesntHave('pengiriman')->count(),
-            'menunggu_penawaran' => Pesanan::where('status_pesanan', Pesanan::MENUNGGU_PENAWARAN)->count(),
+            'menunggu_penawaran' => Pesanan::where('status_pesanan', Pesanan::MENUNGGU_HARGA)->count(),
             'menunggu_verifikasi' => Pesanan::where('status_pesanan', Pesanan::MENUNGGU_VERIFIKASI)->count(),
             'menunggu_refund' => Pesanan::where('status_refund', Pesanan::REFUND_MENUNGGU)->count(),
             'siap_dikirim' => Pesanan::where('status_pesanan', Pesanan::DIPROSES)->whereDoesntHave('pengiriman')->count(),

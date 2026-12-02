@@ -35,7 +35,7 @@ class EmailKlien
                 sapaan: self::sapaan($pesanan->klien),
                 paragraf: [
                     'Terima kasih telah memesan di ELID. Pesanan Anda sudah tercatat dan surat pemesanan terlampir pada email ini.',
-                    'Tim kami akan meninjau pesanan dan mengirimkan penawaran harga beserta faktur. Anda akan menerima email lagi setelah harga ditetapkan.',
+                    'Tim kami akan meninjau pesanan dan menetapkan harga beserta faktur. Anda akan menerima email lagi setelah harga ditetapkan.',
                 ],
                 rincian: [
                     'Nomor pesanan' => $pesanan->nomor,

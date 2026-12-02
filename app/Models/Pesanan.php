@@ -12,7 +12,7 @@ class Pesanan extends Model
     public $timestamps = false;
 
     // Status pesanan
-    public const MENUNGGU_PENAWARAN = 'Menunggu Penawaran';
+    public const MENUNGGU_HARGA = 'Menunggu Harga'; // harga ditetapkan Admin sesuai keputusan Owner (tanpa tawar-menawar)
     public const MENUNGGU_PEMBAYARAN = 'Menunggu Pembayaran';
     public const MENUNGGU_VERIFIKASI = 'Menunggu Verifikasi Pembayaran';
     public const PEMBAYARAN_DITOLAK = 'Pembayaran Ditolak'; // bukti transfer ditolak Admin; Klien dapat mengunggah ulang
@@ -23,7 +23,7 @@ class Pesanan extends Model
     public const DIBATALKAN = 'Dibatalkan';
 
     public const DAFTAR_STATUS = [
-        self::MENUNGGU_PENAWARAN, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI, self::PEMBAYARAN_DITOLAK,
+        self::MENUNGGU_HARGA, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI, self::PEMBAYARAN_DITOLAK,
         self::DIPROSES, self::DIKIRIM, self::DITERIMA, self::SELESAI, self::DIBATALKAN,
     ];
 
@@ -190,18 +190,34 @@ class Pesanan extends Model
             : $this->komplain()->exists();
     }
 
-    /** Klien boleh membatalkan selama pesanan belum dikirim (sudah dibayar pun boleh, dananya dikembalikan) */
+    /**
+     * Klien boleh membatalkan:
+     *  - SEBELUM mengunggah bukti transfer (Menunggu Harga, Menunggu Pembayaran, Pembayaran Ditolak): batal biasa, tanpa refund;
+     *  - SETELAH pembayaran diverifikasi Admin (Diproses, belum dikirim): batal dengan pengembalian dana (refund).
+     * TIDAK boleh saat bukti transfer sudah diunggah tetapi belum diverifikasi (Menunggu Verifikasi Pembayaran),
+     * agar Admin tidak memeriksa pembayaran untuk pesanan yang sudah batal.
+     */
     public function bisaDibatalkan(): bool
     {
         return in_array($this->status_pesanan, [
-            self::MENUNGGU_PENAWARAN, self::MENUNGGU_PEMBAYARAN, self::MENUNGGU_VERIFIKASI, self::PEMBAYARAN_DITOLAK, self::DIPROSES,
+            self::MENUNGGU_HARGA, self::MENUNGGU_PEMBAYARAN, self::PEMBAYARAN_DITOLAK, self::DIPROSES,
         ], true);
     }
 
-    /** Klien sudah membayar (bukti transfer diunggah atau sudah diverifikasi), sehingga dana harus dikembalikan bila dibatalkan */
+    /** Pembatalan pesanan ini harus disertai pengembalian dana (pembayaran sudah diverifikasi Admin) */
     public function sudahDibayar(): bool
     {
-        return in_array($this->status_pesanan, [self::MENUNGGU_VERIFIKASI, self::DIPROSES], true) && filled($this->bukti_transfer);
+        return $this->status_pesanan === self::DIPROSES && filled($this->bukti_transfer);
+    }
+
+    /** Alasan tombol Batalkan tidak tersedia (untuk ditampilkan ke Klien) */
+    public function alasanTidakBisaBatal(): ?string
+    {
+        return match ($this->status_pesanan) {
+            self::MENUNGGU_VERIFIKASI => 'Pembayaran Anda sedang diverifikasi. Pesanan dapat dibatalkan (dengan pengembalian dana) setelah pembayaran diverifikasi.',
+            self::DIKIRIM, self::DITERIMA, self::SELESAI => 'Pesanan sudah dikirim, sehingga tidak dapat dibatalkan. Bila ada masalah, ajukan komplain.',
+            default => null,
+        };
     }
 
     public function refundMenunggu(): bool

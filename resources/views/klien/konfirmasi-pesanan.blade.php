@@ -32,7 +32,7 @@
         </div>
 
         <div class="alert alert-kuning" style="margin:24px 0 0">
-            Setelah dikonfirmasi, surat pemesanan (PDF) dibuat otomatis dan tim kami akan mengirim penawaran harga.
+            Setelah dikonfirmasi, surat pemesanan (PDF) dibuat otomatis dan tim kami akan menetapkan harga.
         </div>
 
         <form method="POST" action="{{ route('pesanan.buat') }}" style="display:flex;gap:16px;margin-top:30px;flex-wrap:wrap">

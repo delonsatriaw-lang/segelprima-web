@@ -30,7 +30,7 @@
         </div>
         <div class="item">
             <span class="ikon-k"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
-            <div><strong>Penawaran harga</strong><small>Harga dikonfirmasi tim kami setelah pesanan diajukan</small></div>
+            <div><strong>Harga dari tim kami</strong><small>Harga dikonfirmasi tim kami setelah pesanan diajukan</small></div>
         </div>
     </section>
 
@@ -58,7 +58,7 @@
     <div class="langkah-grid">
         <div class="langkah"><div class="no">1</div><h3>Pilih produk</h3><p>Tentukan bahan, ukuran (diameter), dan warna seal.</p></div>
         <div class="langkah"><div class="no">2</div><h3>Atur pesanan</h3><p>Pilih metode penyegelan, opsi cetak, dan jumlah; unggah logo bila perlu.</p></div>
-        <div class="langkah"><div class="no">3</div><h3>Ajukan pesanan</h3><p>Konfirmasi pesanan, surat pemesanan dibuat, lalu tunggu penawaran harga dari kami.</p></div>
+        <div class="langkah"><div class="no">3</div><h3>Ajukan pesanan</h3><p>Konfirmasi pesanan, surat pemesanan dibuat, lalu tunggu harga dari kami.</p></div>
         <div class="langkah"><div class="no">4</div><h3>Bayar &amp; terima barang</h3><p>Transfer sesuai faktur, unggah bukti transfer, lalu pantau pesanan sampai dikirim.</p></div>
     </div>
 

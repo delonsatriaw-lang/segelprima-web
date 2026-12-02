@@ -71,12 +71,12 @@
                     @endif
 
                     {{-- Penawaran harga: Admin mengisi harga per pcs sesuai keputusan Owner --}}
-                    @if ($kelola->status_pesanan === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
+                    @if ($kelola->status_pesanan === \App\Models\Pesanan::MENUNGGU_HARGA)
                         <form method="POST" action="{{ route('admin.pesanan.harga', $kelola) }}" class="panel" style="margin-top:18px;padding:18px"
                               data-konfirmasi-judul="Terbitkan faktur?" data-konfirmasi="Harga akan disimpan dan faktur diterbitkan. Klien akan menerima notifikasi dan email berisi faktur." data-konfirmasi-tombol="Ya, terbitkan">
                             @csrf
                             @method('PATCH')
-                            <h3 class="card-title" style="margin-bottom:6px">Penawaran harga</h3>
+                            <h3 class="card-title" style="margin-bottom:6px">Tetapkan harga</h3>
                             @foreach ($kelola->detail as $d)
                                 <div class="field">
                                     <label for="harga_{{ $d->id_detail }}">Harga per pcs (sesuai keputusan Owner) — {{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</label>
@@ -95,7 +95,7 @@
                         <div class="info-kv"><div class="k">Alamat pengiriman</div><div class="v">{{ $kelola->alamat_pengiriman }}</div></div>
                         <div class="info-kv"><div class="k">Kontak klien</div><div class="v">{{ $kelola->klien->contact_person ?? '-' }} · {{ $kelola->klien->nomor_telepon ?? '' }}</div></div>
                         <div class="info-kv"><div class="k">Catatan</div><div class="v" style="white-space:pre-line">{{ $kelola->catatan ?: '-' }}</div></div>
-                        <div class="info-kv"><div class="k">Total</div><div class="v besar">{{ $kelola->hargaSudahDitetapkan() ? 'Rp '.number_format($kelola->total, 0, ',', '.') : 'Belum ada penawaran' }}</div></div>
+                        <div class="info-kv"><div class="k">Total</div><div class="v besar">{{ $kelola->hargaSudahDitetapkan() ? 'Rp '.number_format($kelola->total, 0, ',', '.') : 'Harga belum ditetapkan' }}</div></div>
                         <div class="info-kv"><div class="k">Bukti transfer</div><div class="v">
                             @if ($kelola->bukti_transfer_url)
                                 <a href="{{ $kelola->bukti_transfer_url }}" target="_blank" rel="noopener">Lihat bukti</a>

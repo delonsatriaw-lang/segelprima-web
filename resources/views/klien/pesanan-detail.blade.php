@@ -14,8 +14,8 @@
         @include('partials.badge', ['status' => $status])
     </div>
 
-    @if ($status === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
-        <div class="alert alert-kuning">Surat pemesanan terkirim. Menunggu penawaran harga dari kami.</div>
+    @if ($status === \App\Models\Pesanan::MENUNGGU_HARGA)
+        <div class="alert alert-kuning">Surat pemesanan terkirim. Menunggu harga dari kami.</div>
     @endif
 
     <div class="dua-kolom" style="--sisi:442px">
@@ -57,7 +57,7 @@
                     @endif
                 @else
                     <h3 class="card-title">Status pembayaran</h3>
-                    @if ($status === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
+                    @if ($status === \App\Models\Pesanan::MENUNGGU_HARGA)
                         <p class="muted">Belum ada tagihan. Harga akan dikonfirmasi tim kami setelah surat pemesanan diterima.</p>
                     @elseif ($pesanan->bisaDibayar())
                         @if ($pesanan->pembayaranDitolak())
@@ -120,7 +120,9 @@
                 @endif
 
                 @if ($pesanan->bisaDibatalkan())
-                    <a href="{{ route('pesanan.batal', $pesanan) }}" class="btn btn-danger">Batalkan pesanan</a>
+                    <a href="{{ route('pesanan.batal', $pesanan) }}" class="btn btn-danger">{{ $pesanan->sudahDibayar() ? 'Batalkan pesanan & minta refund' : 'Batalkan pesanan' }}</a>
+                @elseif ($status === \App\Models\Pesanan::MENUNGGU_VERIFIKASI)
+                    <p class="small muted" style="margin:0;flex-basis:100%">{{ $pesanan->alasanTidakBisaBatal() }}</p>
                 @endif
 
                 @if ($pesanan->bisaDikomplain())

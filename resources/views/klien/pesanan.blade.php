@@ -20,8 +20,8 @@
                         <td>
                             @if ($p->hargaSudahDitetapkan())
                                 @rupiah($p->total)
-                            @elseif ($p->status_pesanan === \App\Models\Pesanan::MENUNGGU_PENAWARAN)
-                                <span class="muted small">Menunggu penawaran</span>
+                            @elseif ($p->status_pesanan === \App\Models\Pesanan::MENUNGGU_HARGA)
+                                <span class="muted small">Menunggu harga</span>
                             @else
                                 -
                             @endif

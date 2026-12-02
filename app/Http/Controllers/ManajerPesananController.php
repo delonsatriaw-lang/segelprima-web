@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
  * ManajerPesanan (class diagram): +membuatPesanan() +hitungHarga() +menerimaPesanan() +mengelolaPesanan()
  * Halaman klien: MenuPemesanan, MenuPesananKlien  |  Halaman admin: MenuKelolaPesanan
  *
- * Alur: Klien memesan TANPA melihat harga -> pesanan "Menunggu Penawaran" + Surat Pemesanan (PDF) ->
+ * Alur: Klien memesan TANPA melihat harga -> pesanan "Menunggu Harga" + Surat Pemesanan (PDF) ->
  * Admin menetapkan harga per pcs (tetapkanHarga) -> "Menunggu Pembayaran" + Faktur (PDF) -> pembayaran transfer
  * (lihat ManajerPembayaranController).
  */
@@ -344,7 +344,7 @@ class ManajerPesananController extends Controller
                 'tanggal_pesan' => now()->toDateString(),
                 'alamat_pengiriman' => $checkout['alamat_pengiriman'],
                 'catatan' => $catatan ?: null,
-                'status_pesanan' => Pesanan::MENUNGGU_PENAWARAN,
+                'status_pesanan' => Pesanan::MENUNGGU_HARGA,
             ]);
 
             foreach ($item as $i) {
@@ -379,7 +379,7 @@ class ManajerPesananController extends Controller
         EmailKlien::pesananDibuat($pesanan);
 
         Notifikasi::kirimAdmin('pesanan_baru', 'Pesanan baru · '.$pesanan->nomor,
-            'Pesanan baru '.$pesanan->nomor.' dari '.$klien->nama_perusahaan.', menunggu penawaran harga',
+            'Pesanan baru '.$pesanan->nomor.' dari '.$klien->nama_perusahaan.', menunggu harga',
             route('admin.pesanan.index', ['kelola' => $pesanan->id_pesanan], false));
 
         session()->forget('checkout');
@@ -552,8 +552,8 @@ class ManajerPesananController extends Controller
         try {
             DB::transaction(function () use ($pesanan, $data) {
                 $p = Pesanan::with('detail')->lockForUpdate()->find($pesanan->id_pesanan);
-                if ($p->status_pesanan !== Pesanan::MENUNGGU_PENAWARAN) {
-                    throw new \DomainException('Harga hanya dapat ditetapkan untuk pesanan berstatus Menunggu Penawaran.');
+                if ($p->status_pesanan !== Pesanan::MENUNGGU_HARGA) {
+                    throw new \DomainException('Harga hanya dapat ditetapkan untuk pesanan berstatus Menunggu Harga.');
                 }
 
                 foreach ($p->detail as $d) {
@@ -582,7 +582,7 @@ class ManajerPesananController extends Controller
             $fakturGagal = true;
         }
 
-        Notifikasi::kirimKlien($pesanan->id_klien, 'penawaran_harga', 'Penawaran harga · '.$pesanan->nomor,
+        Notifikasi::kirimKlien($pesanan->id_klien, 'penawaran_harga', 'Harga ditetapkan · '.$pesanan->nomor,
             'Harga pesanan '.$pesanan->nomor.' sudah ditetapkan. Silakan transfer sesuai faktur lalu unggah bukti transfer.',
             route('pesanan.show', $pesanan, false));
 
@@ -607,7 +607,7 @@ class ManajerPesananController extends Controller
 
         if (! $pesanan->bisaDibatalkan()) {
             return redirect()->route('pesanan.show', $pesanan)
-                ->with('error', 'Pesanan ini tidak dapat dibatalkan lagi karena sudah dikirim atau sudah selesai. Silakan ajukan komplain bila ada kendala.');
+                ->with('error', $pesanan->alasanTidakBisaBatal() ?? 'Pesanan ini tidak dapat dibatalkan.');
         }
 
         return view('klien.batal-pesanan', compact('pesanan'));
@@ -635,7 +635,7 @@ class ManajerPesananController extends Controller
             DB::transaction(function () use ($pesanan, $data, &$perluRefund) {
                 $p = Pesanan::with('detail')->lockForUpdate()->find($pesanan->id_pesanan);
                 if (! $p->bisaDibatalkan()) {
-                    throw new \DomainException('Pesanan ini tidak dapat dibatalkan lagi karena sudah dikirim atau sudah selesai.');
+                    throw new \DomainException($p->alasanTidakBisaBatal() ?? 'Pesanan ini tidak dapat dibatalkan.');
                 }
 
                 $perluRefund = $p->sudahDibayar();
