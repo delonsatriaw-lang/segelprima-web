@@ -85,7 +85,13 @@
                             <button type="button" class="btn btn-primary btn-block btn-lg" disabled>{{ $produk->stok <= 0 ? 'Stok habis' : 'Stok kurang dari MOQ' }}</button>
                         @endif
                     @else
-                        <a href="{{ route('login') }}" class="btn btn-primary btn-block btn-lg">Masuk untuk memesan</a>
+                        {{-- Tamu: tombol keranjang mengarah ke halaman masuk, lalu kembali ke produk ini setelah masuk --}}
+                        @if ($produk->bisaDipesan())
+                            <a href="{{ route('login') }}" class="btn btn-primary btn-block btn-lg">Tambah ke keranjang</a>
+                            <div class="catatan" style="margin-top:8px;text-align:center">Masuk atau daftar terlebih dahulu untuk memesan.</div>
+                        @else
+                            <button type="button" class="btn btn-primary btn-block btn-lg" disabled>{{ $produk->stok <= 0 ? 'Stok habis' : 'Stok kurang dari MOQ' }}</button>
+                        @endif
                     @endauth
                 </div>
             </form>

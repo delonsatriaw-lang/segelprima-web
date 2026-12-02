@@ -25,13 +25,13 @@ return [
     ],
 
     'bank' => [
-        'nama' => env('BANK_NAMA', '[NAMA BANK]'),
-        'nomor_rekening' => env('BANK_NOMOR_REKENING', '[NOMOR REKENING]'),
-        'atas_nama' => env('BANK_ATAS_NAMA', '[ATAS NAMA]'),
+        'nama' => env('BANK_NAMA', 'BCA'),
+        'nomor_rekening' => env('BANK_NOMOR_REKENING', '1234567890'),
+        'atas_nama' => env('BANK_ATAS_NAMA', 'Delon Satria Wongsodirejo'),
     ],
 
     'whatsapp' => [
         // Format 62xxxxxxxxxx (tanpa tanda +, spasi, atau strip)
-        'nomor' => env('WHATSAPP_NUMBER'),
+        'nomor' => env('WHATSAPP_NUMBER', '62895336922091'),
     ],
 ];
