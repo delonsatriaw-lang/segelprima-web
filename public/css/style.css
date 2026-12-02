@@ -1000,3 +1000,7 @@ a.produk-card .bawah .btn { pointer-events: none; }
 
 /* Judul kelompok <optgroup> pada dropdown kustom */
 .pilih-menu li.grup { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--abu); cursor: default; background: none !important; padding-top: 10px; }
+
+/* Kolom Jenis di tabel pengiriman: badge "Kirim ulang" + nomor komplain sejajar satu baris */
+.jenis-kirim { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.jenis-kirim a { font-size: 14px; font-weight: 600; }

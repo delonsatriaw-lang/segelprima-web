@@ -82,8 +82,10 @@
                         <td>{{ $k->pesanan->nomor }}</td>
                         <td>
                             @if ($ulang)
-                                <span class="badge badge-kuning">Kirim ulang</span>
-                                <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau" class="small" style="display:block;margin-top:4px">{{ $k->komplain->nomor }}</a>
+                                <span class="jenis-kirim">
+                                    <span class="badge badge-kuning">Kirim ulang</span>
+                                    <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau">{{ $k->komplain->nomor }}</a>
+                                </span>
                             @else
                                 <span class="small">Pesanan awal</span>
                             @endif
