@@ -1001,3 +1001,19 @@ a.produk-card .bawah .btn { pointer-events: none; }
 /* Judul kelompok <optgroup> pada dropdown kustom */
 .pilih-menu li.grup { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--abu); cursor: default; background: none !important; padding-top: 10px; }
 .badge-ungu { background: #E6E3F4; color: #5B4A9E; }
+
+/* ===== Penanda "perlu tindakan" (baris yang dihitung angka merah di menu / lonceng) ===== */
+.tabel tr.perlu-tindakan > td { background: #fff7ed; }
+.tabel tr.perlu-tindakan > td:first-child { box-shadow: inset 4px 0 0 var(--merah); }
+.tabel tr.perlu-tindakan.aktif > td { background: #fdecd8; }
+.tindakan { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--merah); white-space: nowrap; }
+.tindakan i, .filter-tindakan .perlu i, .nav-tindakan { width: 8px; height: 8px; border-radius: 50%; background: var(--merah); display: inline-block; flex-shrink: 0; }
+.tabel td .tindakan { display: flex; }
+.filter-tindakan { margin-bottom: 14px; }
+.filter-tindakan .perlu { display: inline-flex; align-items: center; gap: 8px; }
+.filter-tindakan .perlu span { background: var(--merah); color: #fff; }
+.filter-tindakan .perlu.aktif { background: var(--merah); border-color: var(--merah); color: #fff; }
+.filter-tindakan .perlu.aktif i { background: #fff; }
+.filter-tindakan .perlu.aktif span { background: #fff; color: var(--merah); }
+.judul-antrean { display: inline-flex; align-items: center; gap: 10px; }
+.nav-menu a .lencana-nav { margin-left: 6px; vertical-align: 2px; height: 18px; min-width: 18px; font-size: 10.5px; }

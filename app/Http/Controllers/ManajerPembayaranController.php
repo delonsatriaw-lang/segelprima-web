@@ -120,7 +120,9 @@ class ManajerPembayaranController extends Controller
      */
     public function mengelolaPembayaran(Request $request)
     {
+        $perlu = $request->boolean('perlu');
         $items = Pesanan::with(['klien', 'detail'])
+            ->when($perlu, fn ($q) => $q->where('status_pesanan', Pesanan::MENUNGGU_VERIFIKASI))
             ->where('status_pesanan', '!=', Pesanan::DIBATALKAN)
             ->where(function ($q) {
                 $q->whereIn('status_pesanan', [Pesanan::MENUNGGU_PEMBAYARAN, Pesanan::MENUNGGU_VERIFIKASI, Pesanan::PEMBAYARAN_DITOLAK])
@@ -130,7 +132,9 @@ class ManajerPembayaranController extends Controller
             ->orderByDesc('id_pesanan')
             ->paginate(15)->withQueryString();
 
-        return view('admin.pembayaran.index', compact('items'));
+        $jumlahTindakan = Pesanan::where('status_pesanan', Pesanan::MENUNGGU_VERIFIKASI)->count();
+
+        return view('admin.pembayaran.index', compact('items', 'perlu', 'jumlahTindakan'));
     }
 
     /** Admin menyetujui bukti transfer: Menunggu Verifikasi Pembayaran -> Diproses */

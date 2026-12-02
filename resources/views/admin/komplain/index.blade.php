@@ -4,19 +4,24 @@
 @section('sub', 'Tinjau komplain dan berikan penyelesaian.')
 
 @section('content')
+    @include('partials.filter-tindakan', [
+        'jumlah' => $jumlahTindakan, 'aktif' => $perlu,
+        'urlSemua' => route('admin.komplain.index'), 'urlTindakan' => route('admin.komplain.index', ['perlu' => 1]),
+    ])
     <div class="tabel-wrap">
         <div class="tabel-scroll">
             <table class="tabel">
                 <thead><tr><th>No.</th><th>Klien</th><th>Pesanan</th><th>Alasan</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                 @forelse ($items as $k)
-                    <tr class="{{ $tinjau && $tinjau->id_komplain === $k->id_komplain ? 'aktif' : '' }}">
+                    @php $tindakan = $k->tindakanAdmin(); @endphp
+                    <tr class="{{ $tinjau && $tinjau->id_komplain === $k->id_komplain ? 'aktif' : '' }} {{ $tindakan ? 'perlu-tindakan' : '' }}">
                         <td>{{ $k->nomor }}</td>
                         <td>{{ $k->pesanan->klien->nama_perusahaan ?? '-' }}</td>
                         <td><a href="{{ route('admin.pesanan.index', ['kelola' => $k->id_pesanan]) }}">{{ $k->pesanan->nomor }}</a></td>
                         <td>{{ $k->alasan_komplain }}</td>
                         <td class="small">{{ $k->tanggal_komplain->translatedFormat('d M Y') }}</td>
-                        <td>@include('partials.badge', ['status' => $k->status_komplain])</td>
+                        <td>@include('partials.badge', ['status' => $k->status_komplain])@include('partials.tindakan')</td>
                         <td><a href="{{ route('admin.komplain.index', array_filter(['tinjau' => $k->id_komplain, 'page' => request('page')])) }}#tinjau" class="btn btn-outline btn-sm">Tinjau</a></td>
                     </tr>
                 @empty

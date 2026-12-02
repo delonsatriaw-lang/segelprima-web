@@ -409,18 +409,22 @@ class ManajerPesananController extends Controller
     {
         // Filter status (mis. hanya pesanan Selesai, atau yang Dibatalkan / Pembayaran Ditolak)
         $status = in_array($request->query('status'), Pesanan::DAFTAR_STATUS, true) ? $request->query('status') : null;
+        $perlu = $request->boolean('perlu');
         $klien = $request->user('klien');
 
         $pesanan = $klien->pesanan()
             ->with('detail.produk')
             ->when($status, fn ($q) => $q->where('status_pesanan', $status))
+            ->when($perlu, fn ($q) => $q->perluTindakanKlien())
             ->orderByDesc('id_pesanan')->paginate(10)->withQueryString();
 
         // Jumlah pesanan per status untuk tombol filter (status tanpa pesanan tidak ditampilkan)
         $jumlahStatus = $klien->pesanan()->selectRaw('status_pesanan, COUNT(*) AS jumlah')
             ->groupBy('status_pesanan')->pluck('jumlah', 'status_pesanan');
 
-        return view('klien.pesanan', compact('pesanan', 'status', 'jumlahStatus'));
+        $jumlahTindakan = $klien->pesanan()->perluTindakanKlien()->count();
+
+        return view('klien.pesanan', compact('pesanan', 'status', 'jumlahStatus', 'perlu', 'jumlahTindakan'));
     }
 
     public function tampilDetailPesanan(Request $request, Pesanan $pesanan)
@@ -508,16 +512,21 @@ class ManajerPesananController extends Controller
     public function mengelolaPesanan(Request $request)
     {
         $status = $request->query('status');
+        $perlu = $request->boolean('perlu');
 
         $items = Pesanan::with(['klien', 'detail'])
             ->when($status, fn ($q) => $q->where('status_pesanan', $status))
+            ->when($perlu, fn ($q) => $q->perluTindakanAdmin())
             ->orderByDesc('id_pesanan')->paginate(15)->withQueryString();
+
+        // Jumlah pesanan yang menunggu tindakan Admin (= angka merah menu Pesanan)
+        $jumlahTindakan = Pesanan::perluTindakanAdmin()->count();
 
         $kelola = $request->filled('kelola')
             ? Pesanan::with(['klien', 'detail.produk', 'pengiriman', 'komplain'])->find($request->query('kelola'))
             : null;
 
-        return view('admin.pesanan.index', compact('items', 'kelola', 'status'));
+        return view('admin.pesanan.index', compact('items', 'kelola', 'status', 'perlu', 'jumlahTindakan'));
     }
 
     /** Admin mengunduh Surat Pemesanan pesanan mana pun */

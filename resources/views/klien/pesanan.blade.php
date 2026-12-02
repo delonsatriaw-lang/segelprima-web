@@ -9,8 +9,11 @@
 
     {{-- Filter status pesanan --}}
     @if ($jumlahStatus->isNotEmpty())
-        <div class="filter-status" role="tablist" aria-label="Filter status pesanan">
-            <a href="{{ route('pesanan.index') }}" class="{{ $status ? '' : 'aktif' }}">Semua <span>{{ $jumlahStatus->sum() }}</span></a>
+        <div class="filter-status filter-tindakan" role="tablist" aria-label="Filter status pesanan">
+            <a href="{{ route('pesanan.index') }}" class="{{ $status || $perlu ? '' : 'aktif' }}">Semua <span>{{ $jumlahStatus->sum() }}</span></a>
+            @if ($jumlahTindakan > 0 || $perlu)
+                <a href="{{ route('pesanan.index', ['perlu' => 1]) }}" class="perlu {{ $perlu ? 'aktif' : '' }}"><i aria-hidden="true"></i>Perlu tindakan <span>{{ $jumlahTindakan }}</span></a>
+            @endif
             @foreach (\App\Models\Pesanan::DAFTAR_STATUS as $s)
                 @if ($jumlahStatus->has($s))
                     <a href="{{ route('pesanan.index', ['status' => $s]) }}" class="{{ $status === $s ? 'aktif' : '' }}">{{ $s }} <span>{{ $jumlahStatus[$s] }}</span></a>
@@ -25,7 +28,8 @@
                 <thead><tr><th>No. pesanan</th><th>Tanggal</th><th>Produk</th><th>Total</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($pesanan as $p)
-                    <tr>
+                    @php $tindakan = $p->tindakanKlien(); @endphp
+                    <tr class="{{ $tindakan ? 'perlu-tindakan' : '' }}">
                         <td><a href="{{ route('pesanan.show', $p) }}" class="baris"><strong>{{ $p->nomor }}</strong></a></td>
                         <td>{{ $p->tanggal_pesan->translatedFormat('d M Y') }}</td>
                         <td>{{ $p->ringkasan_produk }}</td>
@@ -38,12 +42,14 @@
                                 -
                             @endif
                         </td>
-                        <td>@include('partials.badge', ['status' => $p->status_pesanan])</td>
+                        <td>@include('partials.badge', ['status' => $p->status_pesanan])@include('partials.tindakan')</td>
                         <td style="text-align:right"><a href="{{ route('pesanan.show', $p) }}" class="btn btn-outline btn-sm">Detail</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="kosong">
-                        @if ($status)
+                        @if ($perlu)
+                            Tidak ada pesanan yang menunggu tindakan Anda. <a href="{{ route('pesanan.index') }}">Lihat semua pesanan</a>
+                        @elseif ($status)
                             Tidak ada pesanan berstatus {{ $status }}. <a href="{{ route('pesanan.index') }}">Lihat semua pesanan</a>
                         @else
                             Belum ada pesanan. <a href="{{ route('produk.index') }}">Mulai belanja</a>

@@ -13,7 +13,7 @@
         <nav class="nav-menu" id="navMenu">
             <a href="{{ route('beranda') }}" class="{{ request()->routeIs('beranda', 'chatbot') ? 'aktif' : '' }}">Beranda</a>
             <a href="{{ route('produk.index') }}" class="{{ request()->routeIs('produk.*') ? 'aktif' : '' }}">Produk</a>
-            <a href="{{ route('pesanan.index') }}" class="{{ request()->routeIs('pesanan.*', 'keranjang', 'checkout*', 'pembayaran.*') ? 'aktif' : '' }}">Pesanan</a>
+            <a href="{{ route('pesanan.index') }}" class="{{ request()->routeIs('pesanan.*', 'keranjang', 'checkout*', 'pembayaran.*') ? 'aktif' : '' }}">Pesanan @if (($jumlahTindakanKlien ?? 0) > 0)<span class="lencana lencana-nav" title="{{ $jumlahTindakanKlien }} pesanan menunggu tindakan Anda">{{ $jumlahTindakanKlien > 99 ? '99+' : $jumlahTindakanKlien }}</span>@endif</a>
             <a href="{{ route('komplain.index') }}" class="{{ request()->routeIs('komplain.*') ? 'aktif' : '' }}">Komplain</a>
             @if ($klien)
                 <a href="{{ route('akun') }}" class="{{ request()->routeIs('akun*') ? 'aktif' : '' }}">Akun</a>

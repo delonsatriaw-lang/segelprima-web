@@ -244,4 +244,48 @@ class Pesanan extends Model
     {
         return Str::endsWith(strtolower((string) $this->bukti_refund), '.pdf');
     }
+
+    /**
+     * Tindakan yang masih menunggu Admin untuk pesanan ini pada menu tertentu
+     * (sama dengan yang dihitung angka penanda di menu samping, lihat LencanaAdmin).
+     * null = tidak ada tindakan.
+     */
+    public function tindakanAdmin(string $menu = 'pesanan'): ?string
+    {
+        return match ($menu) {
+            'pesanan' => match (true) {
+                $this->status_pesanan === self::MENUNGGU_HARGA => 'Tetapkan harga',
+                $this->status_pesanan === self::DIBATALKAN && $this->status_refund === self::REFUND_MENUNGGU => 'Kembalikan dana',
+                default => null,
+            },
+            'pembayaran' => $this->status_pesanan === self::MENUNGGU_VERIFIKASI ? 'Periksa bukti transfer' : null,
+            default => null,
+        };
+    }
+
+    /** Tindakan yang menunggu Klien untuk pesanan ini (ditandai di daftar Pesanan Saya). */
+    public function tindakanKlien(): ?string
+    {
+        return match ($this->status_pesanan) {
+            self::MENUNGGU_PEMBAYARAN => 'Lakukan pembayaran',
+            self::PEMBAYARAN_DITOLAK => 'Unggah ulang bukti transfer',
+            self::DITERIMA => 'Konfirmasi pesanan selesai',
+            default => null,
+        };
+    }
+
+    /** Query pesanan yang menunggu tindakan Admin di menu Pesanan */
+    public function scopePerluTindakanAdmin($q)
+    {
+        return $q->where(function ($w) {
+            $w->where('status_pesanan', self::MENUNGGU_HARGA)
+                ->orWhere(fn ($x) => $x->where('status_pesanan', self::DIBATALKAN)->where('status_refund', self::REFUND_MENUNGGU));
+        });
+    }
+
+    /** Query pesanan yang menunggu tindakan Klien */
+    public function scopePerluTindakanKlien($q)
+    {
+        return $q->whereIn('status_pesanan', [self::MENUNGGU_PEMBAYARAN, self::PEMBAYARAN_DITOLAK, self::DITERIMA]);
+    }
 }

@@ -14,7 +14,12 @@
         <h3 class="card-title" style="margin-bottom:10px">
             @if ($edit) Ubah pengiriman {{ $edit->pesanan->nomor }}
             @elseif ($editUlang) Ubah kirim ulang {{ $editUlang->komplain->nomor }} ({{ $editUlang->pesanan->nomor }})
-            @else Pesanan siap dikirim
+            @else
+                <span class="judul-antrean">Pesanan siap dikirim
+                    @if ($adaAntrean)
+                        <span class="tindakan" style="margin:0"><i aria-hidden="true"></i>{{ $siapKirim->count() + $siapKirimUlang->count() }} menunggu dikirim</span>
+                    @endif
+                </span>
             @endif
         </h3>
 
@@ -77,8 +82,9 @@
                         $ulang = $b->jenis === 'ulang';
                         $aktif = $ulang ? ($editUlang && $editUlang->id_pengiriman_ulang === $k->id_pengiriman_ulang) : ($edit && $edit->id_pengiriman === $k->id_pengiriman);
                         $sedangDikirim = $ulang ? $k->status === \App\Models\PengirimanUlang::DIKIRIM : $k->pesanan->status_pesanan === \App\Models\Pesanan::DIKIRIM;
+                        $tindakan = $ulang && ! $k->tanggal_kirim ? 'Kirim barang pengganti' : null;
                     @endphp
-                    <tr class="{{ $aktif ? 'aktif' : '' }}">
+                    <tr class="{{ $aktif ? 'aktif' : '' }} {{ $tindakan ? 'perlu-tindakan' : '' }}">
                         <td style="white-space:nowrap">{{ $k->pesanan->nomor }}</td>
                         <td>{{ $k->pesanan->klien->nama_perusahaan ?? '-' }}</td>
                         <td>{{ $k->ekspedisi }}</td>
@@ -98,7 +104,7 @@
                                 <span class="muted">-</span>
                             @endif
                         </td>
-                        <td>@include('partials.badge', ['status' => $k->status])</td>
+                        <td>@include('partials.badge', ['status' => $k->status])@include('partials.tindakan')</td>
                         <td>
                             @if ($ulang && ! $k->tanggal_kirim)
                                 <a href="{{ route('admin.pengiriman.index', ['kirim' => 'u-'.$k->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm" style="white-space:nowrap">Isi pengiriman</a>
@@ -110,7 +116,7 @@
                         </td>
                     </tr>
                     @if ($ulang)
-                        <tr class="{{ $aktif ? 'aktif' : '' }}">
+                        <tr class="{{ $aktif ? 'aktif' : '' }} {{ $tindakan ? 'perlu-tindakan' : '' }}">
                             <td colspan="7" class="small muted" style="padding-top:0;border-top:0">Kirim ulang untuk komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau">{{ $k->komplain->nomor }}</a>: {{ $k->catatan }}</td>
                         </tr>
                     @endif

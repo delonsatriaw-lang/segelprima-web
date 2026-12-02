@@ -116,4 +116,10 @@ class Komplain extends Model
     {
         return in_array($this->status_komplain, [self::DIAJUKAN, self::DIPROSES], true);
     }
+
+    /** Komplain baru yang belum ditanggapi Admin (dihitung angka penanda menu Komplain) */
+    public function tindakanAdmin(): ?string
+    {
+        return $this->status_komplain === self::DIAJUKAN ? 'Tinjau komplain' : null;
+    }
 }

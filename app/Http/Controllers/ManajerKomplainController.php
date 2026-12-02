@@ -148,7 +148,9 @@ class ManajerKomplainController extends Controller
      */
     public function mengelolaKomplain(Request $request)
     {
+        $perlu = $request->boolean('perlu');
         $items = Komplain::with(['pesanan.klien', 'admin', 'pengirimanUlang'])
+            ->when($perlu, fn ($q) => $q->where('status_komplain', Komplain::DIAJUKAN))
             ->orderByRaw("CASE WHEN status_komplain IN ('Diajukan','Diproses') THEN 0 ELSE 1 END")
             ->orderByDesc('id_komplain')->paginate(15);
 
@@ -160,7 +162,9 @@ class ManajerKomplainController extends Controller
         $aksi = in_array($request->query('aksi'), ['proses', 'tolak', 'refund', 'kirim-ulang', 'selesai'], true)
             ? $request->query('aksi') : null;
 
-        return view('admin.komplain.index', compact('items', 'tinjau', 'aksi'));
+        $jumlahTindakan = Komplain::where('status_komplain', Komplain::DIAJUKAN)->count();
+
+        return view('admin.komplain.index', compact('items', 'tinjau', 'aksi', 'perlu', 'jumlahTindakan'));
     }
 
     /** tanggapiKomplain(): tombol Proses / Tolak untuk komplain yang baru diajukan */

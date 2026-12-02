@@ -52,6 +52,14 @@ class AppServiceProvider extends ServiceProvider
         // Jumlah item keranjang untuk ikon di navbar
         View::composer('layouts.klien', function ($view) {
             $view->with('jumlahKeranjang', auth('klien')->check() ? Keranjang::jumlahItem() : 0);
+
+            // Jumlah pesanan yang menunggu tindakan Klien (bayar, unggah ulang bukti, konfirmasi selesai)
+            try {
+                $klien = auth('klien')->user();
+                $view->with('jumlahTindakanKlien', $klien ? $klien->pesanan()->perluTindakanKlien()->count() : 0);
+            } catch (\Throwable $e) {
+                $view->with('jumlahTindakanKlien', 0);
+            }
         });
 
         // Angka penanda pekerjaan yang menunggu di menu samping Admin

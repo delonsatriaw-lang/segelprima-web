@@ -4,8 +4,14 @@
 @section('sub', 'Pantau dan perbarui status pesanan.')
 
 @section('content')
-    <form method="GET" action="{{ route('admin.pesanan.index') }}" class="baris-aksi" style="gap:10px">
-        <select name="status" class="input" style="width:240px" data-auto-submit>
+    <form method="GET" action="{{ route('admin.pesanan.index') }}" class="baris-aksi" style="gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+        @include('partials.filter-tindakan', [
+            'jumlah' => $jumlahTindakan, 'aktif' => $perlu,
+            'urlSemua' => route('admin.pesanan.index', array_filter(['status' => $status])),
+            'urlTindakan' => route('admin.pesanan.index', ['perlu' => 1]),
+        ])
+        @if ($perlu) <input type="hidden" name="perlu" value="1"> @endif
+        <select name="status" class="input" style="width:240px;margin-left:auto" data-auto-submit>
             <option value="">Semua status</option>
             @foreach (\App\Models\Pesanan::DAFTAR_STATUS as $s)
                 <option value="{{ $s }}" @selected($status === $s)>{{ $s }}</option>
@@ -19,16 +25,17 @@
                 <thead><tr><th>No.</th><th>Klien</th><th>Tanggal</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                 @forelse ($items as $p)
-                    <tr class="{{ $kelola && $kelola->id_pesanan === $p->id_pesanan ? 'aktif' : '' }}">
+                    @php $tindakan = $p->tindakanAdmin('pesanan'); @endphp
+                    <tr class="{{ $kelola && $kelola->id_pesanan === $p->id_pesanan ? 'aktif' : '' }} {{ $tindakan ? 'perlu-tindakan' : '' }}">
                         <td>{{ $p->nomor }}</td>
                         <td>{{ $p->klien->nama_perusahaan ?? '-' }}</td>
                         <td>{{ $p->tanggal_pesan->translatedFormat('d M Y') }}</td>
                         <td>{{ $p->hargaSudahDitetapkan() ? 'Rp '.number_format($p->total, 0, ',', '.') : '-' }}</td>
-                        <td>@include('partials.badge', ['status' => $p->status_pesanan])</td>
-                        <td><a href="{{ route('admin.pesanan.index', array_filter(['kelola' => $p->id_pesanan, 'status' => $status, 'page' => request('page')])) }}#kelola" class="btn btn-outline btn-sm">Kelola</a></td>
+                        <td>@include('partials.badge', ['status' => $p->status_pesanan])@include('partials.tindakan')</td>
+                        <td><a href="{{ route('admin.pesanan.index', array_filter(['kelola' => $p->id_pesanan, 'status' => $status, 'perlu' => $perlu ? 1 : null, 'page' => request('page')])) }}#kelola" class="btn btn-outline btn-sm">Kelola</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="kosong">Belum ada pesanan.</td></tr>
+                    <tr><td colspan="6" class="kosong">{{ $perlu ? 'Tidak ada pesanan yang menunggu tindakan.' : 'Belum ada pesanan.' }}</td></tr>
                 @endforelse
                 </tbody>
             </table>
