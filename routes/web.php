@@ -40,17 +40,19 @@ Route::get('/storage/{path}', function (string $path) {
     return Storage::disk('public')->response($path);
 })->where('path', '.*')->name('storage.berkas');
 
-/* ---------- Halaman yang boleh dilihat tamu: beranda & katalog produk ----------
-   Tamu bisa melihat daftar & detail produk; saat menekan "Tambah ke keranjang" baru diarahkan ke halaman masuk. */
+/* ---------- Halaman yang boleh dilihat tamu: beranda & daftar produk ----------
+   Tamu bisa melihat daftar produk; saat memilih salah satu produk baru diarahkan ke halaman masuk,
+   lalu otomatis kembali ke detail produk tersebut setelah masuk. */
 Route::middleware('tanpa.admin')->group(function () {
     Route::get('/', [ManajerProdukController::class, 'tampilBeranda'])->name('beranda');
     Route::get('/produk', [ManajerProdukController::class, 'filterProduk'])->name('produk.index');
-    Route::get('/produk/{produk}', [ManajerProdukController::class, 'tampilDetailProduk'])->name('produk.show');
-    Route::get('/produk/{produk}/spesifikasi', [ManajerProdukController::class, 'pilihSpesifikasi'])->name('produk.spesifikasi');
 });
 
-/* ---------- Chatbot (khusus klien): tamu otomatis diarahkan ke halaman masuk ---------- */
+/* ---------- Detail produk & Chatbot (khusus klien): tamu otomatis diarahkan ke halaman masuk ---------- */
 Route::middleware('auth:klien')->group(function () {
+    Route::get('/produk/{produk}', [ManajerProdukController::class, 'tampilDetailProduk'])->name('produk.show');
+    Route::get('/produk/{produk}/spesifikasi', [ManajerProdukController::class, 'pilihSpesifikasi'])->name('produk.spesifikasi');
+
     Route::get('/chatbot', [ManajerChatbotController::class, 'menggunakanChatbot'])->name('chatbot');
     Route::post('/chatbot', [ManajerChatbotController::class, 'kirimPertanyaan'])->name('chatbot.kirim');
     Route::post('/chatbot/reset', [ManajerChatbotController::class, 'reset'])->name('chatbot.reset');

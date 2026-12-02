@@ -82,7 +82,8 @@ class AppServiceProvider extends ServiceProvider
         try {
             $sumber = storage_path('app/bawaan-public');
             $tujuan = storage_path('app/public');
-            $penanda = $tujuan.'/.bawaan-v1';
+            // Naikkan versi penanda bila berkas bawaan diganti (mis. foto produk diperbarui)
+            $penanda = $tujuan.'/.bawaan-v2';
             if (! is_dir($sumber) || is_file($penanda)) {
                 return;
             }
@@ -90,7 +91,7 @@ class AppServiceProvider extends ServiceProvider
             foreach ($iter as $berkas) {
                 $relatif = substr($berkas->getPathname(), strlen($sumber) + 1);
                 $target = $tujuan.'/'.$relatif;
-                if (! is_file($target)) {
+                if (! is_file($target) || md5_file($target) !== md5_file($berkas->getPathname())) {
                     @mkdir(dirname($target), 0775, true);
                     @copy($berkas->getPathname(), $target);
                 }

@@ -109,11 +109,6 @@ class ManajerProdukController extends Controller
     {
         abort_unless($produk->tampilDiKatalog(), 404);
 
-        // Tamu yang menekan "Tambah ke keranjang" diarahkan masuk, lalu kembali ke produk ini
-        if (! auth('klien')->check()) {
-            session()->put('url.intended', url()->current());
-        }
-
         // Pilihan spesifikasi diambil dari produk aktif yang tersedia
         $opsi = [];
         foreach (self::SPESIFIKASI as $kolom => $label) {
