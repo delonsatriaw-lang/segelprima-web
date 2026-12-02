@@ -1,42 +1,64 @@
 @extends('layouts.admin')
 @section('title', 'Kelola Pengiriman')
 @section('judul', 'Kelola Pengiriman')
-@section('sub', 'Isi data pengiriman pesanan.')
+@section('sub', 'Isi data pengiriman pesanan dan barang kirim ulang dari komplain.')
 
 @php
-    $tglKirim = old('tanggal_kirim', $edit ? $edit->tanggal_kirim->format('Y-m-d') : now()->format('Y-m-d'));
+    $ubah = $edit ?? $editUlang;
+    $tglKirim = old('tanggal_kirim', $ubah ? $ubah->tanggal_kirim->format('Y-m-d') : now()->format('Y-m-d'));
+    $adaAntrean = $siapKirim->isNotEmpty() || $siapKirimUlang->isNotEmpty();
 @endphp
 
 @section('content')
     <div class="card" style="margin-bottom:24px">
-        <h3 class="card-title" style="margin-bottom:10px">{{ $edit ? 'Ubah pengiriman '.$edit->pesanan->nomor : 'Pesanan siap dikirim' }}</h3>
+        <h3 class="card-title" style="margin-bottom:10px">
+            @if ($edit) Ubah pengiriman {{ $edit->pesanan->nomor }}
+            @elseif ($editUlang) Ubah kirim ulang {{ $editUlang->komplain->nomor }} ({{ $editUlang->pesanan->nomor }})
+            @else Pesanan siap dikirim
+            @endif
+        </h3>
 
-        @if (! $edit && $siapKirim->isEmpty())
-            <p class="muted">Tidak ada pesanan yang menunggu dikirim. Pesanan muncul di sini setelah pembayarannya diterima.</p>
+        @if (! $ubah && ! $adaAntrean)
+            <p class="muted">Tidak ada pesanan yang menunggu dikirim. Pesanan muncul di sini setelah pembayarannya diterima, dan barang kirim ulang muncul setelah komplain diproses dengan penyelesaian "Kirim ulang barang".</p>
         @else
-            <form method="POST" action="{{ $edit ? route('admin.pengiriman.update', $edit) : route('admin.pengiriman.store') }}"
-                  class="grid-3">
+            <form method="POST" class="grid-3"
+                  action="{{ $edit ? route('admin.pengiriman.update', $edit) : ($editUlang ? route('admin.pengiriman.ulang.update', $editUlang) : route('admin.pengiriman.store')) }}">
                 @csrf
-                @if ($edit) @method('PUT') @endif
+                @if ($ubah) @method('PUT') @endif
                 <div class="field">
-                    <label for="id_pesanan">Pesanan</label>
+                    <label for="kiriman">Pesanan</label>
                     @if ($edit)
                         <input type="text" value="{{ $edit->pesanan->nomor }} · {{ $edit->pesanan->klien->nama_perusahaan ?? '' }}" readonly>
+                    @elseif ($editUlang)
+                        <input type="text" value="{{ $editUlang->pesanan->nomor }} · Kirim ulang {{ $editUlang->komplain->nomor }}" readonly>
                     @else
-                        <select id="id_pesanan" name="id_pesanan" required>
-                            @foreach ($siapKirim as $p)
-                                <option value="{{ $p->id_pesanan }}" @selected(old('id_pesanan', $pilihPesanan) == $p->id_pesanan)>{{ $p->nomor }} · {{ $p->klien->nama_perusahaan ?? '' }}</option>
-                            @endforeach
+                        <select id="kiriman" name="kiriman" required>
+                            @if ($siapKirim->isNotEmpty())
+                                <optgroup label="Pesanan baru">
+                                    @foreach ($siapKirim as $p)
+                                        <option value="p-{{ $p->id_pesanan }}" @selected(old('kiriman', $pilih) === 'p-'.$p->id_pesanan)>{{ $p->nomor }} · {{ $p->klien->nama_perusahaan ?? '' }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
+                            @if ($siapKirimUlang->isNotEmpty())
+                                <optgroup label="Kirim ulang (komplain)">
+                                    @foreach ($siapKirimUlang as $u)
+                                        <option value="u-{{ $u->id_pengiriman_ulang }}" @selected(old('kiriman', $pilih) === 'u-'.$u->id_pengiriman_ulang)>{{ $u->pesanan->nomor }} · Kirim ulang {{ $u->komplain->nomor }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endif
                         </select>
+                        @error('kiriman') <div class="error">{{ $message }}</div> @enderror
                     @endif
                 </div>
                 <div class="field">
                     <label for="tanggal_kirim">Tanggal kirim</label>
                     <input type="date" id="tanggal_kirim" name="tanggal_kirim" value="{{ $tglKirim }}" required>
+                    @error('tanggal_kirim') <div class="error">{{ $message }}</div> @enderror
                 </div>
                 <div class="field">
                     <button type="submit" class="btn btn-primary btn-block btn-lg">Simpan pengiriman</button>
-                    @if ($edit)
+                    @if ($ubah)
                         <a href="{{ route('admin.pengiriman.index') }}" class="small" style="display:block;text-align:center;margin-top:8px">Batal</a>
                     @endif
                 </div>
@@ -47,28 +69,61 @@
     <div class="tabel-wrap">
         <div class="tabel-scroll">
             <table class="tabel">
-                <thead><tr><th>Pesanan</th><th>Klien</th><th>Kurir</th><th>Tanggal kirim</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Pesanan</th><th>Jenis</th><th>Klien</th><th>Kurir</th><th>Tanggal kirim</th><th>Tanggal sampai</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
-                @forelse ($items as $k)
-                    <tr class="{{ $edit && $edit->id_pengiriman === $k->id_pengiriman ? 'aktif' : '' }}">
+                @forelse ($items as $b)
+                    @php
+                        $k = $b->data;
+                        $ulang = $b->jenis === 'ulang';
+                        $aktif = $ulang ? ($editUlang && $editUlang->id_pengiriman_ulang === $k->id_pengiriman_ulang) : ($edit && $edit->id_pengiriman === $k->id_pengiriman);
+                        $sedangDikirim = $ulang ? $k->status === \App\Models\PengirimanUlang::DIKIRIM : $k->pesanan->status_pesanan === \App\Models\Pesanan::DIKIRIM;
+                    @endphp
+                    <tr class="{{ $aktif ? 'aktif' : '' }}">
                         <td>{{ $k->pesanan->nomor }}</td>
+                        <td>
+                            @if ($ulang)
+                                <span class="badge badge-kuning">Kirim ulang</span>
+                                <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau" class="small" style="display:block;margin-top:4px">{{ $k->komplain->nomor }}</a>
+                            @else
+                                <span class="small">Pesanan awal</span>
+                            @endif
+                        </td>
                         <td>{{ $k->pesanan->klien->nama_perusahaan ?? '-' }}</td>
                         <td>{{ $k->ekspedisi }}</td>
-                        <td>{{ $k->tanggal_kirim->translatedFormat('d M Y') }}</td>
-                        <td>@include('partials.badge', ['status' => $k->status])</td>
-                        <td style="display:flex;gap:8px;align-items:center">
-                            <a href="{{ route('admin.pengiriman.index', ['edit' => $k->id_pengiriman]) }}" class="btn btn-outline btn-sm">Edit</a>
-                            @if ($k->pesanan->status_pesanan === 'Dikirim')
-                                <form method="POST" action="{{ route('admin.pengiriman.tiba', $k) }}"
-                                      onsubmit="return confirm('Tandai pesanan {{ $k->pesanan->nomor }} sudah sampai di klien?')">
+                        <td>{{ $k->tanggal_kirim ? $k->tanggal_kirim->translatedFormat('d M Y') : '-' }}</td>
+                        <td>
+                            @if ($k->tanggal_terima)
+                                {{ $k->tanggal_terima->translatedFormat('d M Y') }}
+                            @elseif ($sedangDikirim)
+                                <form method="POST" action="{{ $ulang ? route('admin.pengiriman.ulang.tiba', $k) : route('admin.pengiriman.tiba', $k) }}"
+                                      data-konfirmasi-judul="Tandai sudah sampai?"
+                                      data-konfirmasi="{{ $ulang ? 'Barang kirim ulang '.$k->komplain->nomor.' (pesanan '.$k->pesanan->nomor.')' : 'Pesanan '.$k->pesanan->nomor }} akan ditandai sudah sampai di klien."
+                                      data-konfirmasi-tombol="Ya, sudah sampai">
                                     @csrf
-                                    <button type="submit" class="btn btn-primary btn-sm">Tandai sudah sampai</button>
+                                    <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap">Tandai sudah sampai</button>
                                 </form>
+                            @else
+                                <span class="muted">-</span>
+                            @endif
+                        </td>
+                        <td>@include('partials.badge', ['status' => $k->status])</td>
+                        <td>
+                            @if ($ulang && ! $k->tanggal_kirim)
+                                <a href="{{ route('admin.pengiriman.index', ['kirim' => 'u-'.$k->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm" style="white-space:nowrap">Isi pengiriman</a>
+                            @elseif ($ulang)
+                                <a href="{{ route('admin.pengiriman.index', ['edit_ulang' => $k->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm">Edit</a>
+                            @else
+                                <a href="{{ route('admin.pengiriman.index', ['edit' => $k->id_pengiriman]) }}" class="btn btn-outline btn-sm">Edit</a>
                             @endif
                         </td>
                     </tr>
+                    @if ($ulang && $k->catatan)
+                        <tr class="{{ $aktif ? 'aktif' : '' }}">
+                            <td colspan="8" class="small muted" style="padding-top:0;border-top:0">Barang yang dikirim ulang: {{ $k->catatan }}</td>
+                        </tr>
+                    @endif
                 @empty
-                    <tr><td colspan="6" class="kosong">Belum ada data pengiriman.</td></tr>
+                    <tr><td colspan="8" class="kosong">Belum ada data pengiriman.</td></tr>
                 @endforelse
                 </tbody>
             </table>

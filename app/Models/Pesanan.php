@@ -78,6 +78,11 @@ class Pesanan extends Model
         return $this->hasOne(Pengiriman::class, 'id_pesanan', 'id_pesanan');
     }
 
+    public function pengirimanUlang()
+    {
+        return $this->hasMany(PengirimanUlang::class, 'id_pesanan', 'id_pesanan');
+    }
+
     public function komplain()
     {
         return $this->hasMany(Komplain::class, 'id_pesanan', 'id_pesanan');

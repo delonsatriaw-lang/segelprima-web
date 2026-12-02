@@ -233,24 +233,37 @@ class EmailKlien
         });
     }
 
-    public static function komplainDibalas(Komplain $komplain): void
+    /**
+     * Komplain ditanggapi / diperbarui Admin (diproses, ditolak, refund, kirim ulang, selesai).
+     * $judul & $paragraf opsional; $kotak = keterangan dari Admin.
+     */
+    public static function komplainDibalas(Komplain $komplain, ?string $judul = null, ?string $paragraf = null, ?string $kotak = null): void
     {
-        self::aman('komplain dibalas '.$komplain->nomor, function () use ($komplain) {
+        self::aman('komplain dibalas '.$komplain->nomor, function () use ($komplain, $judul, $paragraf, $kotak) {
             $komplain->loadMissing('pesanan.klien');
 
+            $rincian = [
+                'Nomor komplain' => $komplain->nomor,
+                'Pesanan' => $komplain->pesanan->nomor,
+                'Alasan' => (string) $komplain->alasan_komplain,
+                'Status komplain' => (string) $komplain->status_komplain,
+            ];
+            if ($komplain->teks_solusi) {
+                $rincian['Penyelesaian'] = $komplain->teks_solusi;
+            }
+            if ($komplain->solusi === Komplain::SOLUSI_REFUND && $komplain->nominal_refund) {
+                $rincian['Dana dikembalikan'] = self::rupiah((float) $komplain->nominal_refund);
+            }
+
             self::kirim($komplain->pesanan->klien, new PesanEmail(
-                subjek: 'Komplain '.$komplain->nomor.' sudah dibalas',
-                judul: 'Tanggapan untuk komplain Anda',
+                subjek: ($judul ?? 'Komplain '.$komplain->nomor.' sudah dibalas'),
+                judul: $judul ?? 'Tanggapan untuk komplain Anda',
                 sapaan: self::sapaan($komplain->pesanan->klien),
                 paragraf: [
-                    'Admin ELID sudah membalas komplain '.$komplain->nomor.' untuk pesanan '.$komplain->pesanan->nomor.'. Berikut tanggapannya:',
+                    $paragraf ?? 'Admin ELID sudah membalas komplain '.$komplain->nomor.' untuk pesanan '.$komplain->pesanan->nomor.'. Berikut tanggapannya:',
                 ],
-                kotak: (string) $komplain->tanggapan_admin,
-                rincian: [
-                    'Nomor komplain' => $komplain->nomor,
-                    'Alasan' => (string) $komplain->alasan_komplain,
-                    'Status komplain' => (string) $komplain->status_komplain,
-                ],
+                kotak: (string) ($kotak ?? $komplain->tanggapan_admin),
+                rincian: $rincian,
                 tombol: ['label' => 'Lihat komplain', 'url' => route('komplain.index', ['lihat' => $komplain->id_komplain])],
             ));
         });

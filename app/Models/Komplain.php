@@ -18,8 +18,10 @@ class Komplain extends Model
 
     public const DAFTAR_STATUS = [self::DIAJUKAN, self::DIPROSES, self::SELESAI, self::DITOLAK];
 
-    /** Status yang boleh dipilih Admin saat menanggapi ("Diajukan" hanya status awal dari Klien, tidak bisa dipilih) */
-    public const STATUS_TANGGAPAN = [self::DIPROSES, self::SELESAI, self::DITOLAK];
+    /** Penyelesaian komplain yang sudah diproses */
+    public const SOLUSI_REFUND = 'Refund';
+    public const SOLUSI_KIRIM_ULANG = 'Kirim Ulang';
+    public const SOLUSI_TANPA = 'Tanpa Tindakan';
 
     public const ALASAN = [
         'Jumlah tidak sesuai', 'Kemasan rusak', 'Produk cacat', 'Spesifikasi tidak sesuai',
@@ -29,11 +31,54 @@ class Komplain extends Model
     protected $fillable = [
         'id_pesanan', 'id_admin', 'alasan_komplain', 'tanggal_komplain', 'deskripsi',
         'bukti_pendukung', 'status_komplain', 'tanggapan_admin',
+        'solusi', 'nominal_refund', 'bukti_refund', 'keterangan_selesai', 'tanggal_selesai',
     ];
 
     protected $casts = [
         'tanggal_komplain' => 'datetime',
+        'tanggal_selesai' => 'datetime',
+        'nominal_refund' => 'float',
     ];
+
+    public function pengirimanUlang()
+    {
+        return $this->hasOne(PengirimanUlang::class, 'id_komplain', 'id_komplain');
+    }
+
+    public function getBuktiRefundUrlAttribute(): ?string
+    {
+        return $this->bukti_refund ? asset('storage/'.$this->bukti_refund) : null;
+    }
+
+    /** Ditolak / Selesai = final: tidak bisa diubah lagi */
+    public function isFinal(): bool
+    {
+        return in_array($this->status_komplain, [self::SELESAI, self::DITOLAK], true);
+    }
+
+    /** Komplain diproses boleh ditandai Selesai; bila barang dikirim ulang, harus sudah sampai dulu */
+    public function bisaDiselesaikan(): bool
+    {
+        if ($this->status_komplain !== self::DIPROSES) {
+            return false;
+        }
+        if ($this->solusi === self::SOLUSI_KIRIM_ULANG) {
+            return (bool) $this->pengirimanUlang?->tanggal_terima;
+        }
+
+        return true;
+    }
+
+    /** Teks singkat penyelesaian untuk klien/admin */
+    public function getTeksSolusiAttribute(): ?string
+    {
+        return match ($this->solusi) {
+            self::SOLUSI_REFUND => 'Pengembalian dana (refund)',
+            self::SOLUSI_KIRIM_ULANG => 'Pengiriman ulang barang',
+            self::SOLUSI_TANPA => 'Tanpa refund / kirim ulang',
+            default => null,
+        };
+    }
 
     public function pesanan()
     {

@@ -41,6 +41,31 @@
                         <span class="muted">Belum ada tanggapan. Komplain Anda sedang menunggu ditinjau admin.</span>
                     @endif
                 </div>
+                @if ($dipilih->solusi)
+                    <div class="info-kv" style="margin-top:14px"><div class="k">Penyelesaian</div><div class="v" style="font-size:14px">{{ $dipilih->teks_solusi }}</div></div>
+                @endif
+                @if ($dipilih->solusi === 'Refund')
+                    <div class="info-kv"><div class="k">Dana dikembalikan</div><div class="v" style="font-size:14px">
+                        Rp {{ number_format((float) $dipilih->nominal_refund, 0, ',', '.') }}
+                        @if ($dipilih->bukti_refund_url) · <a href="{{ $dipilih->bukti_refund_url }}" target="_blank" rel="noopener">Lihat bukti transfer</a> @endif
+                    </div></div>
+                @endif
+                @if ($dipilih->pengirimanUlang)
+                    @php $ulang = $dipilih->pengirimanUlang; @endphp
+                    <div class="info-kv"><div class="k">Pengiriman ulang barang</div><div class="v" style="font-size:14px">
+                        @include('partials.badge', ['status' => $ulang->status])
+                        <span class="small muted" style="display:block;margin-top:6px">
+                            @if ($ulang->tanggal_terima) Sampai {{ $ulang->tanggal_terima->translatedFormat('d M Y') }}
+                            @elseif ($ulang->tanggal_kirim) Dikirim {{ $ulang->tanggal_kirim->translatedFormat('d M Y') }} oleh {{ $ulang->ekspedisi }}
+                            @else Barang pengganti sedang disiapkan
+                            @endif
+                        </span>
+                        @if ($ulang->catatan) <span class="small" style="display:block;margin-top:4px;white-space:pre-line">{{ $ulang->catatan }}</span> @endif
+                    </div></div>
+                @endif
+                @if ($dipilih->keterangan_selesai)
+                    <div class="info-kv"><div class="k">Keterangan penyelesaian</div><div class="v" style="font-size:14px;white-space:pre-line">{{ $dipilih->keterangan_selesai }}</div></div>
+                @endif
                 <p class="small muted" style="margin-top:12px">Diajukan {{ $dipilih->tanggal_komplain->translatedFormat('d M Y H.i') }}</p>
             @else
                 <p class="muted">Pilih komplain untuk melihat tanggapan.</p>

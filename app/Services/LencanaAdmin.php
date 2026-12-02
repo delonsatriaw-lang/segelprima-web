@@ -30,7 +30,8 @@ class LencanaAdmin
             $hasil['admin.pembayaran.index'] = Pesanan::where('status_pesanan', Pesanan::MENUNGGU_VERIFIKASI)->count();
 
             // Sudah dibayar (Diproses) tetapi belum diisi data pengiriman
-            $hasil['admin.pengiriman.index'] = Pesanan::where('status_pesanan', Pesanan::DIPROSES)->whereDoesntHave('pengiriman')->count();
+            $hasil['admin.pengiriman.index'] = Pesanan::where('status_pesanan', Pesanan::DIPROSES)->whereDoesntHave('pengiriman')->count()
+                + \App\Models\PengirimanUlang::whereNull('tanggal_kirim')->count();
 
             // Komplain baru yang belum ditanggapi
             $hasil['admin.komplain.index'] = Komplain::where('status_komplain', Komplain::DIAJUKAN)->count();

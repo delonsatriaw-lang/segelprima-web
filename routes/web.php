@@ -192,10 +192,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
     Route::post('pengiriman', [ManajerPengirimanController::class, 'simpanPengiriman'])->name('pengiriman.store');
     Route::put('pengiriman/{pengiriman}', [ManajerPengirimanController::class, 'ubahPengiriman'])->name('pengiriman.update');
     Route::post('pengiriman/{pengiriman}/tiba', [ManajerPengirimanController::class, 'tandaiTiba'])->name('pengiriman.tiba');
+    Route::put('pengiriman-ulang/{pengirimanUlang}', [ManajerPengirimanController::class, 'ubahPengirimanUlang'])->name('pengiriman.ulang.update');
+    Route::post('pengiriman-ulang/{pengirimanUlang}/tiba', [ManajerPengirimanController::class, 'tandaiTibaUlang'])->name('pengiriman.ulang.tiba');
 
     // Komplain
     Route::get('komplain', [ManajerKomplainController::class, 'mengelolaKomplain'])->name('komplain.index');
     Route::put('komplain/{komplain}', [ManajerKomplainController::class, 'tanggapiKomplain'])->name('komplain.update');
+    Route::post('komplain/{komplain}/refund', [ManajerKomplainController::class, 'refundKomplain'])->name('komplain.refund');
+    Route::post('komplain/{komplain}/kirim-ulang', [ManajerKomplainController::class, 'kirimUlangKomplain'])->name('komplain.kirim-ulang');
+    Route::post('komplain/{komplain}/selesai', [ManajerKomplainController::class, 'selesaikanKomplain'])->name('komplain.selesai');
 
     // FAQ
     Route::get('faq', [ManajerFAQController::class, 'mengelolaFAQ'])->name('faq.index');

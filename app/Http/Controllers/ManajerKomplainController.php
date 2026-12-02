@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Komplain;
 use App\Models\Notifikasi;
+use App\Models\Pengiriman;
+use App\Models\PengirimanUlang;
 use App\Models\Pesanan;
 use App\Services\EmailKlien;
 use Illuminate\Http\Request;
@@ -23,7 +25,7 @@ class ManajerKomplainController extends Controller
     public function tampilStatusKomplain(Request $request)
     {
         $klien = $request->user('klien');
-        $komplain = Komplain::with('pesanan')
+        $komplain = Komplain::with(['pesanan', 'pengirimanUlang'])
             ->whereHas('pesanan', fn ($q) => $q->where('id_klien', $klien->id_klien))
             ->orderByDesc('id_komplain')->get();
 
@@ -137,43 +139,173 @@ class ManajerKomplainController extends Controller
 
     /* ======================= ADMIN ======================= */
 
-    /** mengelolaKomplain(): tampilDaftarKomplain() + tampilFormTinjau() */
+    /**
+     * mengelolaKomplain(): tampilDaftarKomplain() + tampilFormTinjau()
+     * Alur tombol (tanpa dropdown):
+     *  Diajukan -> [Proses] / [Tolak] (+ keterangan). Ditolak = selesai, terkunci.
+     *  Diproses -> [Refund dana] (nominal + bukti -> Selesai) / [Kirim ulang barang] (-> menu Pengiriman) / [Selesai] (+ keterangan).
+     *  Selesai & Ditolak -> hanya dapat dilihat, tidak dapat diubah.
+     */
     public function mengelolaKomplain(Request $request)
     {
-        $items = Komplain::with(['pesanan.klien', 'admin'])
+        $items = Komplain::with(['pesanan.klien', 'admin', 'pengirimanUlang'])
             ->orderByRaw("CASE WHEN status_komplain IN ('Diajukan','Diproses') THEN 0 ELSE 1 END")
             ->orderByDesc('id_komplain')->paginate(15);
 
         $tinjau = $request->filled('tinjau')
-            ? Komplain::with(['pesanan.klien', 'pesanan.detail.produk', 'admin'])->find($request->query('tinjau'))
+            ? Komplain::with(['pesanan.klien', 'pesanan.detail.produk', 'admin', 'pengirimanUlang'])->find($request->query('tinjau'))
             : null;
 
-        return view('admin.komplain.index', [
-            'items' => $items,
-            'tinjau' => $tinjau,
-            'daftarStatus' => Komplain::STATUS_TANGGAPAN,
-        ]);
+        // Tombol yang sedang dibuka (form keterangan muncul setelah tombol ditekan)
+        $aksi = in_array($request->query('aksi'), ['proses', 'tolak', 'refund', 'kirim-ulang', 'selesai'], true)
+            ? $request->query('aksi') : null;
+
+        return view('admin.komplain.index', compact('items', 'tinjau', 'aksi'));
     }
 
-    /** tanggapiKomplain() */
+    /** tanggapiKomplain(): tombol Proses / Tolak untuk komplain yang baru diajukan */
     public function tanggapiKomplain(Request $request, Komplain $komplain)
     {
+        if ($komplain->status_komplain !== Komplain::DIAJUKAN) {
+            return $this->kembali($komplain, 'error', 'Komplain '.$komplain->nomor.' sudah ditanggapi sebelumnya.');
+        }
+
         $data = $request->validate([
+            'keputusan' => ['required', Rule::in(['proses', 'tolak'])],
             'tanggapan_admin' => 'required|string|max:2000',
-            'status_komplain' => ['required', Rule::in(Komplain::STATUS_TANGGAPAN)],
-        ], [], ['tanggapan_admin' => 'Tanggapan admin', 'status_komplain' => 'Status komplain']);
+        ], [
+            'tanggapan_admin.required' => 'Keterangan wajib diisi.',
+        ], ['tanggapan_admin' => 'Keterangan']);
 
-        $data['id_admin'] = auth('admin')->id();
-        $komplain->update($data);
+        $tolak = $data['keputusan'] === 'tolak';
+        $komplain->update([
+            'tanggapan_admin' => $data['tanggapan_admin'],
+            'status_komplain' => $tolak ? Komplain::DITOLAK : Komplain::DIPROSES,
+            'tanggal_selesai' => $tolak ? now() : null,
+            'id_admin' => auth('admin')->id(),
+        ]);
 
+        $this->kabariKlien($komplain,
+            $tolak ? 'Komplain '.$komplain->nomor.' ditolak' : 'Komplain '.$komplain->nomor.' sedang diproses',
+            $tolak ? 'Mohon maaf, komplain Anda untuk pesanan '.$komplain->pesanan->nomor.' tidak dapat kami terima. Keterangan dari admin:'
+                   : 'Komplain Anda untuk pesanan '.$komplain->pesanan->nomor.' sedang kami proses. Keterangan dari admin:',
+            $data['tanggapan_admin']);
+
+        return $this->kembali($komplain, 'success', $tolak
+            ? 'Komplain '.$komplain->nomor.' ditolak. Komplain ini sudah selesai dan tidak dapat diubah.'
+            : 'Komplain '.$komplain->nomor.' diproses. Pilih penyelesaiannya: refund dana, kirim ulang barang, atau selesai.');
+    }
+
+    /** Penyelesaian: pengembalian dana. Admin mengunggah bukti transfer refund -> komplain Selesai */
+    public function refundKomplain(Request $request, Komplain $komplain)
+    {
+        if ($komplain->status_komplain !== Komplain::DIPROSES || $komplain->solusi) {
+            return $this->kembali($komplain, 'error', 'Refund hanya dapat dicatat untuk komplain yang sedang diproses dan belum punya penyelesaian.');
+        }
+
+        $total = (float) $komplain->pesanan->total;
+        $request->merge(['nominal_refund' => preg_replace('/\D/', '', (string) $request->input('nominal_refund'))]);
+        $data = $request->validate([
+            'nominal_refund' => array_merge(['required', 'integer', 'min:1'], $total > 0 ? ['max:'.(int) round($total)] : []),
+            'bukti_refund' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'keterangan_selesai' => 'required|string|max:2000',
+        ], [
+            'nominal_refund.max' => 'Nominal refund tidak boleh melebihi total pesanan (Rp '.number_format($total, 0, ',', '.').').',
+            'bukti_refund.required' => 'Unggah bukti transfer pengembalian dana.',
+            'bukti_refund.mimes' => 'Bukti harus berformat JPG, PNG, atau PDF.',
+            'bukti_refund.max' => 'Ukuran bukti maksimal 2 MB.',
+            'keterangan_selesai.required' => 'Keterangan wajib diisi.',
+        ], ['nominal_refund' => 'Nominal refund', 'keterangan_selesai' => 'Keterangan']);
+
+        $komplain->update([
+            'solusi' => Komplain::SOLUSI_REFUND,
+            'nominal_refund' => $data['nominal_refund'],
+            'bukti_refund' => $request->file('bukti_refund')->store('bukti-refund', 'public'),
+            'keterangan_selesai' => $data['keterangan_selesai'],
+            'status_komplain' => Komplain::SELESAI,
+            'tanggal_selesai' => now(),
+            'id_admin' => auth('admin')->id(),
+        ]);
+
+        $this->kabariKlien($komplain, 'Dana komplain '.$komplain->nomor.' sudah dikembalikan',
+            'Kami sudah mengembalikan dana sebesar Rp '.number_format((float) $komplain->nominal_refund, 0, ',', '.')
+            .' untuk komplain pesanan '.$komplain->pesanan->nomor.'. Bukti transfer dapat dilihat di halaman Komplain. Keterangan dari admin:',
+            $data['keterangan_selesai']);
+
+        return $this->kembali($komplain, 'success', 'Refund '.$komplain->nomor.' dicatat. Komplain selesai.');
+    }
+
+    /** Penyelesaian: kirim ulang barang. Hasil pengecekan dicatat, lalu barang muncul di menu Pengiriman sebagai "Kirim ulang". */
+    public function kirimUlangKomplain(Request $request, Komplain $komplain)
+    {
+        if ($komplain->status_komplain !== Komplain::DIPROSES || $komplain->solusi) {
+            return $this->kembali($komplain, 'error', 'Kirim ulang hanya dapat dibuat untuk komplain yang sedang diproses dan belum punya penyelesaian.');
+        }
+
+        $data = $request->validate([
+            'catatan' => 'required|string|max:2000',
+        ], ['catatan.required' => 'Tulis hasil pengecekan / barang yang akan dikirim ulang.'], ['catatan' => 'Hasil pengecekan']);
+
+        DB::transaction(function () use ($komplain, $data) {
+            PengirimanUlang::create([
+                'id_komplain' => $komplain->id_komplain,
+                'id_pesanan' => $komplain->id_pesanan,
+                'ekspedisi' => Pengiriman::KURIR,
+                'catatan' => $data['catatan'],
+                'tanggal_dibuat' => now(),
+            ]);
+            $komplain->update(['solusi' => Komplain::SOLUSI_KIRIM_ULANG, 'id_admin' => auth('admin')->id()]);
+        });
+
+        $this->kabariKlien($komplain, 'Barang komplain '.$komplain->nomor.' akan dikirim ulang',
+            'Barang pengganti untuk pesanan '.$komplain->pesanan->nomor.' sudah kami periksa dan akan dikirim ulang. Hasil pengecekan:',
+            $data['catatan']);
+
+        return redirect()->route('admin.pengiriman.index')
+            ->with('success', 'Kirim ulang untuk '.$komplain->nomor.' dibuat. Isi tanggal kirimnya di tabel pengiriman di bawah (jenis "Kirim ulang").');
+    }
+
+    /** Tombol Selesai untuk komplain yang diproses (kirim ulang: setelah barang sampai) */
+    public function selesaikanKomplain(Request $request, Komplain $komplain)
+    {
+        $komplain->loadMissing('pengirimanUlang');
+        if (! $komplain->bisaDiselesaikan()) {
+            return $this->kembali($komplain, 'error', $komplain->solusi === Komplain::SOLUSI_KIRIM_ULANG && $komplain->status_komplain === Komplain::DIPROSES
+                ? 'Barang kirim ulang belum sampai di klien. Tandai sudah sampai di menu Pengiriman terlebih dahulu.'
+                : 'Komplain ini tidak dapat diselesaikan.');
+        }
+
+        $data = $request->validate([
+            'keterangan_selesai' => 'required|string|max:2000',
+        ], ['keterangan_selesai.required' => 'Keterangan wajib diisi.'], ['keterangan_selesai' => 'Keterangan']);
+
+        $komplain->update([
+            'solusi' => $komplain->solusi ?? Komplain::SOLUSI_TANPA,
+            'keterangan_selesai' => $data['keterangan_selesai'],
+            'status_komplain' => Komplain::SELESAI,
+            'tanggal_selesai' => now(),
+            'id_admin' => auth('admin')->id(),
+        ]);
+
+        $this->kabariKlien($komplain, 'Komplain '.$komplain->nomor.' selesai',
+            'Komplain Anda untuk pesanan '.$komplain->pesanan->nomor.' sudah selesai ditangani. Keterangan dari admin:',
+            $data['keterangan_selesai']);
+
+        return $this->kembali($komplain, 'success', 'Komplain '.$komplain->nomor.' selesai.');
+    }
+
+    private function kabariKlien(Komplain $komplain, string $judul, string $paragraf, string $keterangan): void
+    {
         $komplain->load('pesanan');
-        Notifikasi::kirimKlien($komplain->pesanan->id_klien, 'komplain_dibalas', 'Komplain '.$komplain->nomor.' sudah dibalas',
-            'Pesanan '.$komplain->pesanan->nomor.' · Status: '.$komplain->status_komplain.'. Buka untuk membaca tanggapan dari admin.',
+        Notifikasi::kirimKlien($komplain->pesanan->id_klien, 'komplain_dibalas', $judul,
+            'Pesanan '.$komplain->pesanan->nomor.' · Status: '.$komplain->status_komplain.'. Buka untuk membaca keterangan dari admin.',
             route('komplain.index', ['lihat' => $komplain->id_komplain], false));
 
-        EmailKlien::komplainDibalas($komplain);
+        EmailKlien::komplainDibalas($komplain, $judul, $paragraf, $keterangan);
+    }
 
-        return redirect()->route('admin.komplain.index', ['tinjau' => $komplain->id_komplain])
-            ->with('success', 'Tanggapan untuk '.$komplain->nomor.' disimpan.');
+    private function kembali(Komplain $komplain, string $jenis, string $pesan)
+    {
+        return redirect()->to(route('admin.komplain.index', ['tinjau' => $komplain->id_komplain]).'#tinjau')->with($jenis, $pesan);
     }
 }

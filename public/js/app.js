@@ -510,8 +510,19 @@
 
             function isiMenu() {
                 menu.innerHTML = '';
+                var grupTerakhir = null;
                 opsi().forEach(function (o, i) {
                     if (adaPlaceholder(o)) return;
+                    // <optgroup>: tampilkan judul kelompok (tidak bisa dipilih)
+                    var grup = o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode : null;
+                    if (grup && grup !== grupTerakhir) {
+                        var judul = document.createElement('li');
+                        judul.className = 'mati grup';
+                        judul.setAttribute('role', 'presentation');
+                        judul.textContent = grup.label;
+                        menu.appendChild(judul);
+                    }
+                    grupTerakhir = grup;
                     var li = document.createElement('li');
                     li.setAttribute('role', 'option');
                     li.dataset.i = i;

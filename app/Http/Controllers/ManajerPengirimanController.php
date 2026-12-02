@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
 use App\Models\Pengiriman;
+use App\Models\PengirimanUlang;
 use App\Models\Pesanan;
 use App\Services\EmailKlien;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 /**
  * ManajerPengiriman (class diagram): +mengelolaPengiriman()
@@ -18,6 +19,10 @@ use Illuminate\Validation\Rule;
  */
 class ManajerPengirimanController extends Controller
 {
+    /**
+     * Satu tabel untuk semua pengiriman: pesanan awal + kirim ulang barang dari komplain (kolom "Jenis").
+     * "Tandai sudah sampai" ada di kolom Tanggal sampai pada baris yang masih Dikirim.
+     */
     public function mengelolaPengiriman(Request $request)
     {
         // Pesanan siap dikirim = pembayaran sudah diterima (Diproses) & belum punya data pengiriman
@@ -26,42 +31,77 @@ class ManajerPengirimanController extends Controller
             ->whereDoesntHave('pengiriman')
             ->orderBy('id_pesanan')->get();
 
-        $items = Pengiriman::with('pesanan.klien')->orderByDesc('tanggal_kirim')->paginate(15);
+        // Barang pengganti dari komplain yang belum dikirim
+        $siapKirimUlang = PengirimanUlang::with(['pesanan.klien', 'komplain'])
+            ->whereNull('tanggal_kirim')->orderBy('id_pengiriman_ulang')->get();
+
+        $baris = Pengiriman::with('pesanan.klien')->get()->map(fn ($k) => (object) [
+            'jenis' => 'awal', 'data' => $k, 'urut' => [1, $k->tanggal_kirim?->timestamp ?? 0],
+        ])->concat(PengirimanUlang::with(['pesanan.klien', 'komplain'])->get()->map(fn ($k) => (object) [
+            'jenis' => 'ulang', 'data' => $k, 'urut' => [$k->tanggal_kirim ? 1 : 0, $k->tanggal_kirim?->timestamp ?? PHP_INT_MAX],
+        ]))->sort(fn ($a, $b) => [$a->urut[0], -$a->urut[1]] <=> [$b->urut[0], -$b->urut[1]])->values();
+
+        $halaman = LengthAwarePaginator::resolveCurrentPage();
+        $items = new LengthAwarePaginator($baris->forPage($halaman, 15)->values(), $baris->count(), 15, $halaman,
+            ['path' => $request->url(), 'query' => $request->except('page')]);
+
         $edit = $request->filled('edit') ? Pengiriman::with('pesanan.klien')->find($request->query('edit')) : null;
+        $editUlang = ! $edit && $request->filled('edit_ulang')
+            ? PengirimanUlang::with(['pesanan.klien', 'komplain'])->whereNotNull('tanggal_kirim')->find($request->query('edit_ulang')) : null;
 
         return view('admin.pengiriman.index', [
             'siapKirim' => $siapKirim,
+            'siapKirimUlang' => $siapKirimUlang,
             'items' => $items,
             'edit' => $edit,
-            'pilihPesanan' => $request->query('pesanan'),
+            'editUlang' => $editUlang,
+            'pilih' => $request->query('kirim', $request->filled('pesanan') ? 'p-'.$request->query('pesanan') : null),
         ]);
     }
 
-    /** simpanPengiriman(): pesanan berubah status menjadi Dikirim */
+    /** simpanPengiriman(): pesanan awal -> status Dikirim; kirim ulang -> tanggal kirim barang pengganti */
     public function simpanPengiriman(Request $request)
     {
         $data = $request->validate([
-        'id_pesanan' => [
-        'required', 'exists:pesanan,id_pesanan', 'unique:pengiriman,id_pesanan',
-        Rule::exists('pesanan', 'id_pesanan')->where('status_pesanan', Pesanan::DIPROSES),
-        ],
-        'tanggal_kirim' => 'required|date',
-        ], [
-        'id_pesanan.unique' => 'Pesanan ini sudah memiliki data pengiriman.',
-        'id_pesanan.exists' => 'Pesanan harus berstatus Diproses (pembayaran sudah diterima).',
-        ], ['id_pesanan' => 'Pesanan', 'tanggal_kirim' => 'Tanggal kirim']);
+            'kiriman' => ['required', 'regex:/^[pu]-\d+$/'],
+            'tanggal_kirim' => 'required|date',
+        ], ['kiriman.regex' => 'Pilih pesanan yang akan dikirim.'], ['kiriman' => 'Pesanan', 'tanggal_kirim' => 'Tanggal kirim']);
 
-        DB::transaction(function () use ($data) {
-            Pengiriman::create($data + ['ekspedisi' => Pengiriman::KURIR]);
-            Pesanan::whereKey($data['id_pesanan'])->update(['status_pesanan' => Pesanan::DIKIRIM]);
+        [$jenis, $id] = explode('-', $data['kiriman']);
+        $tanggal = Carbon::parse($data['tanggal_kirim']);
+
+        if ($jenis === 'u') {
+            $ulang = PengirimanUlang::with(['pesanan', 'komplain'])->whereNull('tanggal_kirim')->find($id);
+            if (! $ulang) {
+                return back()->withInput()->withErrors(['kiriman' => 'Kirim ulang ini sudah dikirim atau tidak ditemukan.']);
+            }
+            $ulang->update(['tanggal_kirim' => $tanggal]);
+
+            Notifikasi::kirimKlien($ulang->pesanan->id_klien, 'pesanan_dikirim', 'Barang pengganti '.$ulang->pesanan->nomor.' sedang dikirim',
+                'Barang kirim ulang untuk komplain '.$ulang->komplain->nomor.' sedang diantar kurir internal ELID. Tanggal kirim: '.$tanggal->translatedFormat('d F Y').'.',
+                route('komplain.index', ['lihat' => $ulang->id_komplain], false));
+            EmailKlien::komplainDibalas($ulang->komplain, 'Barang pengganti komplain '.$ulang->komplain->nomor.' sedang dikirim',
+                'Barang pengganti untuk pesanan '.$ulang->pesanan->nomor.' sedang diantar kurir internal ELID (tanggal kirim '.$tanggal->translatedFormat('d F Y').'). Barang yang dikirim ulang:',
+                (string) $ulang->catatan);
+
+            return redirect()->route('admin.pengiriman.index')->with('success', 'Kirim ulang '.$ulang->komplain->nomor.' dicatat sebagai Dikirim.');
+        }
+
+        $pesanan = Pesanan::where('status_pesanan', Pesanan::DIPROSES)->whereDoesntHave('pengiriman')->find($id);
+        if (! $pesanan) {
+            return back()->withInput()->withErrors(['kiriman' => 'Pesanan harus berstatus Diproses (pembayaran sudah diterima) dan belum punya data pengiriman.']);
+        }
+
+        DB::transaction(function () use ($pesanan, $tanggal) {
+            Pengiriman::create(['id_pesanan' => $pesanan->id_pesanan, 'tanggal_kirim' => $tanggal, 'ekspedisi' => Pengiriman::KURIR]);
+            $pesanan->update(['status_pesanan' => Pesanan::DIKIRIM]);
         });
-        
-        $pesanan = Pesanan::find($data['id_pesanan']);
-            Notifikasi::kirimKlien($pesanan->id_klien, 'pesanan_dikirim', 'Pesanan '.$pesanan->nomor.' sedang dikirim',
-            'Kurir internal ELID sedang mengantar pesanan Anda. Tanggal kirim: '.Carbon::parse($data['tanggal_kirim'])->translatedFormat('d F Y').'.',
+
+        Notifikasi::kirimKlien($pesanan->id_klien, 'pesanan_dikirim', 'Pesanan '.$pesanan->nomor.' sedang dikirim',
+            'Kurir internal ELID sedang mengantar pesanan Anda. Tanggal kirim: '.$tanggal->translatedFormat('d F Y').'.',
             route('pesanan.show', $pesanan, false));
 
-        EmailKlien::pesananDikirim($pesanan);
+        EmailKlien::pesananDikirim($pesanan->fresh());
 
         return redirect()->route('admin.pengiriman.index')->with('success', 'Data pengiriman disimpan. Status pesanan menjadi Dikirim.');
     }
@@ -95,5 +135,30 @@ class ManajerPengirimanController extends Controller
 
         return redirect()->route('admin.pengiriman.index')
             ->with('success', 'Pesanan '.$pengiriman->pesanan->nomor.' ditandai sudah sampai. Menunggu klien menyelesaikan pesanan.');
+    }
+
+    public function ubahPengirimanUlang(Request $request, PengirimanUlang $pengirimanUlang)
+    {
+        abort_unless($pengirimanUlang->tanggal_kirim, 404);
+        $data = $request->validate(['tanggal_kirim' => 'required|date'], [], ['tanggal_kirim' => 'Tanggal kirim']);
+        $pengirimanUlang->update($data);
+
+        return redirect()->route('admin.pengiriman.index')->with('success', 'Data kirim ulang diperbarui.');
+    }
+
+    /** Barang kirim ulang sudah sampai -> Admin dapat menandai komplainnya Selesai */
+    public function tandaiTibaUlang(PengirimanUlang $pengirimanUlang)
+    {
+        abort_unless($pengirimanUlang->tanggal_kirim && ! $pengirimanUlang->tanggal_terima, 404);
+
+        $pengirimanUlang->update(['tanggal_terima' => now()]);
+        $pengirimanUlang->load(['pesanan', 'komplain']);
+
+        Notifikasi::kirimKlien($pengirimanUlang->pesanan->id_klien, 'pesanan_sampai', 'Barang pengganti '.$pengirimanUlang->pesanan->nomor.' sudah sampai',
+            'Barang kirim ulang untuk komplain '.$pengirimanUlang->komplain->nomor.' sudah sampai. Silakan periksa barang Anda.',
+            route('komplain.index', ['lihat' => $pengirimanUlang->id_komplain], false));
+
+        return redirect()->route('admin.pengiriman.index')->with('success',
+            'Kirim ulang '.$pengirimanUlang->komplain->nomor.' ditandai sudah sampai. Selesaikan komplainnya di menu Komplain.');
     }
 }

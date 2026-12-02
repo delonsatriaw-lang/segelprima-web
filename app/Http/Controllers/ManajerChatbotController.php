@@ -86,7 +86,7 @@ class ManajerChatbotController extends Controller
     private const JAWABAN_KOMPLAIN = 'Komplain diajukan dari halaman detail pesanan (tombol "Ajukan komplain") atau menu Komplain, '
         .'dengan menuliskan masalahnya dan melampirkan foto bukti. Setiap pesanan hanya dapat diajukan komplain SATU KALI, '
         .'jadi pastikan semua masalah (mis. barang rusak, kurang, atau tidak sesuai) dituliskan sekaligus. '
-        .'Admin akan meninjau dan memberi tanggapan dengan status Diproses, Selesai, atau Ditolak; status dan tanggapannya dapat dipantau di menu Komplain.';
+        .'Admin akan meninjau lalu memproses atau menolak komplain beserta keterangannya. Komplain yang diproses diselesaikan dengan pengembalian dana (bukti transfer dapat dilihat di menu Komplain) atau pengiriman ulang barang pengganti; status dan keterangannya dapat dipantau di menu Komplain.';
 
     /** Kota/wilayah yang dilayani pengiriman (kurir internal ELID) */
     private const WILAYAH_JABODETABEK = ['jabodetabek', 'jakarta', 'jkt', 'bogor', 'depok', 'tangerang', 'tangsel', 'bekasi', 'cikarang', 'cibubur', 'serpong', 'bsd', 'cileungsi', 'cibinong'];
@@ -104,7 +104,7 @@ class ManajerChatbotController extends Controller
         ."- Pengiriman: HANYA melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Diantar langsung oleh kurir internal ELID, tanpa ekspedisi dan tanpa nomor resi. Alamat di luar Jabodetabek belum dapat dilayani; untuk konsultasi, klien dapat menghubungi WhatsApp kami. Jangan menyebut tarif ongkos kirim; rincian biaya tercantum dalam faktur.\n"
         ."- Penerimaan: setelah barang sampai, klien menekan konfirmasi pesanan diterima di halaman pesanan (status menjadi Selesai). Bila tidak dikonfirmasi, pesanan otomatis Selesai 3 hari setelah barang diterima. Bila barang belum diterima atau bermasalah, ajukan komplain.\n"
         ."- Pembatalan: SEBELUM mengunggah bukti transfer (status Menunggu Harga, Menunggu Pembayaran, atau Pembayaran Ditolak) pesanan dapat dibatalkan tanpa biaya. SETELAH pembayaran diverifikasi (status Diproses, belum dikirim) pesanan dapat dibatalkan dengan pengembalian dana paling lambat 1x24 jam (klien menerima email). TIDAK dapat dibatalkan saat bukti transfer sedang diverifikasi (Menunggu Verifikasi Pembayaran) maupun setelah dikirim. Pembatalan lewat tombol Batalkan pesanan dengan alasan.\n"
-        ."- Komplain: dari halaman detail pesanan atau menu Komplain, dengan bukti foto/berkas (JPG/JPEG/PNG/PDF maks. 5 MB). Setiap pesanan hanya dapat dikomplain SATU KALI. Status komplain: Diajukan -> Diproses -> Selesai atau Ditolak, beserta tanggapan admin.\n"
+        ."- Komplain: dari halaman detail pesanan atau menu Komplain, dengan bukti foto/berkas (JPG/JPEG/PNG/PDF maks. 5 MB). Setiap pesanan hanya dapat dikomplain SATU KALI. Status komplain: Diajukan -> Diproses (atau Ditolak) -> Selesai, beserta keterangan admin. Penyelesaian komplain yang diproses: pengembalian dana (refund, admin mengunggah bukti transfer) atau pengiriman ulang barang pengganti oleh kurir internal.\n"
         ."- Notifikasi: pemberitahuan di ikon lonceng (dikelompokkan per pesanan, dapat dihapus) dan email untuk perubahan status penting.\n"
         ."- Hapus akun: dari menu Akun dengan memasukkan kata sandi; hanya bisa bila tidak ada pesanan yang masih berjalan, pengembalian dana yang belum selesai, atau komplain yang belum selesai.\n"
         ."- Harga tidak ditampilkan di website; harga ditetapkan tim kami setelah pesanan diajukan.\n";
@@ -377,8 +377,8 @@ class ManajerChatbotController extends Controller
 
         // Komplain
         if ($ada(['complaint', 'complain', 'damaged', 'broken', 'defect', 'defective', 'missing', 'wrong', 'return'])) {
-            return $baku('Submit a complaint from the order detail page and attach a photo as proof. Our admin will review it and provide a solution, '
-                .'and you will receive an email when the admin replies.');
+            return $baku('Submit a complaint from the order detail page and attach a photo as proof. Our admin will review it and either reject it or process it with a refund (with transfer proof) '
+                .'or a replacement shipment, and you will receive an email at each step.');
         }
 
         // Kontak, alamat, jam operasional (sebelum "what is" agar "what is your whatsapp number" tidak tertukar)
