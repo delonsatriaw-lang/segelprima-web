@@ -20,10 +20,10 @@
         </div>
 
         <div class="laporan-bawah">
-            <div class="grafik terang" style="min-height:230px;max-width:520px">
+            <div class="grafik terang" style="min-height:230px;height:230px;max-width:520px">
                 @foreach ($grafik as $i => $g)
                     <div class="batang {{ $i === $puncak ? 'puncak' : '' }}" title="{{ $g['label'] }}: Rp {{ number_format($g['nilai'], 0, ',', '.') }}">
-                        <i style="height: {{ max(2, round($g['nilai'] / $maks * 100)) }}%"></i>
+                        <i style="height: {{ max(4, round($g['nilai'] / $maks * 190)) }}px"></i>
                         <span>{{ $g['label'] }}</span>
                     </div>
                 @endforeach
