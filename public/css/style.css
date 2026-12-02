@@ -1023,5 +1023,5 @@ a.produk-card .bawah .btn { pointer-events: none; }
 .produk-card.tidak-tersedia .foto{position:relative}
 .produk-card.tidak-tersedia .foto img{filter:grayscale(1);opacity:.55}
 .produk-card.tidak-tersedia h3,.produk-card.tidak-tersedia .spes,.produk-card.tidak-tersedia .harga{opacity:.6}
-.label-tidak-tersedia{position:absolute;top:12px;left:12px;background:#b42318;color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
+.label-tidak-tersedia{position:absolute;top:12px;right:12px;background:#b42318;color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
 .btn.btn-nonaktif{background:#e4e1d8;color:#8a8a80;border:none;pointer-events:none}
