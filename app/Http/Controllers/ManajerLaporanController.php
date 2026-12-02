@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Storage;
  *
  * Penjualan dihitung dari pesanan yang pembayarannya sudah diterima
  * (status Diproses, Dikirim, Diterima, Selesai) berdasarkan tanggal_pesan.
+ * Ringkasan laporan (total & jumlah) selalu diselaraskan dengan rincian pesanan saat ditampilkan,
+ * sehingga angka ringkasan, rincian, grafik, dan berkas unduhan tidak pernah berbeda.
  */
 class ManajerLaporanController extends Controller
 {
@@ -30,11 +32,14 @@ class ManajerLaporanController extends Controller
             $ringkasan = ['total' => 0, 'jumlah' => 0, 'pesanan' => collect()];
         }
 
+        $riwayat = LaporanPenjualan::with('admin')->orderByDesc('id_laporan')->take(10)->get();
+        $riwayat->each(fn (LaporanPenjualan $l) => $this->selaraskan($l));
+
         return view('admin.laporan.index', [
             'awal' => $awal,
             'akhir' => $akhir,
             'ringkasan' => $ringkasan,
-            'riwayat' => LaporanPenjualan::with('admin')->orderByDesc('id_laporan')->take(10)->get(),
+            'riwayat' => $riwayat,
         ]);
     }
 
@@ -72,7 +77,7 @@ class ManajerLaporanController extends Controller
 
     public function tampilHasilLaporan(LaporanPenjualan $laporan)
     {
-        $hasil = $this->hitung($laporan->periode_awal, $laporan->periode_akhir);
+        $hasil = $this->selaraskan($laporan);
 
         return view('admin.laporan.show', [
             'laporan' => $laporan,
@@ -84,6 +89,7 @@ class ManajerLaporanController extends Controller
     /** unduhLaporan(): file yang tersimpan dipakai; format lain dibuat saat diminta */
     public function unduhLaporan(LaporanPenjualan $laporan, string $format)
     {
+        $this->selaraskan($laporan);
         $formatTersimpan = $laporan->format_file === 'PDF' ? 'pdf' : 'excel';
         $path = $laporan->file_laporan;
 
@@ -108,6 +114,29 @@ class ManajerLaporanController extends Controller
     }
 
     /* ---------------------------------------------------------------- */
+
+    /**
+     * Menyamakan total & jumlah pesanan yang tersimpan dengan data pesanan terkini pada periode laporan
+     * (mis. ada pesanan yang baru dibayar atau dibatalkan setelah laporan dibuat). Bila berubah,
+     * berkas laporan lama dihapus agar dibuat ulang dengan angka yang sama saat diunduh.
+     */
+    private function selaraskan(LaporanPenjualan $laporan): array
+    {
+        $hasil = $this->hitung($laporan->periode_awal, $laporan->periode_akhir);
+
+        if ((float) $laporan->total_penjualan !== (float) $hasil['total'] || (int) $laporan->jumlah_pesanan !== (int) $hasil['jumlah']) {
+            if ($laporan->file_laporan) {
+                Storage::disk('public')->delete($laporan->file_laporan);
+            }
+            $laporan->update([
+                'total_penjualan' => $hasil['total'],
+                'jumlah_pesanan' => $hasil['jumlah'],
+                'file_laporan' => null,
+            ]);
+        }
+
+        return $hasil;
+    }
 
     /** buatLaporan(): hitung total penjualan & jumlah pesanan dalam periode */
     private function hitung(Carbon $awal, Carbon $akhir): array

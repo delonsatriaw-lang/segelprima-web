@@ -691,6 +691,8 @@
 
         form.addEventListener('submit', function (e) {
             e.preventDefault();
+            // kolom dikosongkan setelah terkirim; jangan sampai validasi form umum menampilkan "wajib diisi"
+            e.stopPropagation();
             var input = form.querySelector('input[name=pertanyaan]');
             var pertanyaan = input.value.trim();
             if (!pertanyaan) return;
