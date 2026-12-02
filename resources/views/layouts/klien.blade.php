@@ -2,13 +2,13 @@
 <html lang="id">
 <head>
     @include('partials.head')
-    <title>@yield('title', 'Beranda') — ELID</title>
+    <title>@yield('title', 'Beranda') — Segel Prima</title>
 </head>
 <body>
 @php $klien = auth('klien')->user(); @endphp
 <header class="navbar">
     <div class="container">
-        <a href="{{ route('beranda') }}" class="logo"><span class="teks">ELID</span></a>
+        <a href="{{ route('beranda') }}" class="logo"><span class="teks">Segel Prima</span></a>
 
         <nav class="nav-menu" id="navMenu">
             <a href="{{ route('beranda') }}" class="{{ request()->routeIs('beranda', 'chatbot') ? 'aktif' : '' }}">Beranda</a>
@@ -64,8 +64,8 @@
 
 <footer class="footer-klien">
     <div class="container">
-        <p>PT Elid Inti Kemasan · Pemesanan seal tutup botol untuk perusahaan</p>
-        <a href="{{ \App\Services\WhatsApp::tautan('Halo ELID, saya ingin bertanya tentang pemesanan seal tutup botol.') }}" class="btn btn-wa btn-sm" target="_blank" rel="noopener">Tanya info lebih lanjut via WhatsApp</a>
+        <p>PT Segel Prima · Pemesanan seal tutup botol untuk perusahaan</p>
+        <a href="{{ \App\Services\WhatsApp::tautan('Halo Segel Prima, saya ingin bertanya tentang pemesanan seal tutup botol.') }}" class="btn btn-wa btn-sm" target="_blank" rel="noopener">Tanya info lebih lanjut via WhatsApp</a>
     </div>
 </footer>
 

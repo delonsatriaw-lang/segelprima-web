@@ -3,7 +3,7 @@
 
 @section('content')
     <h1 class="judul-halaman">Pembayaran</h1>
-    <p class="sub-halaman">Transfer ke rekening PT Elid Inti Kemasan sesuai faktur, lalu unggah bukti transfer.</p>
+    <p class="sub-halaman">Transfer ke rekening PT Segel Prima sesuai faktur, lalu unggah bukti transfer.</p>
 
     @if ($pesanan->pembayaranDitolak())
         <div class="alert alert-error">

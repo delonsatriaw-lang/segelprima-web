@@ -1,4 +1,4 @@
-# ELID — Aplikasi Pemesanan B2B PT Elid Inti Kemasan
+# Segel Prima — Aplikasi Pemesanan B2B PT Segel Prima
 
 Aplikasi pemesanan seal tutup botol untuk klien perusahaan, dibuat dengan **Laravel 12**, **HTML + CSS** (tanpa framework CSS)
 dan **MySQL**. Struktur database mengikuti *Class Diagram* (10 tabel + 5 tabel pilihan spesifikasi) dan tampilan mengikuti rancangan UI Figma (34 layar).
@@ -21,19 +21,19 @@ Chatbot terhubung ke **Ollama** (opsional) sesuai «External Service» pada clas
 
 ```bash
 composer install                 # 1. install library Laravel
-# 2. buat database kosong bernama "elid" di phpMyAdmin
+# 2. buat database kosong bernama "segel_prima" di phpMyAdmin
 php artisan migrate --seed       # 3. buat tabel + isi data contoh
 php artisan storage:link         # 4. agar foto produk, surat pemesanan, faktur, bukti transfer, & file laporan bisa diakses
 php artisan serve                # 5. jalankan, buka http://127.0.0.1:8000
 ```
 
-Pengaturan database ada di file **`.env`** (`DB_DATABASE=elid`, `DB_USERNAME=root`, `DB_PASSWORD=`).
+Pengaturan database ada di file **`.env`** (`DB_DATABASE=segel_prima`, `DB_USERNAME=root`, `DB_PASSWORD=`).
 Jika `.env` belum ada: salin `.env.example` menjadi `.env`, lalu `php artisan key:generate`.
 
 Mengulang database dari awal: `php artisan migrate:fresh --seed`
 
 Data awal hanya berisi admin, klien, master spesifikasi, produk, dan FAQ. **Pesanan, pembayaran, pengiriman, dan komplain dikosongkan** (terisi dari transaksi nyata).
-Pada database yang sudah berisi transaksi, kosongkan tanpa mengulang database: `php artisan elid:kosongkan-transaksi` (data & berkas unggahan terkait pesanan, pembayaran, komplain dihapus; produk, klien, FAQ, dan laporan tidak disentuh).
+Pada database yang sudah berisi transaksi, kosongkan tanpa mengulang database: `php artisan segelprima:kosongkan-transaksi` (data & berkas unggahan terkait pesanan, pembayaran, komplain dihapus; produk, klien, FAQ, dan laporan tidak disentuh).
 Stok produk jadi (kolom `stok` pada produk) berkurang otomatis saat pesanan dibuat dan kembali saat Admin membatalkan pesanan; Admin mengisi ulang stok di menu Kelola Produk.
 Produk dibentuk oleh **bahan + ukuran + warna** (satu kombinasi = satu produk) dan bernama otomatis, contoh `Aluminium foil 28 mm Abu-abu metalik`.
 **Metode penyegelan dan opsi cetak dipilih klien** di halaman detail produk saat memesan; Admin hanya mengelola daftarnya (menu Metode Penyegelan & Opsi Cetak) dan FAQ/chatbot ikut menyesuaikan.
@@ -46,9 +46,9 @@ Semua login lewat satu halaman: **http://127.0.0.1:8000/login**
 
 | Peran | Email | Kata sandi |
 |---|---|---|
-| Admin | admin@elid.test | password123 |
-| Klien (PT Sinar Botol Nusantara) | klien@elid.test | password123 |
-| Klien lain | majukemasan@elid.test, tirtajaya@elid.test, udberkah@elid.test | password123 |
+| Admin | admin@segelprima.test | password123 |
+| Klien (PT Sinar Botol Nusantara) | klien@segelprima.test | password123 |
+| Klien lain | majukemasan@segelprima.test, tirtajaya@segelprima.test, udberkah@segelprima.test | password123 |
 
 Klien baru juga bisa mendaftar sendiri di `/registrasi`.
 
@@ -58,12 +58,12 @@ Klien baru juga bisa mendaftar sendiri di `/registrasi`.
 1. Registrasi / login → Beranda (produk populer) → Produk (filter bahan, ukuran, warna + pencarian).
 2. Detail produk: pilih spesifikasi (bahan, ukuran, warna, metode penyegelan, opsi cetak) → sistem mencari produk dengan kombinasi tersebut.
 3. Tambah ke keranjang (minimal MOQ). **Harga tidak ditampilkan ke Klien** (katalog, detail produk, keranjang, checkout, konfirmasi); MOQ tetap tampil.
-4. Checkout → Periksa pesanan → Konfirmasi → nomor pesanan `EL-001`, status **Menunggu Penawaran**, dan **Surat Pemesanan (PDF)** `SP-EL-001` dibuat otomatis (tombol *Unduh Surat Pemesanan*).
-5. Admin menetapkan harga → status **Menunggu Pembayaran**, Klien mendapat notifikasi, harga/total tampil, dan **Faktur (PDF)** `INV-EL-001` dapat diunduh.
-6. Pembayaran: **Bayar via Transfer** → transfer ke rekening PT Elid Inti Kemasan sesuai faktur → unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) → status **Menunggu Verifikasi Pembayaran**. Bila ditolak, alasan tampil di detail pesanan dan bukti dapat diunggah ulang.
+4. Checkout → Periksa pesanan → Konfirmasi → nomor pesanan `SG-001`, status **Menunggu Harga**, dan **Surat Pemesanan (PDF)** `SP-SG-001` dibuat otomatis (tombol *Unduh Surat Pemesanan*).
+5. Admin menetapkan harga → status **Menunggu Pembayaran**, Klien mendapat notifikasi, harga/total tampil, dan **Faktur (PDF)** `INV-SG-001` dapat diunduh.
+6. Pembayaran: **Bayar via Transfer** → transfer ke rekening PT Segel Prima sesuai faktur → unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) → status **Menunggu Verifikasi Pembayaran**. Bila ditolak, alasan tampil di detail pesanan dan bukti dapat diunggah ulang.
 7. Pesanan saya → detail pesanan & info pengiriman → **Konfirmasi penerimaan**.
 8. Ajukan komplain (dengan bukti) → status komplain & tanggapan admin.
-9. Chatbot "Asisten ELID" (tombol bulat di kanan bawah) dan tombol **Tanya info lebih lanjut via WhatsApp** (footer, detail produk, detail pesanan, jendela chatbot).
+9. Chatbot "Asisten Segel Prima" (tombol bulat di kanan bawah) dan tombol **Tanya info lebih lanjut via WhatsApp** (footer, detail produk, detail pesanan, jendela chatbot).
 
 **Admin**
 1. Dashboard: pesanan baru, menunggu penawaran, menunggu verifikasi pembayaran, siap dikirim, komplain terbuka, penjualan bulan ini + grafik 6 bulan.
@@ -74,7 +74,7 @@ Klien baru juga bisa mendaftar sendiri di `/registrasi`.
 3. Kelola Pesanan:
    - status *Menunggu Penawaran*: unduh surat pemesanan, isi **Harga per pcs (sesuai keputusan Owner)** tiap baris (isian awal = `produk.harga`, harga acuan internal) → simpan → faktur terbit;
    - status *Menunggu Verifikasi Pembayaran*: periksa bukti transfer → **Setujui pembayaran** (→ Diproses) atau **Tolak** dengan alasan (→ kembali Menunggu Pembayaran);
-   - lalu Kelola Pengiriman (kurir internal ELID, tanggal kirim).
+   - lalu Kelola Pengiriman (kurir internal Segel Prima, tanggal kirim).
 4. Kelola Komplain (tanggapan + status) dan Kelola FAQ (sumber jawaban chatbot).
 5. Laporan Penjualan: pilih periode & format (PDF/Excel) → laporan tersimpan di tabel `laporan_penjualan` → unduh PDF/Excel.
 
@@ -111,7 +111,7 @@ Isi di `.env` (dibaca lewat `config/services.php`), lalu `php artisan config:cle
 ```
 BANK_NAMA="Nama Bank"
 BANK_NOMOR_REKENING="1234567890"
-BANK_ATAS_NAMA="PT Elid Inti Kemasan"
+BANK_ATAS_NAMA="PT Segel Prima"
 WHATSAPP_NUMBER="628123456789"      # format 62xxxxxxxxxx
 ```
 Rekening dicetak pada faktur dan tampil di halaman pembayaran Klien. Selama `WHATSAPP_NUMBER` masih placeholder, tombol WhatsApp membuka WhatsApp tanpa nomor tujuan.
@@ -155,10 +155,10 @@ app/Models/             → 15 model Eloquent
 app/Services/           → Keranjang (session) & Ollama (chatbot AI)
 database/migrations/    → 10 tabel + 5 tabel pilihan spesifikasi
 database/seeders/       → data contoh
-database/elid.sql       → skema SQL (alternatif import phpMyAdmin / lampiran laporan)
+database/segel_prima.sql       → skema SQL (alternatif import phpMyAdmin / lampiran laporan)
 public/css/style.css    → seluruh desain (HTML + CSS murni)
 public/js/app.js        → script kecil (menu, upload, chatbot)
-public/images/seal.svg  → ilustrasi seal ELID (foto produk bawaan)
+public/images/seal.svg  → ilustrasi seal Segel Prima (foto produk bawaan)
 resources/views/        → tampilan Blade (auth, klien, admin)
 routes/web.php          → daftar URL
 lang/id/validation.php  → pesan validasi Bahasa Indonesia
@@ -167,7 +167,7 @@ lang/id/validation.php  → pesan validasi Bahasa Indonesia
 ## 8. Masalah yang Sering Muncul
 
 - **Foto / bukti bayar / file laporan tidak tampil atau 404** → jalankan `php artisan storage:link`, dan pastikan `APP_URL` di `.env` sama dengan alamat di browser.
-- **`Unknown database 'elid'`** → buat dulu database `elid` di phpMyAdmin.
+- **`Unknown database 'segel_prima'`** → buat dulu database `segel_prima` di phpMyAdmin.
 - **Unduh PDF error `Class "Barryvdh\DomPDF\Facade\Pdf" not found`** → jalankan ulang `composer install`.
 - **Upload gagal untuk file besar** → naikkan `upload_max_filesize` & `post_max_size` di `php.ini` (mis. 10M).
 

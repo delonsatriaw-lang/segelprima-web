@@ -29,7 +29,7 @@
 <body>
 @php $klien = $pesanan->klien; @endphp
 <div class="kop">
-    <h1>PT Elid Inti Kemasan</h1>
+    <h1>PT Segel Prima</h1>
     <p>Produsen seal tutup botol</p>
 </div>
 
@@ -89,9 +89,9 @@
         <tr><td class="k">Atas nama</td><td>: {{ $bank['atas_nama'] }}</td></tr>
         <tr><td class="k">Jumlah transfer</td><td>: <strong>Rp {{ number_format($pesanan->total, 0, ',', '.') }}</strong></td></tr>
     </table>
-    <p style="margin:8px 0 0">Setelah transfer, unggah bukti transfer di halaman pesanan {{ $pesanan->nomor }} pada aplikasi ELID agar pembayaran dapat diverifikasi.</p>
+    <p style="margin:8px 0 0">Setelah transfer, unggah bukti transfer di halaman pesanan {{ $pesanan->nomor }} pada aplikasi Segel Prima agar pembayaran dapat diverifikasi.</p>
 </div>
 
-<p class="foot">Faktur ini dibuat otomatis oleh sistem ELID.</p>
+<p class="foot">Faktur ini dibuat otomatis oleh sistem Segel Prima.</p>
 </body>
 </html>

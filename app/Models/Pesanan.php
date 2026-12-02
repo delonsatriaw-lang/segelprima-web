@@ -100,13 +100,13 @@ class Pesanan extends Model
 
     /* ---------- Helper ---------- */
 
-    /** Nomor pesanan, contoh EL-001 */
+    /** Nomor pesanan, contoh SG-001 */
     public function getNomorAttribute(): string
     {
-        return 'EL-'.str_pad((string) $this->id_pesanan, 3, '0', STR_PAD_LEFT);
+        return 'SG-'.str_pad((string) $this->id_pesanan, 3, '0', STR_PAD_LEFT);
     }
 
-    /** Nomor surat pemesanan, contoh SP-EL-001 */
+    /** Nomor surat pemesanan, contoh SP-SG-001 */
     public function getNomorSuratAttribute(): string
     {
         return 'SP-'.$this->nomor;

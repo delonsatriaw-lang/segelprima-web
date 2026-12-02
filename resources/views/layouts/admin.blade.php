@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     @include('partials.head')
-    <title>@yield('title', 'Dashboard') — Admin ELID</title>
+    <title>@yield('title', 'Dashboard') — Admin Segel Prima</title>
 </head>
 <body>
 @php
@@ -30,7 +30,7 @@
 @endphp
 <div class="admin">
     <aside class="sidebar" id="sidebar">
-        <a href="{{ route('admin.dashboard') }}" class="logo terang"><span class="teks">ELID</span></a>
+        <a href="{{ route('admin.dashboard') }}" class="logo terang"><span class="teks">Segel Prima</span></a>
         <nav>
             @foreach ($menuAdmin as $m)
                 @if (isset($m['grup']))

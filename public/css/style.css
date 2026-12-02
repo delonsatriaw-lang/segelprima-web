@@ -1,5 +1,5 @@
 /* =========================================================
-   ELID — Aplikasi Pemesanan B2B PT Elid Inti Kemasan
+   Segel Prima — Aplikasi Pemesanan B2B PT Segel Prima
    Warna & tipografi mengikuti rancangan UI (Figma)
    ========================================================= */
 
@@ -138,7 +138,7 @@ p { margin: 0; }
 /* ---------------- Logo ---------------- */
 .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none !important; }
 .logo .bulat { width: 36px; height: 36px; border-radius: 50%; background: var(--hijau); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; }
-.logo .teks { font-weight: 700; font-size: 20px; color: var(--hijau-tua); }
+.logo .teks { font-weight: 700; font-size: 20px; color: var(--hijau-tua); white-space: nowrap; }
 .logo.terang .bulat { background: var(--hijau); }
 .logo.terang .teks { color: #fff; }
 

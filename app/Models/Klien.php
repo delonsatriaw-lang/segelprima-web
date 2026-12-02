@@ -110,7 +110,7 @@ class Klien extends Authenticatable
             }
 
             $this->forceFill([
-                'email' => 'dihapus-'.$this->id_klien.'-'.now()->timestamp.'@elid.invalid',
+                'email' => 'dihapus-'.$this->id_klien.'-'.now()->timestamp.'@segelprima.invalid',
                 'password' => Hash::make(Str::random(40)),
             ])->save();
 

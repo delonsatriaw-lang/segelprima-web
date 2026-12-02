@@ -33,13 +33,13 @@ class Notifikasi extends Model
 
     /**
      * ID pesanan yang dibahas notifikasi ini (null = notifikasi umum, mis. akun).
-     * Dibaca dari nomor pesanan (EL-004) pada judul/pesan, nomor komplain (KP-003), atau alamat tautan,
+     * Dibaca dari nomor pesanan (SG-004; notifikasi lama EL-004) pada judul/pesan, nomor komplain (KP-003), atau alamat tautan,
      * sehingga notifikasi lama pun ikut terkelompok tanpa perlu kolom baru di database.
      */
     public function idPesanan(array $petaKomplain = []): ?int
     {
         $teks = $this->judul.' '.$this->pesan;
-        if (preg_match('/\bEL-(\d+)\b/', $teks, $m)) {
+        if (preg_match('/\b(?:SG|EL)-(\d+)\b/', $teks, $m)) {
             return (int) $m[1];
         }
         if (preg_match('/\bKP-(\d+)\b/', $teks, $m) && isset($petaKomplain[(int) $m[1]])) {
@@ -77,7 +77,7 @@ class Notifikasi extends Model
             return (object) [
                 'kunci' => $id,
                 'id_pesanan' => $id ?: null,
-                'judul' => $id ? 'Pesanan EL-'.str_pad((string) $id, 3, '0', STR_PAD_LEFT) : 'Umum',
+                'judul' => $id ? 'Pesanan SG-'.str_pad((string) $id, 3, '0', STR_PAD_LEFT) : 'Umum',
                 'sub' => $id ? ($p ? $p->status_pesanan : 'Pesanan sudah tidak tersedia') : 'Notifikasi akun & lainnya',
                 'tautan' => $p ? $p->id_pesanan : null,
                 'belum' => $daftar->where('sudah_dibaca', false)->count(),

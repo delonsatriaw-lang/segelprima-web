@@ -10,7 +10,7 @@ class Pengiriman extends Model
     protected $primaryKey = 'id_pengiriman';
     public $timestamps = false;
 
-    public const KURIR = 'Kurir Internal ELID';
+    public const KURIR = 'Kurir Internal Segel Prima';
 
     protected $fillable = ['id_pesanan', 'ekspedisi', 'tanggal_kirim', 'tanggal_terima'];
 

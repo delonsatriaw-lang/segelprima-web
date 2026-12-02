@@ -90,7 +90,7 @@
                 </div>
             </form>
 
-            @php $pesanWa = 'Halo ELID, saya ingin bertanya tentang '.$produk->nama_produk.' ('.$produk->spesifikasi.').'; @endphp
+            @php $pesanWa = 'Halo Segel Prima, saya ingin bertanya tentang '.$produk->nama_produk.' ('.$produk->spesifikasi.').'; @endphp
             <a href="{{ \App\Services\WhatsApp::tautan($pesanWa) }}" id="tombolWa" class="btn btn-wa btn-block" style="margin-top:12px;max-width:460px"
                target="_blank" rel="noopener" data-basis="{{ \App\Services\WhatsApp::basis() }}" data-pesan="{{ $pesanWa }}">Tanya info lebih lanjut via WhatsApp</a>
         </div>

@@ -39,7 +39,7 @@ class ManajerChatbotController extends Controller
     private const BUKAN_CARA_PESAN = ['minimal', 'minimum', 'moq', 'batal', 'batalin', 'batalkan', 'membatalkan', 'pembatalan', 'cancel', 'komplain', 'lama', 'kapan', 'status', 'lacak', 'kirim', 'pengiriman', 'bayar', 'pembayaran', 'transfer', 'harga', 'biaya', 'refund', 'logo'];
 
     /**
-     * Barang yang TIDAK dijual ELID. Bila ditanyakan (tanpa menyebut seal), chatbot menjawab sopan bahwa ELID hanya menjual seal tutup botol.
+     * Barang yang TIDAK dijual Segel Prima. Bila ditanyakan (tanpa menyebut seal), chatbot menjawab sopan bahwa Segel Prima hanya menjual seal tutup botol.
      * Kata ditulis dalam bentuk dasar; dicocokkan per kata utuh.
      */
     private const BUKAN_PRODUK = [
@@ -66,15 +66,15 @@ class ManajerChatbotController extends Controller
 
     private const SAPAAN = 'Halo! Ada yang bisa saya bantu soal seal tutup botol?';
     private const TIDAK_TAHU = 'Maaf, saya belum dapat menjawab itu.';
-    private const PESAN_WA_HARGA = 'Halo ELID, saya ingin menanyakan harga seal tutup botol.';
-    private const PESAN_WA_UMUM = 'Halo ELID, saya ingin bertanya tentang seal tutup botol.';
+    private const PESAN_WA_HARGA = 'Halo Segel Prima, saya ingin menanyakan harga seal tutup botol.';
+    private const PESAN_WA_UMUM = 'Halo Segel Prima, saya ingin bertanya tentang seal tutup botol.';
     private const MAKS_RIWAYAT = 30;
 
     private const KATA_UMUM = [
         'apa', 'apakah', 'yang', 'untuk', 'dan', 'atau', 'saja', 'ada', 'bisa', 'dengan', 'di', 'ke', 'dari',
         'saya', 'kami', 'mau', 'ingin', 'berapa', 'bagaimana', 'gimana', 'cara', 'ini', 'itu', 'tidak',
         'nya', 'pak', 'bu', 'kak', 'min', 'admin', 'tolong', 'mohon', 'info', 'tanya', 'dong', 'ya', 'kah',
-        'seal', 'botol', 'tutup', 'elid', 'kalau', 'jika', 'gimana', 'kapan', 'sih', 'deh', 'apa', 'halo', 'hai', 'pakai', 'yang',
+        'seal', 'botol', 'tutup', 'segel', 'prima', 'kalau', 'jika', 'gimana', 'kapan', 'sih', 'deh', 'apa', 'halo', 'hai', 'pakai', 'yang',
     ];
 
     /**
@@ -88,20 +88,20 @@ class ManajerChatbotController extends Controller
         .'jadi pastikan semua masalah (mis. barang rusak, kurang, atau tidak sesuai) dituliskan sekaligus. '
         .'Admin akan meninjau lalu memproses atau menolak komplain beserta keterangannya. Komplain yang diproses diselesaikan dengan pengembalian dana (bukti transfer dapat dilihat di menu Komplain) atau pengiriman ulang barang pengganti; status dan keterangannya dapat dipantau di menu Komplain.';
 
-    /** Kota/wilayah yang dilayani pengiriman (kurir internal ELID) */
+    /** Kota/wilayah yang dilayani pengiriman (kurir internal Segel Prima) */
     private const WILAYAH_JABODETABEK = ['jabodetabek', 'jakarta', 'jkt', 'bogor', 'depok', 'tangerang', 'tangsel', 'bekasi', 'cikarang', 'cibubur', 'serpong', 'bsd', 'cileungsi', 'cibinong'];
 
     /**
-     * Fakta layanan ELID yang SELALU dikirim ke AI (sesuai aturan yang berlaku di aplikasi),
+     * Fakta layanan Segel Prima yang SELALU dikirim ke AI (sesuai aturan yang berlaku di aplikasi),
      * agar AI tidak mengarang dan dapat menjawab pertanyaan lanjutan apa pun tentang alur layanan.
      */
-    private const FAKTA_LAYANAN = "FAKTA LAYANAN ELID (benar dan berlaku; gunakan untuk menjawab):\n"
+    private const FAKTA_LAYANAN = "FAKTA LAYANAN Segel Prima (benar dan berlaku; gunakan untuk menjawab):\n"
         ."- Klien: khusus perusahaan (B2B). Daftar akun dengan data perusahaan, NPWP/NIB, alamat lengkap + patokan, lalu WAJIB verifikasi email sebelum dapat memesan. Link reset password berlaku 60 menit.\n"
         ."- Produk: hanya seal tutup botol; produk = bahan + ukuran (diameter) + warna. Metode penyegelan: induction sealing atau pressure sensitive. Opsi cetak: polos atau cetak logo 1 warna (logo PNG/JPG/JPEG maks. 2 MB). Jumlah pesanan minimal sesuai MOQ.\n"
         ."- Keranjang: klien mencentang produk yang ingin di-checkout; produk yang tidak dicentang tetap tersimpan di keranjang.\n"
         ."- Alur pesanan: Checkout & konfirmasi -> surat pemesanan (PDF) otomatis -> status Menunggu Harga (tim menetapkan harga sesuai keputusan Owner) -> faktur terbit, status Menunggu Pembayaran -> klien transfer bank sesuai faktur dan unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) -> Menunggu Verifikasi Pembayaran -> Diproses (bila bukti ditolak: Pembayaran Ditolak, klien unggah ulang bukti yang benar) -> Dikirim -> Diterima -> Selesai.\n"
         ."- Waktu: pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu dikirim.\n"
-        ."- Pengiriman: HANYA melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Diantar langsung oleh kurir internal ELID, tanpa ekspedisi dan tanpa nomor resi. Alamat di luar Jabodetabek belum dapat dilayani; untuk konsultasi, klien dapat menghubungi WhatsApp kami. Jangan menyebut tarif ongkos kirim; rincian biaya tercantum dalam faktur.\n"
+        ."- Pengiriman: HANYA melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi). Diantar langsung oleh kurir internal Segel Prima, tanpa ekspedisi dan tanpa nomor resi. Alamat di luar Jabodetabek belum dapat dilayani; untuk konsultasi, klien dapat menghubungi WhatsApp kami. Jangan menyebut tarif ongkos kirim; rincian biaya tercantum dalam faktur.\n"
         ."- Penerimaan: setelah barang sampai, klien menekan konfirmasi pesanan diterima di halaman pesanan (status menjadi Selesai). Bila tidak dikonfirmasi, pesanan otomatis Selesai 3 hari setelah barang diterima. Bila barang belum diterima atau bermasalah, ajukan komplain.\n"
         ."- Pembatalan: SEBELUM mengunggah bukti transfer (status Menunggu Harga, Menunggu Pembayaran, atau Pembayaran Ditolak) pesanan dapat dibatalkan tanpa biaya. SETELAH pembayaran diverifikasi (status Diproses, belum dikirim) pesanan dapat dibatalkan dengan pengembalian dana paling lambat 1x24 jam (klien menerima email). TIDAK dapat dibatalkan saat bukti transfer sedang diverifikasi (Menunggu Verifikasi Pembayaran) maupun setelah dikirim. Pembatalan lewat tombol Batalkan pesanan dengan alasan.\n"
         ."- Komplain: dari halaman detail pesanan atau menu Komplain, dengan bukti foto/berkas (JPG/JPEG/PNG/PDF maks. 5 MB). Setiap pesanan hanya dapat dikomplain SATU KALI. Status komplain: Diajukan -> Diproses (atau Ditolak) -> Selesai, beserta keterangan admin. Penyelesaian komplain yang diproses: pengembalian dana (refund, admin mengunggah bukti transfer) atau pengiriman ulang barang pengganti oleh kurir internal.\n"
@@ -213,7 +213,7 @@ class ManajerChatbotController extends Controller
     {
         $q = $this->normal($pertanyaan);
         $ada = fn (array $daftar) => $this->adaKata($q, $daftar) !== null;
-        $wa = WhatsApp::tautan('Hello ELID, I would like to ask about bottle cap seals.');
+        $wa = WhatsApp::tautan('Hello Segel Prima, I would like to ask about bottle cap seals.');
         $baku = fn (string $teks) => ['jawaban' => $teks, 'jenis' => 'biasa', 'sumber' => 'baku'];
         $sebutSeal = $ada(['seal', 'seals', 'liner', 'liners', 'foil', 'induction', 'pressure', 'pulp']);
         $tanyaHarga = $ada(['price', 'prices', 'pricing', 'cost', 'costs', 'how much', 'discount', 'cheap', 'quote', 'quotation', 'rate']);
@@ -233,17 +233,17 @@ class ManajerChatbotController extends Controller
         if (! $sebutSeal && ! $ada(['bottle', 'bottles', 'cap', 'caps', 'jar', 'container', 'packaging', 'suitable', 'fit', 'use']) && ($barang = $this->adaKata($q, $bukan))) {
             $barang = ['t shirt' => 't-shirts', 't shirts' => 't-shirts', 'tshirt' => 't-shirts', 'shirt' => 'shirts', 'shoe' => 'shoes', 'bag' => 'bags', 'phone' => 'phones', 'laptop' => 'laptops', 'car' => 'cars', 'toy' => 'toys', 'book' => 'books', 'snack' => 'snacks', 'drink' => 'drinks'][$barang] ?? $barang;
 
-            return $baku('Sorry, ELID does not sell '.$barang.'. PT Elid Inti Kemasan only supplies bottle cap seals (aluminium foil, pulp board paper, and plastic) '
+            return $baku('Sorry, Segel Prima does not sell '.$barang.'. PT Segel Prima only supplies bottle cap seals (aluminium foil, pulp board paper, and plastic) '
                 .'for companies\' packaging needs. Is there anything I can help you with about bottle cap seals?');
         }
         if (! $sebutSeal && $ada(['bottle', 'bottles', 'cap', 'caps', 'lid', 'lids']) && $ada(['sell', 'selling', 'buy', 'price', 'supply', 'produce', 'have'])) {
-            return $baku('Sorry, ELID does not sell bottles or bottle caps. We only supply seals, the thin sealing layer placed under the bottle cap '
+            return $baku('Sorry, Segel Prima does not sell bottles or bottle caps. We only supply seals, the thin sealing layer placed under the bottle cap '
                 .'(aluminium foil, pulp board paper, and plastic). Is there anything I can help you with about seals?');
         }
         if ($ada(['other', 'else', 'besides', 'apart from', 'what do you sell', 'what products', 'which products', 'product range', 'catalog', 'catalogue'])
             && ! $ada(['size', 'sizes', 'color', 'colors', 'colour', 'colours', 'material', 'materials', 'method', 'methods', 'logo', 'payment', 'pay',
                 'ship', 'shipping', 'deliver', 'delivery', 'city', 'cities', 'country', 'countries', 'area', 'areas', 'island', 'courier'])) {
-            return $baku('ELID only sells bottle cap seals; we have no other products. Seals are available in '.$daftar(\App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan'))
+            return $baku('Segel Prima only sells bottle cap seals; we have no other products. Seals are available in '.$daftar(\App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan'))
                 .($ukuran->isNotEmpty() ? ', in diameters of '.$ukuran->join(', ').' mm,' : ',')
                 .' with induction sealing or pressure sensitive methods, plain or with a 1-color logo print. See all options in the Products menu.');
         }
@@ -299,7 +299,7 @@ class ManajerChatbotController extends Controller
         // Harga & pembayaran
         if ($tanyaHarga) {
             return $baku('Prices are confirmed by our team after you submit an order. You can place an order and wait for our price quotation, '
-                .'or ask us directly via WhatsApp: '.WhatsApp::tautan('Hello ELID, I would like to ask about bottle cap seal prices.'));
+                .'or ask us directly via WhatsApp: '.WhatsApp::tautan('Hello Segel Prima, I would like to ask about bottle cap seal prices.'));
         }
         if ($ada(['pay', 'payment', 'payments', 'transfer', 'invoice', 'cod', 'cash on delivery', 'installment', 'installments', 'credit card', 'qris', 'e-wallet', 'ewallet', 'paypal'])) {
             $lain = $ada(['cod', 'cash on delivery', 'installment', 'installments', 'credit card', 'qris', 'e-wallet', 'ewallet', 'paypal'])
@@ -312,7 +312,7 @@ class ManajerChatbotController extends Controller
         // Cara memesan
         if ($ada(['how', 'steps', 'step', 'process', 'procedure', 'guide', 'tutorial', 'flow', 'system']) && $ada(['order', 'ordering', 'buy', 'buying', 'purchase', 'checkout', 'place an order'])
             && ! $ada(['minimum', 'moq', 'long', 'when', 'track', 'status', 'cancel', 'pay', 'payment', 'ship', 'shipping', 'delivery'])) {
-            return $baku("Here is how to order seals at ELID:\n"
+            return $baku("Here is how to order seals at Segel Prima:\n"
                 ."1. Log in or register, then verify your email.\n"
                 ."2. Open the Products menu and choose a product by material, size (diameter), and color.\n"
                 ."3. Choose the sealing method and print option. If you choose a logo print, upload your logo file.\n"
@@ -320,12 +320,12 @@ class ManajerChatbotController extends Controller
                 ."5. Open the Cart, click Checkout, check the shipping address, and confirm the order. An order letter (PDF) is created automatically and sent to your email.\n"
                 ."6. Wait for our price quotation. Once the price is set, the invoice is sent to your email and shown on the order page.\n"
                 ."7. Transfer the invoice total, then upload the transfer proof on the order detail page.\n"
-                ."8. After the payment is verified, your order is processed and delivered by ELID's in-house courier. Confirm receipt once it arrives.");
+                ."8. After the payment is verified, your order is processed and delivered by Segel Prima's in-house courier. Confirm receipt once it arrives.");
         }
 
         // Pengiriman
         if ($ada(['tracking', 'tracking number', 'courier', 'expedition', 'logistics', 'carrier', 'dhl', 'fedex', 'jne'])) {
-            return $baku('Orders are delivered directly by ELID\'s in-house courier, so there is no third-party courier or tracking number. '
+            return $baku('Orders are delivered directly by Segel Prima\'s in-house courier, so there is no third-party courier or tracking number. '
                 .'You can see the delivery status on the "Pesanan Saya" (My Orders) page, and we email you when the order is shipped and when it has arrived.');
         }
         if ($ada(['status', 'track', 'where is my order', 'not arrived', 'not received', 'late', 'delayed'])) {
@@ -333,11 +333,11 @@ class ManajerChatbotController extends Controller
                 .'If your order is late, please contact us via WhatsApp: '.$wa);
         }
         if ($ada(['outside', 'other city', 'other cities', 'abroad', 'international', 'overseas', 'area', 'region', 'coverage', 'deliver to', 'ship to', 'send to', 'shipping area', 'jabodetabek', 'jakarta'])) {
-            return $baku('We currently deliver only within Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi), directly by ELID\'s in-house courier, without a third-party courier or tracking number. '
+            return $baku('We currently deliver only within Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi), directly by Segel Prima\'s in-house courier, without a third-party courier or tracking number. '
                 .'Orders are processed in about 2-5 working days after the payment is verified. For needs outside Jabodetabek, please consult us via WhatsApp: '.$wa);
         }
         if ($ada(['how long', 'delivery time', 'shipping time', 'lead time', 'production time', 'when will', 'days'])) {
-            return $baku('Orders are processed within 2–5 working days after the payment is received, then delivered directly by ELID\'s in-house courier.');
+            return $baku('Orders are processed within 2–5 working days after the payment is received, then delivered directly by Segel Prima\'s in-house courier.');
         }
 
         // MOQ
@@ -347,7 +347,7 @@ class ManajerChatbotController extends Controller
             $awal = $angkaPcs !== null && $angkaPcs < $moq ? 'Sorry, an order of '.number_format($angkaPcs).' pcs is below the minimum order quantity. ' : '';
 
             return $baku($awal.'The minimum order quantity (MOQ) starts from '.number_format($moq).' pcs per product; the exact number is shown on each product page. '
-                .'ELID serves business (B2B) orders and does not sell at retail.');
+                .'Segel Prima serves business (B2B) orders and does not sell at retail.');
         }
 
         // Ukuran
@@ -383,7 +383,7 @@ class ManajerChatbotController extends Controller
 
         // Kontak, alamat, jam operasional (sebelum "what is" agar "what is your whatsapp number" tidak tertukar)
         if ($ada(['address', 'location', 'office', 'factory', 'whatsapp', 'phone', 'contact', 'call', 'opening hours', 'business hours', 'open', 'customer service'])) {
-            return $baku('For our address, business hours, or to talk directly with the ELID team, please contact us via WhatsApp: '.$wa);
+            return $baku('For our address, business hours, or to talk directly with the Segel Prima team, please contact us via WhatsApp: '.$wa);
         }
 
         // Pengertian / fungsi seal
@@ -453,7 +453,7 @@ class ManajerChatbotController extends Controller
 
     /**
      * Topik yang sering ditanyakan klien, dicocokkan dengan kata kunci (urutan menentukan prioritas).
-     * Jawaban disusun sesuai alur aplikasi ELID agar tidak tertukar dengan FAQ lain.
+     * Jawaban disusun sesuai alur aplikasi Segel Prima agar tidak tertukar dengan FAQ lain.
      */
     private function jawabanNiat(string $pertanyaan): ?string
     {
@@ -465,7 +465,7 @@ class ManajerChatbotController extends Controller
 
         // Menjual botol / tutup botol (bukan seal)
         if (! $sebutSeal && $ada(['botol', 'tutup']) && $ada(['jual', 'menjual', 'jualan', 'beli', 'harga', 'sedia', 'menyediakan', 'produksi'])) {
-            return 'Mohon maaf, ELID tidak menjual botol maupun tutup botolnya. Kami hanya menyediakan seal, yaitu lapisan segel '
+            return 'Mohon maaf, Segel Prima tidak menjual botol maupun tutup botolnya. Kami hanya menyediakan seal, yaitu lapisan segel '
                 .'yang dipasang di bawah tutup botol (bahan aluminium foil, kertas pulp board, dan plastik). Ada yang bisa saya bantu seputar seal?';
         }
 
@@ -476,14 +476,14 @@ class ManajerChatbotController extends Controller
             return $this->jawabanDaftarProduk();
         }
 
-        // Produk lain selain seal / ELID menjual apa saja
+        // Produk lain selain seal / Segel Prima menjual apa saja
         if ($ada(['selain', 'lain', 'lainnya', 'apa saja', 'apa aja', 'jual apa', 'menjual apa', 'produk apa', 'barang apa'])
             && $ada(['produk', 'jual', 'menjual', 'jualan', 'barang', 'sedia', 'menyediakan', 'tersedia'])
             && ! $ada(['bahan', 'ukuran', 'diameter', 'warna', 'metode', 'penyegelan', 'opsi', 'cetak', 'logo', 'pembayaran', 'bayar', 'kirim', 'pengiriman'])) {
             $bahan = \App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan')->join(', ', ' dan ') ?: 'aluminium foil, kertas pulp board, dan plastik';
             $ukuran = Produk::aktif()->orderBy('ukuran_mm')->pluck('ukuran_mm')->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, ',', ''), '0'), ','))->unique()->join(', ');
 
-            return 'ELID hanya menjual seal tutup botol, tidak ada produk lain. Seal tersedia dalam bahan '.Str::lower($bahan)
+            return 'Segel Prima hanya menjual seal tutup botol, tidak ada produk lain. Seal tersedia dalam bahan '.Str::lower($bahan)
                 .($ukuran !== '' ? ', ukuran (diameter) '.$ukuran.' mm,' : ',')
                 .' dengan metode penyegelan induction sealing atau pressure sensitive, serta pilihan polos atau cetak logo 1 warna. '
                 .'Lihat semua pilihan di menu Produk.';
@@ -509,14 +509,14 @@ class ManajerChatbotController extends Controller
         }
         if ($ada(['email', 'surel']) && $ada(['tidak masuk', 'belum masuk', 'ga masuk', 'gak masuk', 'nggak masuk', 'tidak sampai', 'belum sampai',
             'tidak terima', 'belum terima', 'tidak dapat', 'belum dapat', 'tidak ada', 'belum ada']) && ! $ada(['verifikasi', 'konfirmasi', 'aktivasi'])) {
-            return 'Email dari ELID (verifikasi akun, surat pemesanan, faktur, status pesanan, dan balasan komplain) dikirim ke email yang terdaftar di akun Anda. '
+            return 'Email dari Segel Prima (verifikasi akun, surat pemesanan, faktur, status pesanan, dan balasan komplain) dikirim ke email yang terdaftar di akun Anda. '
                 .'Bila belum terlihat, periksa folder Spam/Promosi dan pastikan alamat email di akun sudah benar. Untuk email verifikasi, masuk ke akun lalu klik '
                 .'"Kirim ulang email verifikasi". Semua informasi pesanan juga tetap dapat dilihat di menu Pesanan Saya.';
         }
         if ($ada(['kapan', 'berapa lama', 'estimasi']) && $ada(['barang', 'pesanan', 'paket', 'seal', 'order'])
             && $ada(['sampai', 'datang', 'masuk', 'tiba', 'dikirim', 'diterima', 'diantar', 'kirim'])) {
             $faqKirim = Faq::aktif()->where('kategori_faq', 'Pengiriman')->value('jawaban')
-                ?: 'Pesanan diproses setelah pembayaran diterima, lalu diantar langsung oleh kurir internal ELID.';
+                ?: 'Pesanan diproses setelah pembayaran diterima, lalu diantar langsung oleh kurir internal Segel Prima.';
 
             return $faqKirim.' Status terbaru pesanan dapat dilihat di menu Pesanan Saya, dan kami mengirim email saat pesanan dikirim dan saat sudah sampai.';
         }
@@ -567,7 +567,7 @@ class ManajerChatbotController extends Controller
 
         // Status, resi, kurir, wilayah
         if ($ada(['resi', 'nomor resi', 'no resi', 'ekspedisi', 'kurir', 'jne', 'jnt', 'j t', 'sicepat', 'anteraja', 'pos indonesia', 'gojek', 'grab'])) {
-            return 'Pesanan diantar langsung oleh kurir internal ELID, sehingga tidak menggunakan ekspedisi dan tidak ada nomor resi. '
+            return 'Pesanan diantar langsung oleh kurir internal Segel Prima, sehingga tidak menggunakan ekspedisi dan tidak ada nomor resi. '
                 .'Status pengiriman dapat dilihat di halaman Pesanan Saya, dan kami mengirim email saat pesanan dikirim dan saat pesanan sudah sampai.';
         }
         $kotaLain = $ada(['bandung', 'surabaya', 'semarang', 'yogyakarta', 'jogja', 'solo', 'malang', 'medan', 'makassar', 'bali', 'denpasar', 'palembang',
@@ -578,17 +578,17 @@ class ManajerChatbotController extends Controller
                 ? 'Mohon maaf, saat ini pengiriman belum menjangkau '.Str::title($kotaLain).'. '
                 : ($ada(self::WILAYAH_JABODETABEK) ? 'Bisa, wilayah tersebut termasuk area pengiriman kami. ' : '');
 
-            return $awal.'Pengiriman ELID hanya melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi) dan diantar langsung oleh kurir internal ELID, '
+            return $awal.'Pengiriman Segel Prima hanya melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi) dan diantar langsung oleh kurir internal Segel Prima, '
                 .'tanpa ekspedisi dan tanpa nomor resi. Pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi. '
                 .'Untuk kebutuhan di luar Jabodetabek, silakan konsultasikan via WhatsApp: '.$wa();
         }
         if ($ada(['ongkir', 'ongkos kirim', 'biaya kirim', 'biaya pengiriman', 'gratis ongkir', 'free ongkir'])) {
-            return 'Pengiriman di wilayah Jabodetabek dilakukan oleh kurir internal ELID. Rincian biaya pesanan tercantum dalam faktur setelah harga ditetapkan tim kami. '
+            return 'Pengiriman di wilayah Jabodetabek dilakukan oleh kurir internal Segel Prima. Rincian biaya pesanan tercantum dalam faktur setelah harga ditetapkan tim kami. '
                 .'Untuk pertanyaan biaya lebih lanjut, hubungi kami via WhatsApp: '.$wa();
         }
         if ($ada(['berapa lama', 'kapan sampai', 'kapan dikirim', 'lama pengiriman', 'lama kirim', 'estimasi', 'berapa hari'])
             && ! $ada(['verifikasi', 'refund', 'dana', 'bayar', 'pembayaran', 'penawaran', 'harga', 'komplain', 'tanggapan', 'email', 'reset'])) {
-            return 'Pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu diantar langsung oleh kurir internal ELID ke alamat Anda di Jabodetabek. '
+            return 'Pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu diantar langsung oleh kurir internal Segel Prima ke alamat Anda di Jabodetabek. '
                 .'Status pesanan dapat dipantau di menu Pesanan, dan kami mengirim email saat pesanan dikirim dan saat sudah sampai.';
         }
         if ($ada(['sudah sampai', 'udah sampai', 'sudah datang', 'udah datang', 'konfirmasi terima', 'konfirmasi penerimaan', 'pesanan diterima', 'selesai otomatis', 'tandai selesai'])) {
@@ -610,7 +610,7 @@ class ManajerChatbotController extends Controller
                 : '';
 
             return $awal.'Minimal pemesanan (MOQ) mulai '.number_format($moq, 0, ',', '.').' pcs per produk; angka pastinya tertera di halaman detail produk. '
-                .'ELID melayani pemesanan untuk perusahaan (B2B) dan tidak melayani pembelian eceran.';
+                .'Segel Prima melayani pemesanan untuk perusahaan (B2B) dan tidak melayani pembelian eceran.';
         }
 
         // Ukuran tertentu (mis. "ada ukuran 50 mm?")
@@ -667,7 +667,7 @@ class ManajerChatbotController extends Controller
 
         // Kontak, alamat, jam operasional
         if ($ada(['alamat', 'lokasi', 'kantor', 'pabrik', 'gudang', 'whatsapp', 'wa', 'telepon', 'telpon', 'nomor telepon', 'kontak', 'hubungi', 'cs', 'customer service', 'jam operasional', 'jam kerja', 'jam buka', 'buka jam', 'operasional'])) {
-            return 'Untuk alamat, jam operasional, atau berbicara langsung dengan tim ELID, silakan hubungi kami via WhatsApp: '.$wa();
+            return 'Untuk alamat, jam operasional, atau berbicara langsung dengan tim Segel Prima, silakan hubungi kami via WhatsApp: '.$wa();
         }
 
         return null;
@@ -717,7 +717,7 @@ class ManajerChatbotController extends Controller
 
     private function jawabanTidakCocok(string $barang): string
     {
-        return 'Seal ELID dirancang khusus untuk menyegel mulut botol atau wadah (dipasang di bawah tutup botol agar isi tidak bocor dan tetap higienis), '
+        return 'Seal Segel Prima dirancang khusus untuk menyegel mulut botol atau wadah (dipasang di bawah tutup botol agar isi tidak bocor dan tetap higienis), '
             .'jadi tidak cocok dan tidak dirancang untuk '.$barang.'. Seal dapat dipakai untuk botol atau jar berisi apa pun, misalnya madu, minyak, '
             .'minuman, obat, atau kosmetik, selama ukurannya sesuai diameter mulut botol. Ada kemasan botol yang ingin Anda segel?';
     }
@@ -732,20 +732,20 @@ class ManajerChatbotController extends Controller
 
         $baris = $produk->values()->map(fn ($p, $i) => ($i + 1).'. '.$this->barisProduk($p))->join("\n");
 
-        return 'Berikut seluruh produk seal ELID saat ini ('.$produk->count()." produk):\n".$baris
+        return 'Berikut seluruh produk seal Segel Prima saat ini ('.$produk->count()." produk):\n".$baris
             ."\nSetiap produk dapat dipesan dengan metode induction sealing atau pressure sensitive, polos atau cetak logo 1 warna. Detailnya ada di menu Produk.";
     }
 
     private function jawabanCocokIsi(string $isi): string
     {
-        return 'Bisa. Seal ELID dapat dipakai untuk botol atau jar berisi '.$isi.', selama ukuran seal sesuai diameter mulut botolnya. '
+        return 'Bisa. Seal Segel Prima dapat dipakai untuk botol atau jar berisi '.$isi.', selama ukuran seal sesuai diameter mulut botolnya. '
             .'Untuk isi cair atau berminyak, seal aluminium foil dengan metode induction sealing paling rapat dan tahan bocor; '
             .'pressure sensitive lebih praktis karena tidak memerlukan mesin. Pilih ukuran dan bahan di menu Produk.';
     }
 
     private function jawabanBukanProduk(string $barang): string
     {
-        return 'Mohon maaf, ELID tidak menjual '.$barang.'. PT Elid Inti Kemasan hanya menyediakan seal tutup botol '
+        return 'Mohon maaf, Segel Prima tidak menjual '.$barang.'. PT Segel Prima hanya menyediakan seal tutup botol '
             .'(bahan aluminium foil, kertas pulp board, dan plastik) untuk kebutuhan kemasan perusahaan. '
             .'Ada yang bisa saya bantu seputar seal tutup botol, misalnya bahan, ukuran, atau cara memesan?';
     }
@@ -762,7 +762,7 @@ class ManajerChatbotController extends Controller
 
     private function jawabanCaraPesan(): string
     {
-        return "Berikut langkah-langkah memesan seal di ELID:\n"
+        return "Berikut langkah-langkah memesan seal di Segel Prima:\n"
             ."1. Masuk atau daftar akun, lalu verifikasi email Anda.\n"
             ."2. Buka menu Produk dan pilih produk sesuai bahan, ukuran (diameter), dan warna.\n"
             ."3. Pilih metode penyegelan dan opsi cetak. Bila memilih cetak logo, unggah file logo Anda.\n"
@@ -770,7 +770,7 @@ class ManajerChatbotController extends Controller
             ."5. Buka Keranjang, klik Checkout, periksa alamat pengiriman, lalu konfirmasi pesanan. Surat pemesanan (PDF) dibuat otomatis dan dikirim ke email Anda.\n"
             ."6. Tunggu harga dari tim kami. Setelah harga ditetapkan, faktur dikirim ke email dan tampil di halaman pesanan.\n"
             ."7. Transfer sesuai total faktur, lalu unggah bukti transfer di halaman detail pesanan.\n"
-            ."8. Setelah pembayaran diverifikasi, pesanan diproses dan dikirim oleh kurir internal ELID. Konfirmasi penerimaan setelah barang sampai.";
+            ."8. Setelah pembayaran diverifikasi, pesanan diproses dan dikirim oleh kurir internal Segel Prima. Konfirmasi penerimaan setelah barang sampai.";
     }
 
     /** Pertanyaan soal harga (maks. 20 kata) */
@@ -958,7 +958,7 @@ class ManajerChatbotController extends Controller
             return $this->jawabanInggris($pertanyaan);
         }
 
-        // Menanyakan barang yang tidak dijual ELID (mis. "berapa harga baju?") atau
+        // Menanyakan barang yang tidak dijual Segel Prima (mis. "berapa harga baju?") atau
         // apakah seal cocok dipakai untuk benda itu (mis. "cocok buat sepatu?")
         // Menanyakan kecocokan seal: untuk isi botol (minyak, madu, obat) -> cocok; untuk benda lain (sepatu, baju) -> tidak cocok
         $q = $this->normal($pertanyaan);
@@ -972,7 +972,7 @@ class ManajerChatbotController extends Controller
             }
         }
 
-        // "ELID tidak menjual X" hanya bila klien memang ingin membeli / menanyakan harga atau ketersediaan X.
+        // "Segel Prima tidak menjual X" hanya bila klien memang ingin membeli / menanyakan harga atau ketersediaan X.
         // "cara bikin sepatu", "resep kue", dll. adalah pertanyaan di luar topik: diserahkan ke AI (dijawab sopan sesuai cakupan).
         $niatBeli = $this->adaKata($q, ['jual', 'menjual', 'jualan', 'beli', 'membeli', 'harga', 'berapa', 'sedia', 'menyediakan', 'tersedia', 'ada',
             'punya', 'pesan', 'memesan', 'order', 'stok', 'ready', 'produksi', 'memproduksi', 'bikin', 'buat', 'membuat', 'terima'])
@@ -1022,9 +1022,9 @@ class ManajerChatbotController extends Controller
             $relevan = $this->cariFAQProduk($pertanyaan);
             $jawaban = $this->ollama->kirimPrompt(
                 $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk'], $acuan),
-                'Anda adalah Asisten ELID, layanan pelanggan PT Elid Inti Kemasan (produsen seal tutup botol untuk klien perusahaan). '
+                'Anda adalah Asisten Segel Prima, layanan pelanggan PT Segel Prima (produsen seal tutup botol untuk klien perusahaan). '
                 .'Jawab dengan ramah dan singkat (maksimal 5 kalimat, kecuali menyampaikan langkah-langkah). '
-                .'Bila ada INFORMASI RESMI di konteks, itu adalah aturan aplikasi ELID yang WAJIB diikuti: pakai faktanya, jangan bertentangan, '
+                .'Bila ada INFORMASI RESMI di konteks, itu adalah aturan aplikasi Segel Prima yang WAJIB diikuti: pakai faktanya, jangan bertentangan, '
                 .'tetapi sesuaikan kalimatnya agar benar-benar menjawab pertanyaan klien (jangan sekadar menyalin bila tidak nyambung). '
                 .'SELALU jawab dalam bahasa yang sama dengan bahasa PERTANYAAN KLIEN, bahasa apa pun itu (Indonesia, Inggris, Jawa, Sunda, Mandarin, Jepang, Korea, Arab, Spanyol, dll.), '
                 .'walaupun konteks di bawah ditulis dalam bahasa Indonesia; terjemahkan isi konteks bila perlu. '
@@ -1039,13 +1039,13 @@ class ManajerChatbotController extends Controller
                 .'Jangan mengarang stok atau kebijakan perusahaan yang tidak ada di konteks. '
                 .'Pembayaran HANYA lewat transfer bank sesuai faktur yang diterbitkan setelah harga dikonfirmasi; bukti transfer diunggah di halaman pesanan untuk diverifikasi tim kami. '
                 .'JANGAN menyebut Midtrans, virtual account, e-wallet, QRIS, kartu kredit, atau nama bank dan nomor rekening tertentu. '
-                .'Seal ELID dapat dipakai untuk botol berisi apa pun (madu, minyak goreng, minuman, wine/anggur, obat, kosmetik, bahan kimia, dll.) '
+                .'Seal Segel Prima dapat dipakai untuk botol berisi apa pun (madu, minyak goreng, minuman, wine/anggur, obat, kosmetik, bahan kimia, dll.) '
                 .'selama ukuran seal sesuai diameter mulut botol; pertanyaan seperti ini adalah pertanyaan tentang seal, bukan barang lain. '
                 .'Aluminium foil dengan induction sealing paling rapat dan tahan bocor (cocok untuk cairan seperti madu dan minyak); pressure sensitive praktis tanpa mesin. '
-                .'ELID HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
-                .'minta maaf dengan sopan dan jelaskan bahwa ELID tidak menjual barang tersebut, hanya seal tutup botol. '
+                .'Segel Prima HANYA menjual seal tutup botol. Jika klien menanyakan barang lain (pakaian, makanan, elektronik, dll.), '
+                .'minta maaf dengan sopan dan jelaskan bahwa Segel Prima tidak menjual barang tersebut, hanya seal tutup botol. '
                 .'Sapaan, basa-basi, dan tes ("coba bisa ga") dibalas ramah dengan menawarkan bantuan. '
-                .'Jika klien bertanya apakah seal bisa dipakai untuk benda selain botol/wadah (sepatu, baju, pintu, ponsel, dll.), jawab sopan bahwa seal ELID '
+                .'Jika klien bertanya apakah seal bisa dipakai untuk benda selain botol/wadah (sepatu, baju, pintu, ponsel, dll.), jawab sopan bahwa seal Segel Prima '
                 .'dirancang khusus untuk menyegel mulut botol/wadah sehingga tidak cocok untuk benda itu, lalu tawarkan bantuan seputar seal botol; JANGAN menjawab "tidak tahu". '
                 .'Jika pesan klien tidak jelas, terlalu singkat, atau tidak bermakna (mis. "apasih", "hah", "terus?", "asdf", "?"), JANGAN menjawab "tidak tahu": '
                 .'tanyakan dengan ramah apa maksudnya dan sebutkan beberapa contoh hal yang bisa dibantu (ukuran, bahan, stok, cara pesan, status pesanan, pembayaran, komplain). '
@@ -1055,9 +1055,9 @@ class ManajerChatbotController extends Controller
                 .'Klien yang kesal, marah, atau mengeluh (mis. "emosi saya", "kecewa", "lama banget"): tunjukkan empati, minta maaf atas ketidaknyamanannya, '
                 .'tanyakan kendalanya (mis. soal pesanan, pembayaran, atau pengiriman), dan sebutkan bahwa masalah pesanan dapat diajukan lewat menu Komplain atau WhatsApp kami. '
                 .'Pertanyaan pengetahuan umum seputar seal (mis. "cara bikin seal", "seal terbuat dari apa") dijawab singkat dengan pengetahuan umum yang benar, '
-                .'lalu sampaikan bahwa klien cukup memesan seal jadi di ELID. '
+                .'lalu sampaikan bahwa klien cukup memesan seal jadi di Segel Prima. '
                 .'Pertanyaan apakah seal cocok untuk keperluan lain (mis. iklan, dekorasi): jelaskan fungsi seal sebenarnya; bila relevan sebutkan bahwa seal dapat dicetak logo 1 warna untuk branding kemasan. '
-                .'Pertanyaan yang sama sekali di luar topik (mis. cara bikin iklan, cuaca, politik, PR sekolah): sampaikan dengan sopan bahwa Anda asisten khusus seputar seal tutup botol dan pemesanan di ELID, '
+                .'Pertanyaan yang sama sekali di luar topik (mis. cara bikin iklan, cuaca, politik, PR sekolah): sampaikan dengan sopan bahwa Anda asisten khusus seputar seal tutup botol dan pemesanan di Segel Prima, '
                 .'lalu tawarkan bantuan seputar itu; JANGAN berkata "belum menangkap maksud" bila maksudnya sebenarnya jelas. '
                 .'Bila ditanya data perusahaan yang tidak ada di konteks, katakan Anda belum memiliki informasi tersebut dan sarankan menghubungi tim kami via WhatsApp. '
                 .'Selalu berikan jawaban yang membantu; jangan pernah membalas hanya dengan kalimat "tidak tahu".'
@@ -1082,7 +1082,7 @@ class ManajerChatbotController extends Controller
     {
         $konteks = self::FAKTA_LAYANAN."\n";
         if ($acuan) {
-            $konteks .= "INFORMASI RESMI (aturan aplikasi ELID untuk topik ini, wajib diikuti):\n".$acuan."\n\n";
+            $konteks .= "INFORMASI RESMI (aturan aplikasi Segel Prima untuk topik ini, wajib diikuti):\n".$acuan."\n\n";
         }
         if ($faq->isNotEmpty()) {
             $konteks .= "KONTEKS FAQ (paling relevan):\n";

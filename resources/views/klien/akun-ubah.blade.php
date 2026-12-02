@@ -45,7 +45,7 @@
                 </div>
                 <p class="small muted" style="margin:6px 0 0">
                     Untuk memperbaiki data ini, hubungi kami via
-                    <a href="{{ \App\Services\WhatsApp::tautan('Halo ELID, saya ingin memperbaiki data perusahaan pada akun '.$klien->email.'.') }}" target="_blank" rel="noopener" class="tautan">WhatsApp</a>.
+                    <a href="{{ \App\Services\WhatsApp::tautan('Halo Segel Prima, saya ingin memperbaiki data perusahaan pada akun '.$klien->email.'.') }}" target="_blank" rel="noopener" class="tautan">WhatsApp</a>.
                 </p>
             </div>
 

@@ -65,7 +65,7 @@
                 if (['hidden', 'file', 'submit', 'button', 'checkbox', 'radio', 'range', 'color'].indexOf(tipe) >= 0) return;
                 if (el.hasAttribute('data-isi-otomatis')) return;
                 // kata sandi baru: cegah saran isi otomatis; kolom lain: nilai unik yang tidak dikenali browser
-                el.setAttribute('autocomplete', tipe === 'password' ? 'new-password' : 'elid-' + (el.name || el.id || 'isian').replace(/[^a-z0-9_-]/gi, ''));
+                el.setAttribute('autocomplete', tipe === 'password' ? 'new-password' : 'sp-' + (el.name || el.id || 'isian').replace(/[^a-z0-9_-]/gi, ''));
             });
         });
     }

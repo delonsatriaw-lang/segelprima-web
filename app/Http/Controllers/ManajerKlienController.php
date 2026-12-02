@@ -114,7 +114,7 @@ class ManajerKlienController extends Controller
 
         return EmailKlien::verifikasiEmail($klien)
             ? back()->with('success', 'Email verifikasi sudah dikirim ulang ke '.$klien->email.'. Periksa juga folder Spam.')
-            : back()->with('error', 'Email verifikasi gagal dikirim. Coba lagi beberapa saat lagi atau hubungi admin ELID.');
+            : back()->with('error', 'Email verifikasi gagal dikirim. Coba lagi beberapa saat lagi atau hubungi admin Segel Prima.');
     }
 
     /* ======================= LUPA KATA SANDI ======================= */
@@ -329,7 +329,7 @@ class ManajerKlienController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('beranda')->with('success', 'Akun Anda sudah dihapus. Terima kasih telah menggunakan ELID.');
+        return redirect()->route('beranda')->with('success', 'Akun Anda sudah dihapus. Terima kasih telah menggunakan Segel Prima.');
     }
 
     public function tampilKonfirmasiLogout()

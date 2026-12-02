@@ -2,7 +2,7 @@
 <head><meta charset="UTF-8"></head>
 <body>
 <table border="1">
-    <tr><th colspan="8" style="font-size:15px">PT Elid Inti Kemasan — {{ $laporan->judul }}</th></tr>
+    <tr><th colspan="8" style="font-size:15px">PT Segel Prima — {{ $laporan->judul }}</th></tr>
     <tr><td colspan="8">Periode: {{ $laporan->periode_awal->translatedFormat('j F Y') }} s.d. {{ $laporan->periode_akhir->translatedFormat('j F Y') }}</td></tr>
     <tr><td colspan="8">Total penjualan: Rp {{ number_format($laporan->total_penjualan, 0, ',', '.') }} | Jumlah pesanan: {{ $laporan->jumlah_pesanan }}</td></tr>
     <tr>

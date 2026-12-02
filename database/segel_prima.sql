@@ -1,5 +1,5 @@
 -- =====================================================================
--- Skema database Aplikasi Pemesanan B2B PT Elid Inti Kemasan (ELID)
+-- Skema database Aplikasi Pemesanan B2B PT Segel Prima
 -- Sesuai Class Diagram (+ 5 tabel pilihan spesifikasi: bahan, ukuran, warna, metode_penyegelan, opsi_cetak). Database: MySQL / MariaDB
 --
 -- CATATAN: cara utama membuat tabel adalah lewat Laravel:
@@ -7,8 +7,8 @@
 -- File ini alternatif (import via phpMyAdmin) / lampiran laporan skripsi.
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS elid CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE elid;
+CREATE DATABASE IF NOT EXISTS segel_prima CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE segel_prima;
 
 CREATE TABLE admin (
     id_admin INT UNSIGNED NOT NULL AUTO_INCREMENT,

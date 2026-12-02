@@ -2,16 +2,16 @@
 <html lang="id">
 <head>
     @include('partials.head')
-    <title>@yield('title') — ELID</title>
+    <title>@yield('title') — Segel Prima</title>
 </head>
 <body>
 <div class="auth">
     <div class="auth-kiri">
-        <a href="{{ request()->routeIs('admin.login') ? route('admin.login') : route('beranda') }}" class="logo terang"><span class="teks">ELID</span></a>
+        <a href="{{ request()->routeIs('admin.login') ? route('admin.login') : route('beranda') }}" class="logo terang"><span class="teks">Segel Prima</span></a>
         <h1>@yield('kiri-judul')</h1>
         <p class="sub">@yield('kiri-sub')</p>
         <ul>@yield('kiri-poin')</ul>
-        <div class="auth-gambar"><img src="{{ asset('images/login-seal.jpg') }}" alt="Seal tutup botol ELID"></div>
+        <div class="auth-gambar"><img src="{{ asset('images/login-seal.jpg') }}" alt="Seal tutup botol Segel Prima"></div>
     </div>
     <div class="auth-kanan">
         <div class="auth-form">

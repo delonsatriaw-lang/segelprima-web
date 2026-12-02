@@ -44,8 +44,8 @@ return [
     ],
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'noreply@elid.test'),
-        'name' => env('MAIL_FROM_NAME', 'ELID - PT Elid Inti Kemasan'),
+        'address' => env('MAIL_FROM_ADDRESS', 'noreply@segelprima.test'),
+        'name' => env('MAIL_FROM_NAME', 'PT Segel Prima'),
     ],
 
 ];

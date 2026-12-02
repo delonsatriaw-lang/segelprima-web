@@ -1,11 +1,11 @@
 @extends('layouts.klien')
-@section('title', 'Asisten ELID')
+@section('title', 'Asisten Segel Prima')
 
 @section('content')
     <div class="chat-halaman">
         <div class="chat-intro">
             <h1>Ada pertanyaan soal seal?</h1>
-            <p>Tanya bahan, ukuran, atau cara memesan. Jawaban diambil dari FAQ dan data produk ELID.</p>
+            <p>Tanya bahan, ukuran, atau cara memesan. Jawaban diambil dari FAQ dan data produk Segel Prima.</p>
             <img src="{{ asset('images/seal.svg') }}" alt="">
         </div>
 
@@ -13,7 +13,7 @@
             <div class="chat-kepala">
                 <span class="ikon">E</span>
                 <div>
-                    <strong>Asisten ELID</strong>
+                    <strong>Asisten Segel Prima</strong>
                     <small>Menjawab dari FAQ dan data produk</small>
                 </div>
                 <form method="POST" action="{{ route('chatbot.reset') }}">
@@ -46,7 +46,7 @@
             </div>
 
             <div class="chat-wa">
-                <a href="{{ \App\Services\WhatsApp::tautan('Halo ELID, saya ingin bertanya tentang seal tutup botol.') }}" class="btn btn-wa btn-block btn-sm" target="_blank" rel="noopener">Tanya info lebih lanjut via WhatsApp</a>
+                <a href="{{ \App\Services\WhatsApp::tautan('Halo Segel Prima, saya ingin bertanya tentang seal tutup botol.') }}" class="btn btn-wa btn-block btn-sm" target="_blank" rel="noopener">Tanya info lebih lanjut via WhatsApp</a>
             </div>
         </div>
     </div>

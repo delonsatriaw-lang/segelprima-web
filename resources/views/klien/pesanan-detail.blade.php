@@ -5,7 +5,7 @@
     $kirim = $pesanan->pengiriman;
     $adaHarga = $pesanan->hargaSudahDitetapkan();
     $status = $pesanan->status_pesanan;
-    $pesanWa = 'Halo ELID, saya ingin menanyakan pesanan '.$pesanan->nomor.'.';
+    $pesanWa = 'Halo Segel Prima, saya ingin menanyakan pesanan '.$pesanan->nomor.'.';
 @endphp
 
 @section('content')
@@ -50,7 +50,7 @@
             <div class="card" style="min-height:250px">
                 @if ($kirim)
                     <h3 class="card-title">Informasi pengiriman</h3>
-                    <div class="info-kv"><div class="k">Pengantar</div><div class="v">Kurir Internal ELID</div></div>
+                    <div class="info-kv"><div class="k">Pengantar</div><div class="v">Kurir Internal Segel Prima</div></div>
                     <div class="info-kv"><div class="k">Tanggal kirim</div><div class="v">{{ $kirim->tanggal_kirim->translatedFormat('d F Y') }}</div></div>
                     @if ($kirim->tanggal_terima)
                         <div class="info-kv"><div class="k">Tanggal diterima</div><div class="v">{{ $kirim->tanggal_terima->translatedFormat('d F Y') }}</div></div>
@@ -71,7 +71,7 @@
                         @if ($pesanan->nomor_faktur)
                             <div class="info-kv"><div class="k">Faktur</div><div class="v">{{ $pesanan->nomor_faktur }}</div></div>
                         @endif
-                        <p class="muted small">Harga sudah ditetapkan. Transfer sesuai faktur ke rekening PT Elid Inti Kemasan, lalu unggah bukti transfer.</p>
+                        <p class="muted small">Harga sudah ditetapkan. Transfer sesuai faktur ke rekening PT Segel Prima, lalu unggah bukti transfer.</p>
                     @elseif ($status === \App\Models\Pesanan::MENUNGGU_VERIFIKASI)
                         <div class="info-kv"><div class="k">Status verifikasi</div><div class="v">@include('partials.badge', ['status' => $status])</div></div>
                         <div class="info-kv"><div class="k">Bukti transfer</div><div class="v">

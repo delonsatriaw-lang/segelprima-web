@@ -20,7 +20,7 @@
 </head>
 <body>
 <div class="kop">
-    <h1>PT Elid Inti Kemasan — {{ $laporan->judul }}</h1>
+    <h1>PT Segel Prima — {{ $laporan->judul }}</h1>
     <p>Periode {{ $laporan->periode_awal->translatedFormat('j F Y') }} s.d. {{ $laporan->periode_akhir->translatedFormat('j F Y') }}</p>
 </div>
 

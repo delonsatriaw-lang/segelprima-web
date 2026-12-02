@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Validator;
  * Halaman klien: MenuPembayaran  |  Verifikasi admin: di halaman Kelola Pesanan
  *
  * Pembayaran lewat transfer bank sesuai faktur (tanpa payment gateway):
- *  1. Klien transfer ke rekening PT Elid Inti Kemasan lalu mengunggah bukti transfer
+ *  1. Klien transfer ke rekening PT Segel Prima lalu mengunggah bukti transfer
  *     (pesanan: Menunggu Pembayaran -> Menunggu Verifikasi Pembayaran).
  *  2. Admin memeriksa bukti: menyetujui (-> Diproses) atau menolak dengan alasan wajib (-> Pembayaran Ditolak).
  *  3. Pembayaran Ditolak: Klien mengunggah ulang bukti transfer (-> Menunggu Verifikasi Pembayaran) atau membatalkan pesanan.

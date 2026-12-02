@@ -78,10 +78,10 @@ class ManajerPengirimanController extends Controller
             $ulang->update(['tanggal_kirim' => $tanggal]);
 
             Notifikasi::kirimKlien($ulang->pesanan->id_klien, 'pesanan_dikirim', 'Barang pengganti '.$ulang->pesanan->nomor.' sedang dikirim',
-                'Barang kirim ulang untuk komplain '.$ulang->komplain->nomor.' sedang diantar kurir internal ELID. Tanggal kirim: '.$tanggal->translatedFormat('d F Y').'.',
+                'Barang kirim ulang untuk komplain '.$ulang->komplain->nomor.' sedang diantar kurir internal Segel Prima. Tanggal kirim: '.$tanggal->translatedFormat('d F Y').'.',
                 route('komplain.index', ['lihat' => $ulang->id_komplain], false));
             EmailKlien::komplainDibalas($ulang->komplain, 'Barang pengganti komplain '.$ulang->komplain->nomor.' sedang dikirim',
-                'Barang pengganti untuk pesanan '.$ulang->pesanan->nomor.' sedang diantar kurir internal ELID (tanggal kirim '.$tanggal->translatedFormat('d F Y').'). Barang yang dikirim ulang:',
+                'Barang pengganti untuk pesanan '.$ulang->pesanan->nomor.' sedang diantar kurir internal Segel Prima (tanggal kirim '.$tanggal->translatedFormat('d F Y').'). Barang yang dikirim ulang:',
                 (string) $ulang->catatan);
 
             return redirect()->route('admin.pengiriman.index')->with('success', 'Kirim ulang '.$ulang->komplain->nomor.' dicatat sebagai Dikirim.');
@@ -98,7 +98,7 @@ class ManajerPengirimanController extends Controller
         });
 
         Notifikasi::kirimKlien($pesanan->id_klien, 'pesanan_dikirim', 'Pesanan '.$pesanan->nomor.' sedang dikirim',
-            'Kurir internal ELID sedang mengantar pesanan Anda. Tanggal kirim: '.$tanggal->translatedFormat('d F Y').'.',
+            'Kurir internal Segel Prima sedang mengantar pesanan Anda. Tanggal kirim: '.$tanggal->translatedFormat('d F Y').'.',
             route('pesanan.show', $pesanan, false));
 
         EmailKlien::pesananDikirim($pesanan->fresh());

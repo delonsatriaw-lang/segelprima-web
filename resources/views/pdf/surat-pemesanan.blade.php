@@ -26,7 +26,7 @@
 <body>
 @php $klien = $pesanan->klien; @endphp
 <div class="kop">
-    <h1>PT Elid Inti Kemasan</h1>
+    <h1>PT Segel Prima</h1>
     <p>Produsen seal tutup botol</p>
 </div>
 
@@ -85,9 +85,9 @@
 </table>
 
 <div class="catatan">
-    Harga akan dikonfirmasi oleh PT Elid Inti Kemasan setelah surat ini diterima.
+    Harga akan dikonfirmasi oleh PT Segel Prima setelah surat ini diterima.
 </div>
 
-<p class="foot">Dibuat otomatis oleh sistem ELID pada {{ now()->translatedFormat('d F Y H.i') }}.</p>
+<p class="foot">Dibuat otomatis oleh sistem Segel Prima pada {{ now()->translatedFormat('d F Y H.i') }}.</p>
 </body>
 </html>

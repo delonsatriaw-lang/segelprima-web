@@ -27,9 +27,9 @@ Artisan::command('chatbot:tes', function () {
 /*
  * Mengosongkan data transaksi: pesanan, pembayaran, komplain (beserta detail pesanan & pengiriman yang menempel pada pesanan)
  * dan berkas unggahannya. Data lain (admin, klien, produk, spesifikasi, FAQ, laporan) tidak disentuh.
- * Jalankan: php artisan elid:kosongkan-transaksi   (tambahkan --force untuk melewati konfirmasi)
+ * Jalankan: php artisan segelprima:kosongkan-transaksi   (tambahkan --force untuk melewati konfirmasi)
  */
-Artisan::command('elid:kosongkan-transaksi {--force : Lewati konfirmasi}', function () {
+Artisan::command('segelprima:kosongkan-transaksi {--force : Lewati konfirmasi}', function () {
     $tabel = ['notifikasi', 'komplain', 'pembayaran', 'pengiriman', 'detail_pesanan', 'pesanan'];
 
     $this->line('Jumlah data saat ini:');

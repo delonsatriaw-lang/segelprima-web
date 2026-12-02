@@ -12,7 +12,7 @@
                 <a href="{{ route('chatbot') }}" class="btn btn-ghost btn-lg">Tanya asisten</a>
             </div>
         </div>
-        <img src="{{ asset('images/hero-seal.jpg') }}" alt="Seal tutup botol ELID" class="hero-gambar">
+        <img src="{{ asset('images/hero-seal.jpg') }}" alt="Seal tutup botol Segel Prima" class="hero-gambar">
     </section>
 
     <section class="keunggulan">
@@ -65,8 +65,8 @@
     <section class="cta">
         <div>
             <h2>Butuh bantuan memilih seal?</h2>
-            <p>Asisten ELID siap menjawab soal ukuran, bahan, dan cara memesan.</p>
+            <p>Asisten Segel Prima siap menjawab soal ukuran, bahan, dan cara memesan.</p>
         </div>
-        <a href="{{ route('chatbot') }}" class="btn btn-primary btn-lg">Tanya asisten ELID</a>
+        <a href="{{ route('chatbot') }}" class="btn btn-primary btn-lg">Tanya asisten Segel Prima</a>
     </section>
 @endsection

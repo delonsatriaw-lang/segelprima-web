@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 @section('title', 'Masuk Admin')
-@section('kiri-judul', 'Panel Admin ELID')
+@section('kiri-judul', 'Panel Admin Segel Prima')
 @section('kiri-sub', 'Kelola produk, pesanan, pembayaran, dan pengiriman.')
 @section('kiri-poin')
     <li>Verifikasi pesanan dan pembayaran</li>
@@ -10,7 +10,7 @@
 
 @section('content')
     <h2>Masuk sebagai Admin</h2>
-    <p class="sub">Halaman ini khusus admin ELID.</p>
+    <p class="sub">Halaman ini khusus admin Segel Prima.</p>
 
     @include('partials.alert')
 

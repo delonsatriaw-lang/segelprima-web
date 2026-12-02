@@ -29,15 +29,15 @@ class DatabaseSeeder extends Seeder
 
         /* ---------------- Admin & Klien ---------------- */
         $admin = Admin::create([
-            'nama_admin' => 'Admin ELID', 'email' => 'admin@elid.test',
+            'nama_admin' => 'Admin Segel Prima', 'email' => 'admin@segelprima.test',
             'password' => Hash::make('password123'), 'nomor_telepon' => '081200000001',
         ]);
 
         $klien = collect([
-            ['PT Sinar Botol Nusantara', '01.234.567.8-901.000', 'Jl. Industri Raya No. 12, Tangerang, Banten 15710', 'Rina Wijaya', 'klien@elid.test', '081234567890'],
-            ['CV Maju Kemasan', '02.345.678.9-012.000', 'Jl. Raya Bekasi Km 22, Cakung, Jakarta Timur 13910', 'Hendra Saputra', 'majukemasan@elid.test', '081398765432'],
-            ['PT Tirta Jaya', '03.456.789.0-123.000', 'Kawasan Industri Jababeka Blok C5, Cikarang 17530', 'Dewi Lestari', 'tirtajaya@elid.test', '081511223344'],
-            ['UD Berkah', '9120001234567', 'Jl. Pahlawan No. 45, Sidoarjo, Jawa Timur 61213', 'Ahmad Fauzi', 'udberkah@elid.test', '085677889900'],
+            ['PT Sinar Botol Nusantara', '01.234.567.8-901.000', 'Jl. Industri Raya No. 12, Tangerang, Banten 15710', 'Rina Wijaya', 'klien@segelprima.test', '081234567890'],
+            ['CV Maju Kemasan', '02.345.678.9-012.000', 'Jl. Raya Bekasi Km 22, Cakung, Jakarta Timur 13910', 'Hendra Saputra', 'majukemasan@segelprima.test', '081398765432'],
+            ['PT Tirta Jaya', '03.456.789.0-123.000', 'Kawasan Industri Jababeka Blok C5, Cikarang 17530', 'Dewi Lestari', 'tirtajaya@segelprima.test', '081511223344'],
+            ['UD Berkah', '9120001234567', 'Jl. Pahlawan No. 45, Sidoarjo, Jawa Timur 61213', 'Ahmad Fauzi', 'udberkah@segelprima.test', '085677889900'],
         ])->map(fn ($k) => tap(Klien::create([
             'nama_perusahaan' => $k[0], 'npwp_nib' => $k[1], 'alamat_lengkap' => $k[2],
             'contact_person' => $k[3], 'email' => $k[4], 'nomor_telepon' => $k[5],
@@ -112,7 +112,7 @@ class DatabaseSeeder extends Seeder
             ['Pembayaran', 'Metode bayar apa saja?', 'Pembayaran dilakukan lewat transfer bank sesuai faktur yang diterbitkan setelah harga dikonfirmasi. Unggah bukti transfer di halaman pesanan untuk diverifikasi tim kami.', 'transfer, bank, bayar, pembayaran, faktur, bukti, rekening'],
             ['Produk', 'Apa bedanya induction sealing dan pressure sensitive?', 'Induction sealing direkatkan dengan mesin induksi sehingga segel sangat rapat dan tahan bocor. Pressure sensitive cukup ditekan oleh tutup botol tanpa mesin.', 'induction, induksi, pressure, metode, segel'],
             ['Produk', 'Apakah bisa cetak logo perusahaan?', 'Bisa. Pilih opsi cetak "Cetak logo 1 warna" pada detail produk, lalu unggah file logo Anda (PNG, JPG, atau JPEG, maksimal 2 MB) sebelum menambahkan ke keranjang. Admin dapat melihat logo Anda pada detail pesanan.', 'logo, cetak, sablon, print, unggah, upload'],
-            ['Pengiriman', 'Berapa lama pesanan dikirim?', 'Pesanan diproses 2–5 hari kerja setelah pembayaran diterima, lalu diantar langsung oleh kurir internal ELID. Pengiriman hanya melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi).', 'kirim, pengiriman, lama, kurir, antar'],
+            ['Pengiriman', 'Berapa lama pesanan dikirim?', 'Pesanan diproses 2–5 hari kerja setelah pembayaran diterima, lalu diantar langsung oleh kurir internal Segel Prima. Pengiriman hanya melayani wilayah Jabodetabek (Jakarta, Bogor, Depok, Tangerang, Bekasi).', 'kirim, pengiriman, lama, kurir, antar'],
             ['Produk', 'Apa fungsi seal tutup botol?', 'Seal tutup botol menutup rapat mulut botol agar isi tidak bocor, tidak terkontaminasi debu atau udara, tetap segar, dan menjadi segel keaslian (tanda bahwa kemasan belum pernah dibuka).', 'fungsi, kegunaan, manfaat, guna, seal'],
             ['Pemesanan', 'Bagaimana cara memesan?', 'Pilih produk (bahan, ukuran, warna) di menu Produk, tentukan metode penyegelan dan opsi cetak, isi jumlah minimal sesuai MOQ lalu masukkan ke keranjang, checkout dan konfirmasi pesanan. Surat pemesanan (PDF) dibuat otomatis, lalu tim kami menetapkan harga dan menerbitkan faktur. Setelah itu transfer sesuai faktur dan unggah bukti transfer; pesanan diproses setelah pembayaran diverifikasi, lalu dikirim.', 'cara, pesan, memesan, order, beli, checkout, surat, faktur'],
             ['Komplain', 'Bagaimana jika barang rusak atau kurang?', 'Ajukan komplain dari halaman detail pesanan dengan menyertakan foto bukti. Setiap pesanan hanya dapat dikomplain satu kali, jadi tuliskan semua masalah sekaligus. Admin akan meninjau dan memberikan penyelesaian.', 'rusak, kurang, komplain, retur, cacat'],

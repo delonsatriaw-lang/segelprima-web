@@ -1,7 +1,7 @@
 {
-    "name": "elid/aplikasi-pemesanan-b2b",
+    "name": "segelprima/aplikasi-pemesanan-b2b",
     "type": "project",
-    "description": "Aplikasi Pemesanan B2B PT Elid Inti Kemasan (Laravel + MySQL)",
+    "description": "Aplikasi Pemesanan B2B PT Segel Prima (Laravel + MySQL)",
     "keywords": ["laravel", "skripsi"],
     "license": "MIT",
     "require": {

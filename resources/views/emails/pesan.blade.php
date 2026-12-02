@@ -13,8 +13,8 @@
                 <tr>
                     <td style="background:#1F3D2F;padding:20px 28px;color:#ffffff">
                         <span style="display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;background:#8FD0BC;color:#1F3D2F;text-align:center;font-weight:bold;margin-right:8px">E</span>
-                        <span style="font-size:20px;font-weight:bold;letter-spacing:1px;vertical-align:middle">ELID</span>
-                        <div style="font-size:12px;color:#C9E3D9;margin-top:4px">PT Elid Inti Kemasan</div>
+                        <span style="font-size:20px;font-weight:bold;letter-spacing:1px;vertical-align:middle">Segel Prima</span>
+                        <div style="font-size:12px;color:#C9E3D9;margin-top:4px">Pemesanan seal tutup botol</div>
                     </td>
                 </tr>
                 <tr>
@@ -60,8 +60,8 @@
                 </tr>
                 <tr>
                     <td style="padding:16px 28px;background:#E6E0CC;font-size:12px;color:#6B766F;line-height:1.5">
-                        Email ini dikirim otomatis oleh sistem pemesanan ELID, mohon tidak membalas email ini.<br>
-                        &copy; {{ date('Y') }} PT Elid Inti Kemasan
+                        Email ini dikirim otomatis oleh sistem pemesanan Segel Prima, mohon tidak membalas email ini.<br>
+                        &copy; {{ date('Y') }} PT Segel Prima
                     </td>
                 </tr>
             </table>

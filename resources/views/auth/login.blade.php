@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 @section('title', 'Masuk')
-@section('kiri-judul', 'Masuk ke akun ELID')
+@section('kiri-judul', 'Masuk ke akun Segel Prima')
 @section('kiri-sub', 'Semua pesanan Anda dalam satu tempat.')
 @section('kiri-poin')
     <li>Pantau pesanan dan pembayaran</li>

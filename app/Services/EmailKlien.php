@@ -34,7 +34,7 @@ class EmailKlien
                 judul: 'Pesanan Anda sudah kami terima',
                 sapaan: self::sapaan($pesanan->klien),
                 paragraf: [
-                    'Terima kasih telah memesan di ELID. Pesanan Anda sudah tercatat dan surat pemesanan terlampir pada email ini.',
+                    'Terima kasih telah memesan di Segel Prima. Pesanan Anda sudah tercatat dan surat pemesanan terlampir pada email ini.',
                     'Tim kami akan meninjau pesanan dan menetapkan harga beserta faktur. Anda akan menerima email lagi setelah harga ditetapkan.',
                 ],
                 rincian: [
@@ -130,7 +130,7 @@ class EmailKlien
         });
     }
 
-    /** Pesanan dikirim oleh kurir internal ELID (tanpa nomor resi) */
+    /** Pesanan dikirim oleh kurir internal Segel Prima (tanpa nomor resi) */
     public static function pesananDikirim(Pesanan $pesanan): void
     {
         self::aman('pesanan dikirim '.$pesanan->nomor, function () use ($pesanan) {
@@ -142,12 +142,12 @@ class EmailKlien
                 judul: 'Pesanan Anda sedang dalam perjalanan',
                 sapaan: self::sapaan($pesanan->klien),
                 paragraf: [
-                    'Pesanan '.$pesanan->nomor.' sudah dikirim oleh kurir internal ELID ke alamat pengiriman Anda.',
+                    'Pesanan '.$pesanan->nomor.' sudah dikirim oleh kurir internal Segel Prima ke alamat pengiriman Anda.',
                     'Kami akan mengirim email lagi saat pesanan sudah sampai.',
                 ],
                 rincian: array_filter([
                     'Nomor pesanan' => $pesanan->nomor,
-                    'Pengantar' => 'Kurir Internal ELID',
+                    'Pengantar' => 'Kurir Internal Segel Prima',
                     'Tanggal kirim' => $kirim?->tanggal_kirim?->translatedFormat('d F Y'),
                     'Alamat pengiriman' => $pesanan->alamat_pengiriman,
                     'Status' => Pesanan::DIKIRIM,
@@ -260,7 +260,7 @@ class EmailKlien
                 judul: $judul ?? 'Tanggapan untuk komplain Anda',
                 sapaan: self::sapaan($komplain->pesanan->klien),
                 paragraf: [
-                    $paragraf ?? 'Admin ELID sudah membalas komplain '.$komplain->nomor.' untuk pesanan '.$komplain->pesanan->nomor.'. Berikut tanggapannya:',
+                    $paragraf ?? 'Admin Segel Prima sudah membalas komplain '.$komplain->nomor.' untuk pesanan '.$komplain->pesanan->nomor.'. Berikut tanggapannya:',
                 ],
                 kotak: (string) ($kotak ?? $komplain->tanggapan_admin),
                 rincian: $rincian,
@@ -281,15 +281,15 @@ class EmailKlien
             ]);
 
             self::kirim($klien, new PesanEmail(
-                subjek: 'Verifikasi email akun ELID',
+                subjek: 'Verifikasi email akun Segel Prima',
                 judul: 'Verifikasi alamat email Anda',
                 sapaan: self::sapaan($klien),
                 paragraf: [
-                    'Terima kasih telah mendaftar di ELID. Klik tombol di bawah untuk memverifikasi alamat email Anda.',
+                    'Terima kasih telah mendaftar di Segel Prima. Klik tombol di bawah untuk memverifikasi alamat email Anda.',
                     'Setelah email terverifikasi, Anda dapat membuat pesanan. Surat pemesanan, faktur, dan pemberitahuan lain juga akan dikirim ke email ini.',
                 ],
                 tombol: ['label' => 'Verifikasi email', 'url' => $url],
-                catatanBawah: 'Tautan berlaku 24 jam. Bila Anda tidak merasa mendaftar di ELID, abaikan email ini.',
+                catatanBawah: 'Tautan berlaku 24 jam. Bila Anda tidak merasa mendaftar di Segel Prima, abaikan email ini.',
             ));
         });
     }
@@ -301,11 +301,11 @@ class EmailKlien
             $menit = (int) config('auth.passwords.klien.expire', 60);
 
             self::kirim($klien, new PesanEmail(
-                subjek: 'Atur ulang kata sandi akun ELID',
+                subjek: 'Atur ulang kata sandi akun Segel Prima',
                 judul: 'Atur ulang kata sandi',
                 sapaan: self::sapaan($klien),
                 paragraf: [
-                    'Kami menerima permintaan untuk mengatur ulang kata sandi akun ELID Anda. Klik tombol di bawah untuk membuat kata sandi baru.',
+                    'Kami menerima permintaan untuk mengatur ulang kata sandi akun Segel Prima Anda. Klik tombol di bawah untuk membuat kata sandi baru.',
                 ],
                 tombol: ['label' => 'Atur ulang kata sandi', 'url' => $url],
                 catatanBawah: 'Tautan berlaku '.$menit.' menit. Bila Anda tidak meminta pengaturan ulang kata sandi, abaikan email ini; kata sandi Anda tidak berubah.',
@@ -332,7 +332,7 @@ class EmailKlien
 
     private static function kirim(?Klien $klien, PesanEmail $email): void
     {
-        if (! $klien || ! filter_var($klien->email, FILTER_VALIDATE_EMAIL) || Str::endsWith($klien->email, '@elid.invalid')) {
+        if (! $klien || ! filter_var($klien->email, FILTER_VALIDATE_EMAIL) || Str::endsWith($klien->email, '@segelprima.invalid')) {
             return; // akun sudah dihapus / email tidak valid: tidak ada yang perlu dikirimi
         }
 
@@ -355,7 +355,7 @@ class EmailKlien
     {
         $nama = $klien?->contact_person ?: $klien?->nama_perusahaan;
 
-        return 'Yth. '.($nama ?: 'Pelanggan ELID').($klien?->contact_person ? ' ('.$klien->nama_perusahaan.')' : '').',';
+        return 'Yth. '.($nama ?: 'Pelanggan Segel Prima').($klien?->contact_person ? ' ('.$klien->nama_perusahaan.')' : '').',';
     }
 
     private static function daftarProduk(Pesanan $pesanan): string

@@ -27,5 +27,5 @@ Lampiran: {!! collect($lampiran)->pluck('nama')->join(', ') !!}
 @endif
 
 --
-Email ini dikirim otomatis oleh sistem pemesanan ELID, mohon tidak membalas email ini.
-PT Elid Inti Kemasan
+Email ini dikirim otomatis oleh sistem pemesanan Segel Prima, mohon tidak membalas email ini.
+PT Segel Prima

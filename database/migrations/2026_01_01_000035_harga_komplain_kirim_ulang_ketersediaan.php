@@ -52,7 +52,7 @@ return new class extends Migration
                 $table->increments('id_pengiriman_ulang');
                 $table->unsignedInteger('id_komplain')->unique();
                 $table->unsignedInteger('id_pesanan');
-                $table->string('ekspedisi', 56)->default('Kurir Internal ELID');
+                $table->string('ekspedisi', 56)->default('Kurir Internal Segel Prima');
                 $table->text('catatan')->nullable(); // hasil pengecekan / barang yang dikirim ulang
                 $table->dateTime('tanggal_dibuat');
                 $table->dateTime('tanggal_kirim')->nullable();
