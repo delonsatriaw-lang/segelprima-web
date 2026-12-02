@@ -25,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
         // Nama bulan dalam Bahasa Indonesia (contoh: 18 Okt 2026)
         Carbon::setLocale(config('app.locale', 'id'));
 
+        // Berkas bawaan (foto produk, contoh laporan) disalin ke disk public bila belum ada.
+        // Disk public dipasang sebagai Railway Volume agar unggahan (logo, bukti transfer, bukti refund,
+        // lampiran komplain) tidak hilang saat deploy; volume baru masih kosong, jadi berkas bawaan diisi di sini.
+        $this->salinBerkasBawaan();
+
         // Menghindari error "key too long" pada MySQL / MariaDB versi lama
         Schema::defaultStringLength(191);
 
@@ -70,5 +75,29 @@ class AppServiceProvider extends ServiceProvider
                 'notifTerbaru' => $dasar->orderByDesc('id_notifikasi')->limit(8)->get(),
             ]);
         });
+    }
+
+    private function salinBerkasBawaan(): void
+    {
+        try {
+            $sumber = storage_path('app/bawaan-public');
+            $tujuan = storage_path('app/public');
+            $penanda = $tujuan.'/.bawaan-v1';
+            if (! is_dir($sumber) || is_file($penanda)) {
+                return;
+            }
+            $iter = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($sumber, \FilesystemIterator::SKIP_DOTS));
+            foreach ($iter as $berkas) {
+                $relatif = substr($berkas->getPathname(), strlen($sumber) + 1);
+                $target = $tujuan.'/'.$relatif;
+                if (! is_file($target)) {
+                    @mkdir(dirname($target), 0775, true);
+                    @copy($berkas->getPathname(), $target);
+                }
+            }
+            @file_put_contents($penanda, now()->toDateTimeString());
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }
