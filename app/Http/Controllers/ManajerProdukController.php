@@ -107,7 +107,7 @@ class ManajerProdukController extends Controller
 
     public function tampilDetailProduk(Produk $produk)
     {
-        abort_unless($produk->status_aktif, 404);
+        abort_unless($produk->tampilDiKatalog(), 404);
 
         // Pilihan spesifikasi diambil dari produk aktif yang tersedia
         $opsi = [];

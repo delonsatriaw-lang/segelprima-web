@@ -58,9 +58,39 @@ class Produk extends Model
         return 'Stok '.number_format($this->stok, 0, ',', '.').' pcs'.($this->bisaDipesan() ? '' : ' (kurang dari MOQ)');
     }
 
+    /**
+     * Produk yang tampil & dapat dipesan klien: status aktif DAN bahan, ukuran, serta warnanya tersedia.
+     * Bila Admin menandai sebuah bahan (mis. Plastik) "tidak tersedia", semua produk berbahan itu otomatis nonaktif di katalog.
+     */
     public function scopeAktif($query)
     {
-        return $query->where('status_aktif', true);
+        return $query->where('status_aktif', true)
+            ->whereNotIn('bahan', \Illuminate\Support\Facades\DB::table('bahan')->where('tersedia', false)->select('nama_bahan'))
+            ->whereNotIn('ukuran_mm', \Illuminate\Support\Facades\DB::table('ukuran')->where('tersedia', false)->select('nilai_mm'))
+            ->whereNotIn('warna', \Illuminate\Support\Facades\DB::table('warna')->where('tersedia', false)->select('nama_warna'));
+    }
+
+    /** Spesifikasi yang membuat produk ini tidak tersedia (mis. ["Bahan Plastik"]); kosong = semua tersedia */
+    public function spesifikasiTidakTersedia(): array
+    {
+        $hasil = [];
+        if (Bahan::where('nama_bahan', $this->bahan)->where('tersedia', false)->exists()) {
+            $hasil[] = 'Bahan '.$this->bahan;
+        }
+        if (Ukuran::where('nilai_mm', $this->ukuran_mm)->where('tersedia', false)->exists()) {
+            $hasil[] = 'Ukuran '.self::labelUkuran((float) $this->ukuran_mm);
+        }
+        if (Warna::where('nama_warna', $this->warna)->where('tersedia', false)->exists()) {
+            $hasil[] = 'Warna '.$this->warna;
+        }
+
+        return $hasil;
+    }
+
+    /** Tampil & dapat dipesan di katalog klien */
+    public function tampilDiKatalog(): bool
+    {
+        return $this->status_aktif && $this->spesifikasiTidakTersedia() === [];
     }
 
     /** Ukuran = diameter seal. Contoh: Ø 28 mm */

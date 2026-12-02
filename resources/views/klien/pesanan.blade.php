@@ -7,6 +7,18 @@
         <a href="{{ route('keranjang') }}" class="btn btn-outline btn-sm">Buka keranjang</a>
     </div>
 
+    {{-- Filter status pesanan --}}
+    @if ($jumlahStatus->isNotEmpty())
+        <div class="filter-status" role="tablist" aria-label="Filter status pesanan">
+            <a href="{{ route('pesanan.index') }}" class="{{ $status ? '' : 'aktif' }}">Semua <span>{{ $jumlahStatus->sum() }}</span></a>
+            @foreach (\App\Models\Pesanan::DAFTAR_STATUS as $s)
+                @if ($jumlahStatus->has($s))
+                    <a href="{{ route('pesanan.index', ['status' => $s]) }}" class="{{ $status === $s ? 'aktif' : '' }}">{{ $s }} <span>{{ $jumlahStatus[$s] }}</span></a>
+                @endif
+            @endforeach
+        </div>
+    @endif
+
     <div class="tabel-wrap">
         <div class="tabel-scroll">
             <table class="tabel">
@@ -30,7 +42,13 @@
                         <td style="text-align:right"><a href="{{ route('pesanan.show', $p) }}" class="btn btn-outline btn-sm">Detail</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="kosong">Belum ada pesanan. <a href="{{ route('produk.index') }}">Mulai belanja</a></td></tr>
+                    <tr><td colspan="6" class="kosong">
+                        @if ($status)
+                            Tidak ada pesanan berstatus {{ $status }}. <a href="{{ route('pesanan.index') }}">Lihat semua pesanan</a>
+                        @else
+                            Belum ada pesanan. <a href="{{ route('produk.index') }}">Mulai belanja</a>
+                        @endif
+                    </td></tr>
                 @endforelse
                 </tbody>
             </table>

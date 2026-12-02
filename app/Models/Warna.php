@@ -11,5 +11,8 @@ class Warna extends Model
     protected $primaryKey = 'id_warna';
     public $timestamps = false;
 
-    protected $fillable = ['nama_warna'];
+    protected $fillable = ['nama_warna', 'tersedia'];
+
+    /** Tidak tersedia = produk yang memakainya otomatis nonaktif di katalog klien */
+    protected $casts = ['tersedia' => 'boolean'];
 }

@@ -11,7 +11,8 @@ class Ukuran extends Model
     protected $primaryKey = 'id_ukuran';
     public $timestamps = false;
 
-    protected $fillable = ['nilai_mm'];
+    protected $fillable = ['nilai_mm', 'tersedia'];
 
-    protected $casts = ['nilai_mm' => 'float'];
+    /** Tidak tersedia = produk yang memakainya otomatis nonaktif di katalog klien */
+    protected $casts = ['nilai_mm' => 'float', 'tersedia' => 'boolean'];
 }

@@ -11,5 +11,8 @@ class Bahan extends Model
     protected $primaryKey = 'id_bahan';
     public $timestamps = false;
 
-    protected $fillable = ['nama_bahan'];
+    protected $fillable = ['nama_bahan', 'tersedia'];
+
+    /** Tidak tersedia = produk yang memakainya otomatis nonaktif di katalog klien */
+    protected $casts = ['tersedia' => 'boolean'];
 }

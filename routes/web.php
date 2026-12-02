@@ -168,6 +168,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
         Route::post($cfg['slug'], [ManajerSpesifikasiController::class, 'simpan'])->defaults('jenis', $jenis)->name($cfg['slug'].'.store');
         Route::put($cfg['slug'].'/{id}', [ManajerSpesifikasiController::class, 'ubah'])->defaults('jenis', $jenis)->whereNumber('id')->name($cfg['slug'].'.update');
         Route::delete($cfg['slug'].'/{id}', [ManajerSpesifikasiController::class, 'hapus'])->defaults('jenis', $jenis)->whereNumber('id')->name($cfg['slug'].'.destroy');
+        if ($cfg['pakai'][0] === 'produk') {
+            Route::patch($cfg['slug'].'/{id}/ketersediaan', [ManajerSpesifikasiController::class, 'ubahKetersediaan'])->defaults('jenis', $jenis)->whereNumber('id')->name($cfg['slug'].'.ketersediaan');
+        }
     }
 
     // Pesanan

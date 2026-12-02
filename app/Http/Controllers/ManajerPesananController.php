@@ -62,7 +62,7 @@ class ManajerPesananController extends Controller
         ]), ['jumlah' => 'Jumlah (pcs)']);
 
         $produk = Produk::findOrFail($data['id_produk']);
-        abort_unless($produk->status_aktif, 404);
+        abort_unless($produk->tampilDiKatalog(), 404);
 
         $metode = $data['metode_penyegelan'];
         $opsi = $data['opsi_cetak'];
@@ -407,11 +407,20 @@ class ManajerPesananController extends Controller
 
     public function tampilDaftarPesanan(Request $request)
     {
-        $pesanan = $request->user('klien')->pesanan()
-            ->with('detail.produk')
-            ->orderByDesc('id_pesanan')->paginate(10);
+        // Filter status (mis. hanya pesanan Selesai, atau yang Dibatalkan / Pembayaran Ditolak)
+        $status = in_array($request->query('status'), Pesanan::DAFTAR_STATUS, true) ? $request->query('status') : null;
+        $klien = $request->user('klien');
 
-        return view('klien.pesanan', compact('pesanan'));
+        $pesanan = $klien->pesanan()
+            ->with('detail.produk')
+            ->when($status, fn ($q) => $q->where('status_pesanan', $status))
+            ->orderByDesc('id_pesanan')->paginate(10)->withQueryString();
+
+        // Jumlah pesanan per status untuk tombol filter (status tanpa pesanan tidak ditampilkan)
+        $jumlahStatus = $klien->pesanan()->selectRaw('status_pesanan, COUNT(*) AS jumlah')
+            ->groupBy('status_pesanan')->pluck('jumlah', 'status_pesanan');
+
+        return view('klien.pesanan', compact('pesanan', 'status', 'jumlahStatus'));
     }
 
     public function tampilDetailPesanan(Request $request, Pesanan $pesanan)

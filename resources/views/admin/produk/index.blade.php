@@ -14,6 +14,11 @@
 @endphp
 
 @section('content')
+@php
+    $bahanKosong = \App\Models\Bahan::where('tersedia', false)->pluck('nama_bahan')->all();
+    $ukuranKosong = \App\Models\Ukuran::where('tersedia', false)->pluck('nilai_mm')->map(fn ($v) => (float) $v)->all();
+    $warnaKosong = \App\Models\Warna::where('tersedia', false)->pluck('nama_warna')->all();
+@endphp
     <div class="form-samping" style="--sisi:400px">
         <div class="tabel-wrap">
             <div class="tabel-scroll">
@@ -33,7 +38,19 @@
                                     <br><span class="badge badge-kuning">Menipis</span>
                                 @endif
                             </td>
-                            <td>@include('partials.badge', ['status' => $p->status_aktif ? 'Aktif' : 'Nonaktif'])</td>
+                            @php
+                                $spekKosong = array_values(array_filter([
+                                    in_array($p->bahan, $bahanKosong, true) ? 'bahan' : null,
+                                    in_array((float) $p->ukuran_mm, $ukuranKosong, true) ? 'ukuran' : null,
+                                    in_array($p->warna, $warnaKosong, true) ? 'warna' : null,
+                                ]));
+                            @endphp
+                            <td>
+                                @include('partials.badge', ['status' => $p->status_aktif && ! $spekKosong ? 'Aktif' : 'Nonaktif'])
+                                @if ($p->status_aktif && $spekKosong)
+                                    <small class="muted" style="display:block;margin-top:4px">{{ ucfirst(implode(', ', $spekKosong)) }} tidak tersedia</small>
+                                @endif
+                            </td>
                             <td>
                                 <div class="aksi">
                                     <a href="{{ route('admin.produk.edit', $p) }}" class="btn btn-outline btn-sm">Edit</a>

@@ -1,7 +1,7 @@
 @php
     $kelasBadge = match ($status) {
         'Menunggu Harga', 'Menunggu Pembayaran', 'Menunggu Verifikasi Pembayaran', 'Menunggu', 'Diajukan', 'Diproses', 'Menunggu Pengembalian' => 'badge-kuning',
-        'Ditolak', 'Dibatalkan', 'Pembayaran Ditolak' => 'badge-merah',
+        'Ditolak', 'Dibatalkan', 'Pembayaran Ditolak', 'Tidak tersedia' => 'badge-merah',
         'Nonaktif' => 'badge-abu',
         default => '',
     };

@@ -986,3 +986,14 @@ a.produk-card .bawah .btn { pointer-events: none; }
     .kotak-npwp input { flex: 1 1 0; width: auto; min-width: 0; max-width: 34px; height: 42px; font-size: 15px; border-radius: 6px !important; }
     .kotak-npwp .pemisah { flex: none; padding: 0; font-size: 13px; }
 }
+
+/* Filter status pesanan klien */
+.filter-status { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+.filter-status a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--garis); background: var(--permukaan); color: var(--teks); font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.filter-status a span { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--krem); font-size: 12px; text-align: center; }
+.filter-status a:hover { border-color: var(--hijau); }
+.filter-status a.aktif { background: var(--hijau-tua-2); border-color: var(--hijau-tua-2); color: #fff; }
+.filter-status a.aktif span { background: rgba(255, 255, 255, .2); color: #fff; }
+@media (max-width: 600px) {
+    .filter-status { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+}

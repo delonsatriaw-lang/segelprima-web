@@ -208,6 +208,22 @@ class ManajerSpesifikasiController extends Controller
         ));
     }
 
+    /** Tandai bahan / ukuran / warna tersedia atau tidak tersedia (produk terkait ikut tampil / nonaktif di katalog) */
+    public function ubahKetersediaan(Request $request)
+    {
+        $cfg = $this->cfg((string) $request->route('jenis'));
+        abort_unless($cfg['pakai'][0] === 'produk', 404);
+        $item = $this->cari($cfg, $request->route('id'));
+
+        $item->update(['tersedia' => ! $item->tersedia]);
+        $nama = $cfg['angka'] ? \App\Models\Produk::labelUkuran((float) $item->{$cfg['kolom']}) : $item->{$cfg['kolom']};
+        $jumlah = $this->pemakai($cfg, $item->{$cfg['kolom']});
+
+        return redirect()->route('admin.'.$cfg['slug'].'.index')->with('success', $item->tersedia
+            ? $cfg['judul'].' '.$nama.' kembali tersedia. '.$jumlah.' produk terkait tampil lagi di katalog klien (bila produknya aktif).'
+            : $cfg['judul'].' '.$nama.' ditandai tidak tersedia. '.$jumlah.' produk terkait tidak tampil di katalog klien.');
+    }
+
     public function hapus(Request $request)
     {
         $jenis = (string) $request->route('jenis');
