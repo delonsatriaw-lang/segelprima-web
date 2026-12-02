@@ -12,7 +12,7 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#F2EEE1;border-radius:12px;overflow:hidden">
                 <tr>
                     <td style="background:#1F3D2F;padding:20px 28px;color:#ffffff">
-                        <span style="display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;background:#8FD0BC;color:#1F3D2F;text-align:center;font-weight:bold;margin-right:8px">E</span>
+                        <span style="display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;background:#8FD0BC;color:#1F3D2F;text-align:center;font-weight:bold;margin-right:8px">S</span>
                         <span style="font-size:20px;font-weight:bold;letter-spacing:1px;vertical-align:middle">Segel Prima</span>
                         <div style="font-size:12px;color:#C9E3D9;margin-top:4px">Pemesanan seal tutup botol</div>
                     </td>

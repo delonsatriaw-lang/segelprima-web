@@ -11,7 +11,7 @@
 
         <div class="chat-box">
             <div class="chat-kepala">
-                <span class="ikon">E</span>
+                <span class="ikon">S</span>
                 <div>
                     <strong>Asisten Segel Prima</strong>
                     <small>Menjawab dari FAQ dan data produk</small>
