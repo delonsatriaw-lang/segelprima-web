@@ -69,7 +69,7 @@
     <div class="tabel-wrap">
         <div class="tabel-scroll">
             <table class="tabel">
-                <thead><tr><th>Pesanan</th><th>Jenis</th><th>Klien</th><th>Kurir</th><th>Tanggal kirim</th><th>Tanggal sampai</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Pesanan</th><th>Klien</th><th>Kurir</th><th>Tanggal kirim</th><th>Tanggal sampai</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                 @forelse ($items as $b)
                     @php
@@ -79,17 +79,7 @@
                         $sedangDikirim = $ulang ? $k->status === \App\Models\PengirimanUlang::DIKIRIM : $k->pesanan->status_pesanan === \App\Models\Pesanan::DIKIRIM;
                     @endphp
                     <tr class="{{ $aktif ? 'aktif' : '' }}">
-                        <td>{{ $k->pesanan->nomor }}</td>
-                        <td>
-                            @if ($ulang)
-                                <span class="jenis-kirim">
-                                    <span class="badge badge-kuning">Kirim ulang</span>
-                                    <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau">{{ $k->komplain->nomor }}</a>
-                                </span>
-                            @else
-                                <span class="small">Pesanan awal</span>
-                            @endif
-                        </td>
+                        <td style="white-space:nowrap">{{ $k->pesanan->nomor }}</td>
                         <td>{{ $k->pesanan->klien->nama_perusahaan ?? '-' }}</td>
                         <td>{{ $k->ekspedisi }}</td>
                         <td>{{ $k->tanggal_kirim ? $k->tanggal_kirim->translatedFormat('d M Y') : '-' }}</td>
@@ -119,13 +109,13 @@
                             @endif
                         </td>
                     </tr>
-                    @if ($ulang && $k->catatan)
+                    @if ($ulang)
                         <tr class="{{ $aktif ? 'aktif' : '' }}">
-                            <td colspan="8" class="small muted" style="padding-top:0;border-top:0">Barang yang dikirim ulang: {{ $k->catatan }}</td>
+                            <td colspan="7" class="small muted" style="padding-top:0;border-top:0">Kirim ulang untuk komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau">{{ $k->komplain->nomor }}</a>: {{ $k->catatan }}</td>
                         </tr>
                     @endif
                 @empty
-                    <tr><td colspan="8" class="kosong">Belum ada data pengiriman.</td></tr>
+                    <tr><td colspan="7" class="kosong">Belum ada data pengiriman.</td></tr>
                 @endforelse
                 </tbody>
             </table>

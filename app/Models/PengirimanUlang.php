@@ -14,9 +14,10 @@ class PengirimanUlang extends Model
     protected $primaryKey = 'id_pengiriman_ulang';
     public $timestamps = false;
 
-    public const MENUNGGU = 'Menunggu Dikirim';
-    public const DIKIRIM = 'Dikirim';
-    public const DITERIMA = 'Diterima';
+    // Status sengaja berbeda dari pengiriman pesanan awal (Dikirim / Diterima) agar jelas berasal dari komplain
+    public const MENUNGGU = 'Menunggu Kirim Ulang';
+    public const DIKIRIM = 'Dikirim Ulang';
+    public const DITERIMA = 'Kirim Ulang Diterima';
 
     protected $fillable = ['id_komplain', 'id_pesanan', 'ekspedisi', 'catatan', 'tanggal_dibuat', 'tanggal_kirim', 'tanggal_terima'];
 
