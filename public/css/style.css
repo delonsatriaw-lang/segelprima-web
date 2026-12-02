@@ -1017,3 +1017,11 @@ a.produk-card .bawah .btn { pointer-events: none; }
 .filter-tindakan .perlu.aktif span { background: #fff; color: var(--merah); }
 .judul-antrean { display: inline-flex; align-items: center; gap: 10px; }
 .nav-menu a .lencana-nav { margin-left: 6px; vertical-align: 2px; height: 18px; min-width: 18px; font-size: 10.5px; }
+
+/* Produk nonaktif di katalog klien: tetap tampil, tidak dapat dipesan */
+.produk-card.tidak-tersedia{cursor:not-allowed}
+.produk-card.tidak-tersedia .foto{position:relative}
+.produk-card.tidak-tersedia .foto img{filter:grayscale(1);opacity:.55}
+.produk-card.tidak-tersedia h3,.produk-card.tidak-tersedia .spes,.produk-card.tidak-tersedia .harga{opacity:.6}
+.label-tidak-tersedia{position:absolute;top:12px;left:12px;background:#b42318;color:#fff;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
+.btn.btn-nonaktif{background:#e4e1d8;color:#8a8a80;border:none;pointer-events:none}

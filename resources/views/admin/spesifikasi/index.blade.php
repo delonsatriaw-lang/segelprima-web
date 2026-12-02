@@ -60,7 +60,7 @@
                                     <form method="POST" action="{{ $rute('ketersediaan', $item->getKey()) }}"
                                           data-konfirmasi-judul="{{ $item->tersedia ? 'Tandai tidak tersedia?' : 'Tandai tersedia?' }}"
                                           data-konfirmasi="{{ $item->tersedia
-                                              ? 'Semua produk dengan '.strtolower($cfg['judul']).' '.$tampil($item->{$cfg['kolom']}).' ('.($item->jumlah_produk ?: 0).' produk) tidak akan tampil di katalog klien.'
+                                              ? 'Semua produk dengan '.strtolower($cfg['judul']).' '.$tampil($item->{$cfg['kolom']}).' ('.($item->jumlah_produk ?: 0).' produk) akan tampil sebagai "Tidak tersedia" di katalog klien dan tidak dapat dipesan.'
                                               : 'Produk dengan '.strtolower($cfg['judul']).' '.$tampil($item->{$cfg['kolom']}).' akan tampil lagi di katalog klien (bila produknya aktif).' }}"
                                           data-konfirmasi-tombol="{{ $item->tersedia ? 'Ya, tidak tersedia' : 'Ya, tersedia' }}" @if ($item->tersedia) data-konfirmasi-bahaya @endif>
                                         @csrf

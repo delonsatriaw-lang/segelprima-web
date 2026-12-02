@@ -221,7 +221,7 @@ class ManajerSpesifikasiController extends Controller
 
         return redirect()->route('admin.'.$cfg['slug'].'.index')->with('success', $item->tersedia
             ? $cfg['judul'].' '.$nama.' kembali tersedia. '.$jumlah.' produk terkait tampil lagi di katalog klien (bila produknya aktif).'
-            : $cfg['judul'].' '.$nama.' ditandai tidak tersedia. '.$jumlah.' produk terkait tidak tampil di katalog klien.');
+            : $cfg['judul'].' '.$nama.' ditandai tidak tersedia. '.$jumlah.' produk terkait tampil sebagai "Tidak tersedia" di katalog klien.');
     }
 
     public function hapus(Request $request)

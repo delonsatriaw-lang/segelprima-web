@@ -79,7 +79,9 @@ class ManajerProdukController extends Controller
         ];
         $cari = trim((string) $request->query('cari', ''));
 
-        $produk = Produk::aktif()
+        // Produk nonaktif / spesifikasinya tidak tersedia tetap tampil di katalog,
+        // namun diberi label "Tidak tersedia" dan tidak dapat dipesan.
+        $produk = Produk::query()
             ->when($filter['bahan'], fn ($q, $v) => $q->whereIn('bahan', $v))
             ->when($filter['ukuran'], fn ($q, $v) => $q->whereIn('ukuran_mm', $v))
             ->when($filter['warna'], fn ($q, $v) => $q->whereIn('warna', $v))
@@ -305,7 +307,7 @@ class ManajerProdukController extends Controller
 
         return redirect()->route('admin.produk.index')->with('notifikasi', $this->notifikasi(
             'Produk baru ditambahkan',
-            $produk->nama_produk.($produk->status_aktif ? ' kini tampil di katalog klien.' : ' disimpan dengan status nonaktif (belum tampil di katalog).'),
+            $produk->nama_produk.($produk->status_aktif ? ' kini tampil di katalog klien.' : ' disimpan dengan status nonaktif (tampil sebagai "Tidak tersedia" di katalog).'),
             $rincian
         ));
     }

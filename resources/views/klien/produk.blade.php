@@ -38,6 +38,7 @@
         <div>
             <div class="produk-grid tiga">
                 @forelse ($produk as $p)
+                    @if ($p->tampilDiKatalog())
                     {{-- Seluruh kartu bisa diklik dan langsung membuka form pemesanan produk --}}
                     <a href="{{ route('produk.show', $p) }}" class="produk-card klik" aria-label="Pesan {{ $p->nama_produk }}">
                         <div class="foto">@include('partials.foto-produk', ['produk' => $p])</div>
@@ -49,6 +50,19 @@
                             <span class="btn btn-primary btn-sm">Pesan</span>
                         </div>
                     </a>
+                    @else
+                    {{-- Produk nonaktif: tetap tampil, tetapi tidak dapat dipesan --}}
+                    <div class="produk-card tidak-tersedia" aria-disabled="true">
+                        <div class="foto">@include('partials.foto-produk', ['produk' => $p])<span class="label-tidak-tersedia">Tidak tersedia</span></div>
+                        <h3>{{ $p->nama_produk }}</h3>
+                        <p class="spes">{{ $p->bahan }} · {{ $p->warna }}</p>
+                        <p class="harga-kecil" style="color:#b42318">Sementara tidak tersedia</p>
+                        <div class="bawah">
+                            <span class="harga">MOQ @angka($p->moq) pcs</span>
+                            <span class="btn btn-sm btn-nonaktif">Tidak tersedia</span>
+                        </div>
+                    </div>
+                    @endif
                 @empty
                     <div class="card muted" style="grid-column:1/-1">Produk dengan filter tersebut belum tersedia.</div>
                 @endforelse
