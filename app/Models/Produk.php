@@ -137,6 +137,16 @@ class Produk extends Model
             return $this->foto_produk;
         }
 
-        return asset('storage/'.$this->foto_produk);
+        // ?v=waktu ubah berkas: bila foto diganti dengan nama sama, browser tidak memakai gambar lama dari cache
+        $versi = '';
+        try {
+            $disk = \Illuminate\Support\Facades\Storage::disk('public');
+            if ($disk->exists($this->foto_produk)) {
+                $versi = '?v='.$disk->lastModified($this->foto_produk);
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return asset('storage/'.$this->foto_produk).$versi;
     }
 }
