@@ -10,7 +10,7 @@
 return [
     'groq' => [
         // Model bahasa Qwen di GroqCloud (API kompatibel OpenAI). Kunci API wajib diisi di .env.
-        'enabled' => (bool) env('AI_ENABLED', env('OLLAMA_ENABLED', true)),
+        'enabled' => (bool) env('AI_ENABLED', true),
         'key' => env('GROQ_API_KEY'),
         'model' => env('GROQ_MODEL', 'qwen/qwen3.8-27b'),
         'endpoint' => env('GROQ_ENDPOINT', 'https://api.groq.com/openai/v1'),
