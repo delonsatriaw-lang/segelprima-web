@@ -74,11 +74,11 @@ class DatabaseSeeder extends Seeder
 
         // Produk = bahan + ukuran + warna. Nama dibentuk otomatis: "Seal Aluminium foil 28 mm Abu-abu metalik".
         // Metode penyegelan & opsi cetak tidak melekat pada produk: klien memilihnya sendiri saat memesan.
-        $buatProduk = function ($bahan, $mm, $warna, $harga, $desk) use ($admin) {
+        $buatProduk = function ($bahan, $mm, $warna, $desk) use ($admin) {
             $produk = Produk::create([
                 'id_admin' => $admin->id_admin, 'nama_produk' => Produk::namaBaku($bahan, $mm, $warna),
                 'bahan' => $bahan, 'ukuran_mm' => $mm, 'warna' => $warna,
-                'harga' => $harga, 'moq' => Produk::MOQ_STANDAR, 'cocok_untuk' => $desk, 'deskripsi' => Produk::deskripsiBaku($bahan, $mm, $warna, $desk), 'status_aktif' => true,
+                'moq' => Produk::MOQ_STANDAR, 'cocok_untuk' => $desk, 'deskripsi' => Produk::deskripsiBaku($bahan, $mm, $warna, $desk), 'status_aktif' => true,
                 'stok' => 50000, // stok produk jadi awal (pcs)
             ]);
 
@@ -93,12 +93,12 @@ class DatabaseSeeder extends Seeder
             return $produk;
         };
 
-        $buatProduk($foil, 20, $metalik, 120, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
-        $buatProduk($foil, 28, $metalik, 120, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
-        $buatProduk($foil, 32, $abu, 120, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
-        $buatProduk($foil, 38, $metalik, 140, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
-        $buatProduk($foil, 45, $abu, 155, ['Toples (jar)', 'Botol kaca']);
-        $buatProduk($pulp, 28, $abu, 90, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol plastik PP']);
+        $buatProduk($foil, 20, $metalik, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 28, $metalik, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 32, $abu, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 38, $metalik, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 45, $abu, ['Toples (jar)', 'Botol kaca']);
+        $buatProduk($pulp, 28, $abu, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol plastik PP']);
 
         /* ---------------- FAQ ---------------- */
         $faq = [

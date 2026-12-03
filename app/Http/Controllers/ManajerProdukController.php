@@ -265,7 +265,6 @@ class ManajerProdukController extends Controller
     {
         return match ($kolom) {
             'ukuran_mm' => $this->ukuranLabel($nilai),
-            'harga' => 'Rp '.number_format((float) $nilai, 0, ',', '.').' / pcs',
             'moq', 'stok' => number_format((int) $nilai, 0, ',', '.').' pcs',
             'cocok_untuk' => implode(', ', is_array($nilai) ? $nilai : (array) json_decode((string) $nilai, true)),
             'status_aktif' => $nilai ? 'Aktif' : 'Nonaktif',
@@ -297,7 +296,6 @@ class ManajerProdukController extends Controller
         $data['nama_produk'] = $this->rapikanNama($data);
         $data['id_admin'] = auth('admin')->id();
         $data['moq'] = Produk::MOQ_STANDAR;
-        $data['harga'] = 0; // kolom lama; harga sebenarnya ditetapkan Admin pada tiap pesanan
         $data['status_aktif'] = $request->boolean('status_aktif');
 
         if ($request->hasFile('foto_produk')) {

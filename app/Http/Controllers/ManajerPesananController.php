@@ -388,12 +388,12 @@ class ManajerPesananController extends Controller
     }
 
     /**
-     * hitungHarga(): harga acuan internal (kolom lama produk.harga). Harga pesanan kini diisi Admin
-     * per pesanan sesuai keputusan Owner; nilai ini tidak dipakai sebagai isian awal dan tidak tampil ke Klien.
+     * hitungHarga(): subtotal satu baris pesanan = harga per pcs yang ditetapkan Admin x jumlah pcs.
+     * Harga tidak disimpan pada produk; harga per pcs ditetapkan untuk setiap pesanan sesuai keputusan Owner.
      */
-    public function hitungHarga(Produk $produk, int $jumlah): float
+    public function hitungHarga(float $hargaSatuan, int $jumlah): float
     {
-        return $produk->harga;
+        return $hargaSatuan * $jumlah;
     }
 
     public function tampilPesananBerhasil(Request $request, Pesanan $pesanan)

@@ -13,14 +13,13 @@ class Produk extends Model
 
     protected $fillable = [
         'id_admin', 'nama_produk', 'bahan', 'ukuran_mm', 'warna', 'cocok_untuk',
-        'harga', 'moq', 'stok',
+        'moq', 'stok',
         'deskripsi', 'foto_produk', 'status_aktif',
     ];
 
     protected $casts = [
         'ukuran_mm' => 'float',
         'cocok_untuk' => 'array',
-        'harga' => 'float',
         'moq' => 'integer',
         'stok' => 'integer',
         'status_aktif' => 'boolean',
