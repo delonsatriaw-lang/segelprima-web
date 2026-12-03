@@ -12,7 +12,6 @@
     </div>
     @error('cocok_untuk') <div class="error">{{ $message }}</div> @enderror
     @error('cocok_untuk.*') <div class="error">{{ $message }}</div> @enderror
-    <div class="hint">Deskripsi produk disusun otomatis, mis. "Seal aluminium foil diameter 28 mm warna abu-abu metalik untuk tutup botol plastik PET dan botol kaca."</div>
 </div>
 <div class="field">
     <label>Foto produk (opsional)</label>
@@ -26,5 +25,4 @@
         </label>
     </div>
     @error('foto_produk') <div class="error">{{ $message }}</div> @enderror
-    <div class="hint">Pastikan foto menampilkan seal sesuai spesifikasi di atas. Bila dikosongkan, katalog menampilkan ilustrasi seal Segel Prima.</div>
 </div>
