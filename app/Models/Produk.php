@@ -12,18 +12,22 @@ class Produk extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_admin', 'nama_produk', 'bahan', 'ukuran_mm', 'warna',
+        'id_admin', 'nama_produk', 'bahan', 'ukuran_mm', 'warna', 'cocok_untuk',
         'harga', 'moq', 'stok',
         'deskripsi', 'foto_produk', 'status_aktif',
     ];
 
     protected $casts = [
         'ukuran_mm' => 'float',
+        'cocok_untuk' => 'array',
         'harga' => 'float',
         'moq' => 'integer',
         'stok' => 'integer',
         'status_aktif' => 'boolean',
     ];
+
+    /** MOQ seragam untuk semua produk (ketentuan perusahaan), tidak diisi Admin */
+    public const MOQ_STANDAR = 100;
 
     /** Stok di bawah angka ini (pcs) ditandai "menipis" di halaman admin */
     public const STOK_MENIPIS = 1000;
@@ -106,14 +110,14 @@ class Produk extends Model
 
     /**
      * Nama baku produk: hanya bahan, ukuran, dan warna.
-     * Contoh: "Aluminium foil 28 mm Abu-abu metalik", "Kertas pulp board 28 mm Abu-abu".
+     * Contoh: "Seal Aluminium foil 28 mm Abu-abu metalik", "Seal Kertas pulp board 28 mm Abu-abu".
      * (Metode penyegelan dan opsi cetak dipilih klien saat memesan, bukan bagian dari produk.)
      */
     public static function namaBaku(?string $bahan, float|int|string|null $mm, ?string $warna): string
     {
         $diameter = rtrim(rtrim(number_format((float) $mm, 2, ',', '.'), '0'), ',');
 
-        return Str::limit(Str::squish(ucfirst(Str::squish((string) $bahan))." {$diameter} mm ".ucfirst(Str::squish((string) $warna))), 100, '');
+        return Str::limit(Str::squish('Seal '.ucfirst(Str::squish((string) $bahan))." {$diameter} mm ".ucfirst(Str::squish((string) $warna))), 100, '');
     }
 
     /**
@@ -146,12 +150,12 @@ class Produk extends Model
             .lcfirst(Str::squish((string) $warna)).' untuk tutup '.$teksWadah.'.');
     }
 
-    /** Wadah yang tercantum pada deskripsi produk (untuk mengisi ulang centang di form ubah produk) */
-    public static function wadahDari(?string $deskripsi): array
+    /** Wadah yang dicentang Admin, urut sesuai daftar baku */
+    public function getDaftarWadahAttribute(): array
     {
-        $teks = Str::lower((string) $deskripsi);
+        $dipilih = (array) ($this->cocok_untuk ?? []);
 
-        return array_values(array_filter(self::WADAH, fn ($w) => Str::contains($teks, Str::lower($w))));
+        return array_values(array_filter(self::WADAH, fn ($w) => in_array($w, $dipilih, true)));
     }
 
     /** Opsi cetak yang mengandung kata "logo" -> klien wajib mengunggah file logo (PNG/JPG/JPEG) */

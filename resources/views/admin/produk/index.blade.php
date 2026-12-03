@@ -23,13 +23,13 @@
         <div class="tabel-wrap">
             <div class="tabel-scroll">
                 <table class="tabel">
-                    <thead><tr><th>Produk</th><th>Spesifikasi</th><th>Harga</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <thead><tr><th>Produk</th><th>Spesifikasi</th><th>Cocok untuk</th><th>Stok</th><th>Status</th><th>Aksi</th></tr></thead>
                     <tbody>
                     @forelse ($items as $p)
                         <tr class="{{ $edit && $edit->id_produk === $p->id_produk ? 'aktif' : '' }}">
                             <td><strong style="font-weight:600">{{ $p->nama_produk }}</strong></td>
                             <td class="small muted">{{ $p->bahan }}<br>{{ $p->ukuran_label }} · {{ $p->warna }}</td>
-                            <td style="white-space:nowrap">@rupiah($p->harga) / pcs</td>
+                            <td class="small muted">{{ implode(', ', $p->daftar_wadah) ?: '-' }}</td>
                             <td style="white-space:nowrap">
                                 @angka($p->stok) pcs
                                 @if ($p->stok <= 0)
@@ -102,14 +102,6 @@
                             <div class="hint"><a href="{{ route($ruteMaster) }}" class="tautan" title="Buka halaman {{ $label }} untuk menambah pilihan">+ Tambah pilihan</a></div>
                         </div>
                     @endforeach
-                    <div class="field">
-                        <label for="harga">Harga per pcs (Rp)</label>
-                        <input type="number" id="harga" name="harga" min="0" step="1" value="{{ $v('harga') }}" placeholder="120" required>
-                    </div>
-                    <div class="field">
-                        <label for="moq">MOQ (pcs)</label>
-                        <input type="number" id="moq" name="moq" min="1" value="{{ $v('moq', 100) }}" required>
-                    </div>
                     <div class="field">
                         <label for="stok">Stok produk jadi (pcs)</label>
                         <input type="number" id="stok" name="stok" min="0" step="1" value="{{ $v('stok', 0) }}" required>

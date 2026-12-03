@@ -88,11 +88,8 @@
                                 <div class="field">
                                     <label for="harga_{{ $d->id_detail }}">Harga per pcs (sesuai keputusan Owner) — {{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</label>
                                     <input type="number" id="harga_{{ $d->id_detail }}" name="harga_satuan[{{ $d->id_detail }}]" min="1" step="any" required
-                                           value="{{ old('harga_satuan.'.$d->id_detail, $d->produk ? (float) $d->produk->harga : '') }}" placeholder="Rp per pcs">
+                                           value="{{ old('harga_satuan.'.$d->id_detail) }}" placeholder="Rp per pcs">
                                     @error('harga_satuan.'.$d->id_detail) <div class="error">{{ $message }}</div> @enderror
-                                    @if ($d->produk)
-                                        <div class="hint">Harga acuan produk: @rupiah($d->produk->harga) / pcs</div>
-                                    @endif
                                 </div>
                             @endforeach
                             <button type="submit" class="btn btn-primary">Simpan harga &amp; terbitkan faktur</button>

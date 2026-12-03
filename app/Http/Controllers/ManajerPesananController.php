@@ -388,8 +388,8 @@ class ManajerPesananController extends Controller
     }
 
     /**
-     * hitungHarga(): harga acuan internal (produk.harga) untuk saran isian awal Admin saat penawaran.
-     * Tidak lagi disalin otomatis ke detail_pesanan dan tidak pernah ditampilkan ke Klien.
+     * hitungHarga(): harga acuan internal (kolom lama produk.harga). Harga pesanan kini diisi Admin
+     * per pesanan sesuai keputusan Owner; nilai ini tidak dipakai sebagai isian awal dan tidak tampil ke Klien.
      */
     public function hitungHarga(Produk $produk, int $jumlah): float
     {

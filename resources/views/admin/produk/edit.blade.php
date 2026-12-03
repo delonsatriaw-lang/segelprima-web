@@ -48,14 +48,6 @@
                     </div>
                 @endforeach
                 <div class="field">
-                    <label for="harga">Harga per pcs (Rp)</label>
-                    <input type="number" id="harga" name="harga" min="0" step="1" value="{{ $v('harga') }}" placeholder="120" required>
-                </div>
-                <div class="field">
-                    <label for="moq">MOQ (pcs)</label>
-                    <input type="number" id="moq" name="moq" min="1" value="{{ $v('moq', 100) }}" required>
-                </div>
-                <div class="field">
                     <label for="stok">Stok produk jadi (pcs)</label>
                     <input type="number" id="stok" name="stok" min="0" step="1" value="{{ $v('stok', 0) }}" required>
                     @error('stok') <div class="error">{{ $message }}</div> @enderror

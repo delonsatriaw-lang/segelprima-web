@@ -14,6 +14,14 @@
             <span class="lencana-stok @if (! $produk->bisaDipesan()) habis @endif">{{ $produk->stok_label }}</span>
             <h1>{{ $produk->nama_produk }}</h1>
             <p class="desk">{{ $produk->deskripsi ?: 'Seal induksi untuk botol plastik dan kaca, tersegel rapat.' }}</p>
+            @if ($produk->daftar_wadah)
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px">
+                    <span style="font-size:13px;font-weight:600;color:#1F3D2F;margin-right:2px">Cocok untuk:</span>
+                    @foreach ($produk->daftar_wadah as $w)
+                        <span style="font-size:12.5px;padding:3px 10px;border-radius:999px;background:#e8efe9;color:#1F3D2F;border:1px solid #cfdcd3">{{ $w }}</span>
+                    @endforeach
+                </div>
+            @endif
 
             {{-- 1) Produk = bahan + ukuran + warna. Mengganti dropdown akan mencari produk dengan kombinasi tersebut --}}
             <h2 class="judul-langkah"><span>1</span> Pilih produk</h2>

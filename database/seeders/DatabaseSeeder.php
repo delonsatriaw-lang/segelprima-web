@@ -72,13 +72,13 @@ class DatabaseSeeder extends Seeder
             OpsiCetak::firstOrCreate(['nama_opsi' => $nama]);
         }
 
-        // Produk = bahan + ukuran + warna. Nama dibentuk otomatis: "Aluminium foil 28 mm Abu-abu metalik".
+        // Produk = bahan + ukuran + warna. Nama dibentuk otomatis: "Seal Aluminium foil 28 mm Abu-abu metalik".
         // Metode penyegelan & opsi cetak tidak melekat pada produk: klien memilihnya sendiri saat memesan.
         $buatProduk = function ($bahan, $mm, $warna, $harga, $desk) use ($admin) {
             $produk = Produk::create([
                 'id_admin' => $admin->id_admin, 'nama_produk' => Produk::namaBaku($bahan, $mm, $warna),
                 'bahan' => $bahan, 'ukuran_mm' => $mm, 'warna' => $warna,
-                'harga' => $harga, 'moq' => 100, 'deskripsi' => Produk::deskripsiBaku($bahan, $mm, $warna, $desk), 'status_aktif' => true,
+                'harga' => $harga, 'moq' => Produk::MOQ_STANDAR, 'cocok_untuk' => $desk, 'deskripsi' => Produk::deskripsiBaku($bahan, $mm, $warna, $desk), 'status_aktif' => true,
                 'stok' => 50000, // stok produk jadi awal (pcs)
             ]);
 

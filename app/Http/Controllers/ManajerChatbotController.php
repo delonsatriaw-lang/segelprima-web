@@ -1134,8 +1134,9 @@ class ManajerChatbotController extends Controller
     private function barisProduk(Produk $p): string
     {
         return sprintf(
-            '%s — MOQ %s pcs, %s',
+            '%s — %sMOQ %s pcs, %s',
             $p->nama_produk,
+            $p->daftar_wadah ? 'cocok untuk '.lcfirst(implode(', ', $p->daftar_wadah)).'; ' : '',
             number_format($p->moq, 0, ',', '.'),
             strtolower($p->stok_label)
         );

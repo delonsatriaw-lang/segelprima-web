@@ -219,8 +219,7 @@ class ManajerProdukController extends Controller
             'bahan' => ['required', 'string', Rule::exists('bahan', 'nama_bahan')],
             'ukuran_mm' => ['required', 'numeric', Rule::exists('ukuran', 'nilai_mm')],
             'warna' => ['required', 'string', Rule::exists('warna', 'nama_warna')],
-            'harga' => 'required|numeric|min:0',
-            'moq' => 'required|integer|min:1',
+            // harga ditetapkan Admin per pesanan dan MOQ seragam 100 pcs, jadi tidak diisi di form produk
             'stok' => 'required|integer|min:0|max:100000000',
             // nama & deskripsi tidak diketik bebas: dibentuk sistem dari spesifikasi dan wadah yang dicentang
             'cocok_untuk' => ['required', 'array', 'min:1'],
@@ -247,11 +246,11 @@ class ManajerProdukController extends Controller
         return $nama;
     }
 
-    /** Deskripsi baku dari spesifikasi + wadah yang dicentang; isian cocok_untuk tidak disimpan sebagai kolom */
+    /** Wadah yang dicentang disimpan (urut daftar baku) dan deskripsi baku disusun darinya */
     private function susunDeskripsi(array $data): array
     {
+        $data['cocok_untuk'] = array_values(array_intersect(Produk::WADAH, $data['cocok_untuk']));
         $data['deskripsi'] = Produk::deskripsiBaku($data['bahan'], $data['ukuran_mm'], $data['warna'], $data['cocok_untuk']);
-        unset($data['cocok_untuk']);
 
         return $data;
     }
@@ -268,6 +267,7 @@ class ManajerProdukController extends Controller
             'ukuran_mm' => $this->ukuranLabel($nilai),
             'harga' => 'Rp '.number_format((float) $nilai, 0, ',', '.').' / pcs',
             'moq', 'stok' => number_format((int) $nilai, 0, ',', '.').' pcs',
+            'cocok_untuk' => implode(', ', is_array($nilai) ? $nilai : (array) json_decode((string) $nilai, true)),
             'status_aktif' => $nilai ? 'Aktif' : 'Nonaktif',
             default => (string) $nilai,
         };
@@ -296,6 +296,8 @@ class ManajerProdukController extends Controller
         $data = $this->susunDeskripsi($data);
         $data['nama_produk'] = $this->rapikanNama($data);
         $data['id_admin'] = auth('admin')->id();
+        $data['moq'] = Produk::MOQ_STANDAR;
+        $data['harga'] = 0; // kolom lama; harga sebenarnya ditetapkan Admin pada tiap pesanan
         $data['status_aktif'] = $request->boolean('status_aktif');
 
         if ($request->hasFile('foto_produk')) {
@@ -305,7 +307,7 @@ class ManajerProdukController extends Controller
         $produk = Produk::create($data);
 
         $rincian = [];
-        foreach (array_merge(self::SPESIFIKASI, ['harga' => 'Harga', 'moq' => 'MOQ', 'stok' => 'Stok']) as $kolom => $label) {
+        foreach (array_merge(self::SPESIFIKASI, ['cocok_untuk' => 'Cocok untuk', 'stok' => 'Stok']) as $kolom => $label) {
             $rincian[] = $label.': '.$this->teksNilai($kolom, $produk->$kolom);
         }
 
@@ -341,7 +343,7 @@ class ManajerProdukController extends Controller
         $label = array_merge(
             ['nama_produk' => 'Nama'],
             self::SPESIFIKASI,
-            ['harga' => 'Harga', 'moq' => 'MOQ', 'stok' => 'Stok', 'status_aktif' => 'Status']
+            ['cocok_untuk' => 'Cocok untuk', 'stok' => 'Stok', 'status_aktif' => 'Status']
         );
         $rincian = [];
         $spesifikasiBerubah = false;

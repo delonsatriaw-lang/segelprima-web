@@ -1,6 +1,6 @@
 {{-- Deskripsi dibentuk dari spesifikasi + wadah yang dicentang (Produk::deskripsiBaku); foto opsional dengan pratinjau --}}
 @php
-    $wadahTerpilih = old('cocok_untuk', $edit ? \App\Models\Produk::wadahDari($edit->deskripsi) : []);
+    $wadahTerpilih = old('cocok_untuk', $edit ? $edit->daftar_wadah : []);
     $fotoAwal = $edit && $edit->foto_produk ? $edit->foto_url : asset('images/seal.svg');
 @endphp
 <div class="field">

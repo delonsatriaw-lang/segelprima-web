@@ -89,7 +89,7 @@
                 var b = ambil('bahan'), u = ambil('ukuran_mm'), w = ambil('warna');
                 if (!b || !u || !w) return;
                 var d = (Math.round(parseFloat(u) * 100) / 100).toString().replace('.', ',');
-                nama.value = (besar(b) + ' ' + d + ' mm ' + besar(w)).slice(0, 100);
+                nama.value = ('Seal ' + besar(b) + ' ' + d + ' mm ' + besar(w)).slice(0, 100);
             };
             ['bahan', 'ukuran_mm', 'warna'].forEach(function (n) {
                 var el = form.querySelector('[name=' + n + ']');
