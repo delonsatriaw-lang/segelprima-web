@@ -28,7 +28,7 @@
                         <strong>{{ $d->nama_produk ?? 'Produk' }} × @angka($d->jumlah_order) pcs</strong>
                         <small>{{ $d->spesifikasi }}</small>
                         @if ($d->file_logo)
-                            <small style="display:block">Logo cetak: <a href="{{ $d->logo_url }}" target="_blank" rel="noopener">lihat logo</a></small>
+                            <small style="display:block">Logo cetak: @if ($d->logo_url)<a href="{{ $d->logo_url }}" target="_blank" rel="noopener">lihat logo</a>@else {{ \App\Support\Berkas::HILANG }}@endif</small>
                         @endif
                     </div>
                 </div>

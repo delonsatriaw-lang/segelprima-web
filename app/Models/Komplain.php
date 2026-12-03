@@ -47,7 +47,7 @@ class Komplain extends Model
 
     public function getBuktiRefundUrlAttribute(): ?string
     {
-        return $this->bukti_refund ? asset('storage/'.$this->bukti_refund) : null;
+        return \App\Support\Berkas::url($this->bukti_refund);
     }
 
     /** Ditolak / Selesai = final: tidak bisa diubah lagi */
@@ -104,7 +104,7 @@ class Komplain extends Model
 
         return Str::startsWith($this->bukti_pendukung, ['http://', 'https://'])
             ? $this->bukti_pendukung
-            : asset('storage/'.$this->bukti_pendukung);
+            : \App\Support\Berkas::url($this->bukti_pendukung);
     }
 
     public function getBuktiPdfAttribute(): bool

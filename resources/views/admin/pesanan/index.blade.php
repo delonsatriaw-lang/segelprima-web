@@ -60,12 +60,16 @@
                                 @if ($d->file_logo)
                                     <div class="logo-klien">
                                         <span class="logo-klien-label">Logo dari klien (untuk dicetak)</span>
+                                        @if ($d->logo_url)
                                         <div class="logo-klien-baris">
                                             <a href="{{ $d->logo_url }}" target="_blank" rel="noopener" class="logo-klien-gambar" title="Buka logo ukuran penuh">
                                                 <img src="{{ $d->logo_url }}" alt="Logo klien">
                                             </a>
                                             <a href="{{ $d->logo_url }}" download class="btn btn-outline btn-sm">Unduh logo</a>
                                         </div>
+                                        @else
+                                            <small class="muted" style="display:block">{{ \App\Support\Berkas::HILANG }}</small>
+                                        @endif
                                     </div>
                                 @endif
                             </div>
@@ -105,7 +109,7 @@
                                 <a href="{{ $kelola->bukti_transfer_url }}" target="_blank" rel="noopener">Lihat bukti</a>
                                 @if ($kelola->tanggal_bukti_transfer) · {{ $kelola->tanggal_bukti_transfer->translatedFormat('d M Y H.i') }} @endif
                             @else
-                                Belum ada
+                                {{ $kelola->bukti_transfer ? \App\Support\Berkas::HILANG : 'Belum ada' }}
                             @endif
                         </div></div>
                         <div class="info-kv"><div class="k">Pengiriman</div><div class="v">

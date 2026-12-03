@@ -24,7 +24,7 @@
                             @if ($p->bukti_transfer_url)
                                 <a href="{{ $p->bukti_transfer_url }}" target="_blank" rel="noopener">Lihat bukti</a>
                             @else
-                                <span class="muted small">Belum ada</span>
+                                <span class="muted small">{{ $p->bukti_transfer ? \App\Support\Berkas::HILANG : 'Belum ada' }}</span>
                             @endif
                         </td>
                         <td class="small">{{ $p->tanggal_bukti_transfer ? $p->tanggal_bukti_transfer->translatedFormat('d M Y H.i') : '-' }}</td>

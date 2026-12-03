@@ -95,7 +95,7 @@ class DetailPesanan extends Model
     /** URL logo yang diunggah klien (null bila tidak ada) */
     public function getLogoUrlAttribute(): ?string
     {
-        return $this->file_logo ? asset('storage/'.$this->file_logo) : null;
+        return \App\Support\Berkas::url($this->file_logo);
     }
 
     /** Pilihan klien untuk baris ini, contoh "Abu-abu metalik · Induction sealing · Polos" */

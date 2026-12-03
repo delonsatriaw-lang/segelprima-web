@@ -133,7 +133,7 @@ class Pesanan extends Model
     /** URL bukti transfer yang diunggah Klien (null bila belum ada) */
     public function getBuktiTransferUrlAttribute(): ?string
     {
-        return $this->bukti_transfer ? asset('storage/'.$this->bukti_transfer) : null;
+        return \App\Support\Berkas::url($this->bukti_transfer);
     }
 
     public function getBuktiTransferPdfAttribute(): bool
@@ -237,7 +237,7 @@ class Pesanan extends Model
 
     public function getBuktiRefundUrlAttribute(): ?string
     {
-        return $this->bukti_refund ? asset('storage/'.$this->bukti_refund) : null;
+        return \App\Support\Berkas::url($this->bukti_refund);
     }
 
     public function getBuktiRefundPdfAttribute(): bool
