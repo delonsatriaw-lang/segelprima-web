@@ -33,6 +33,7 @@
         });
 
         initMatikanIsiOtomatis();
+        initFormProduk();
         initPilihFile();
         initValidasiForm();
         initKonfirmasi();
@@ -74,6 +75,42 @@
      * Tombol pilih file bergaya website (pengganti "Choose File / No file chosen")
      * Semua <input type=file> di luar kotak .upload dibungkus otomatis.
      * ===================================================================== */
+    /**
+     * Form produk (admin): nama otomatis mengikuti bahan/ukuran/warna (sama dengan Produk::namaBaku di server)
+     * dan pratinjau foto sebelum disimpan.
+     */
+    function initFormProduk() {
+        var nama = document.querySelector('[data-nama-otomatis]');
+        if (nama) {
+            var form = nama.form;
+            var ambil = function (n) { var el = form.querySelector('[name=' + n + ']'); return el ? el.value.replace(/\s+/g, ' ').trim() : ''; };
+            var besar = function (t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; };
+            var susun = function () {
+                var b = ambil('bahan'), u = ambil('ukuran_mm'), w = ambil('warna');
+                if (!b || !u || !w) return;
+                var d = (Math.round(parseFloat(u) * 100) / 100).toString().replace('.', ',');
+                nama.value = (besar(b) + ' ' + d + ' mm ' + besar(w)).slice(0, 100);
+            };
+            ['bahan', 'ukuran_mm', 'warna'].forEach(function (n) {
+                var el = form.querySelector('[name=' + n + ']');
+                if (el) el.addEventListener('change', susun);
+            });
+            susun();
+        }
+
+        var img = document.querySelector('[data-pratinjau-foto]');
+        if (img) {
+            var input = img.parentNode.querySelector('input[type=file]');
+            var url = null;
+            if (input) input.addEventListener('change', function () {
+                if (url) { URL.revokeObjectURL(url); url = null; }
+                var f = input.files && input.files[0];
+                if (f && /^image\//.test(f.type)) { url = URL.createObjectURL(f); img.src = url; }
+                else img.src = img.getAttribute('data-awal');
+            });
+        }
+    }
+
     function initPilihFile() {
         document.querySelectorAll('input[type=file]').forEach(function (input) {
             if (input.closest('.upload') || input.closest('.pilih-file')) return;

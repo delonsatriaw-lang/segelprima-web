@@ -77,12 +77,8 @@
                   action="{{ $edit ? route('admin.produk.update', $edit) : route('admin.produk.store') }}">
                 @csrf
                 @if ($edit) @method('PUT') @endif
+                @include('admin.produk._nama-otomatis')
                 <div class="grid-2 rapat">
-                    <div class="field">
-                        <label for="nama_produk">Nama produk</label>
-                        <input type="text" id="nama_produk" name="nama_produk" value="{{ $v('nama_produk') }}" maxlength="100" placeholder="Otomatis, mis. Aluminium foil 28 mm Abu-abu metalik">
-                        @error('nama_produk') <div class="error">{{ $message }}</div> @enderror
-                    </div>
                     @foreach ($isian as [$kolom, $label, $ruteMaster])
                         @php
                             $angka = $kolom === 'ukuran_mm';
@@ -120,18 +116,7 @@
                         @error('stok') <div class="error">{{ $message }}</div> @enderror
                     </div>
                 </div>
-                <div class="field">
-                    <label for="deskripsi">Deskripsi</label>
-                    <textarea id="deskripsi" name="deskripsi" rows="2" placeholder="Seal induksi untuk botol plastik dan kaca">{{ $v('deskripsi') }}</textarea>
-                </div>
-                <div class="field">
-                    <label>Foto produk (opsional)</label>
-                    <label class="upload" style="padding:14px">
-                        <span style="margin:0">JPG/PNG/WEBP maks. 2 MB{{ $edit && $edit->foto_produk ? ' · kosongkan bila tidak diganti' : '' }}</span>
-                        <div class="nama-berkas"></div>
-                        <input type="file" name="foto_produk" accept=".jpg,.jpeg,.png,.webp">
-                    </label>
-                </div>
+                @include('admin.produk._wadah-foto')
                 <label class="check"><input type="checkbox" name="status_aktif" value="1" @checked(old('status_aktif', $edit ? $edit->status_aktif : true))> Tampilkan di katalog (aktif)</label>
                 <button type="submit" class="btn btn-primary btn-block" style="margin-top:10px">Simpan produk</button>
                 @if ($edit)

@@ -206,13 +206,15 @@ class ManajerProdukController extends Controller
             'stok.required' => 'Stok wajib diisi (isi 0 bila barang habis).',
             'stok.integer' => 'Stok harus berupa bilangan bulat.',
             'stok.min' => 'Stok tidak boleh negatif.',
+            'cocok_untuk.required' => 'Centang minimal satu jenis wadah yang cocok untuk seal ini.',
+            'cocok_untuk.min' => 'Centang minimal satu jenis wadah yang cocok untuk seal ini.',
+            'cocok_untuk.*.in' => 'Jenis wadah harus dipilih dari daftar yang tersedia.',
         ];
     }
 
     private function aturan(): array
     {
         return [
-            'nama_produk' => 'nullable|string|max:100', // kosong = dibuat otomatis dari spesifikasi
             // spesifikasi harus dipilih dari daftar master (menu Bahan, Ukuran, Warna)
             'bahan' => ['required', 'string', Rule::exists('bahan', 'nama_bahan')],
             'ukuran_mm' => ['required', 'numeric', Rule::exists('ukuran', 'nilai_mm')],
@@ -220,28 +222,20 @@ class ManajerProdukController extends Controller
             'harga' => 'required|numeric|min:0',
             'moq' => 'required|integer|min:1',
             'stok' => 'required|integer|min:0|max:100000000',
-            'deskripsi' => 'nullable|string',
+            // nama & deskripsi tidak diketik bebas: dibentuk sistem dari spesifikasi dan wadah yang dicentang
+            'cocok_untuk' => ['required', 'array', 'min:1'],
+            'cocok_untuk.*' => ['string', Rule::in(Produk::WADAH)],
             'foto_produk' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ];
     }
 
     /**
-     * Nama produk dirapikan: spasi ganda dibuang, dan bila kosong dibentuk otomatis dari bahan, ukuran, dan warna
-     * ("Aluminium foil 28 mm Abu-abu metalik"). Bila nama kembar dengan produk lain, nomor urut ditambahkan.
+     * Nama produk selalu dibentuk sistem dari bahan, ukuran, dan warna ("Aluminium foil 28 mm Abu-abu metalik"),
+     * jadi admin tidak dapat mengetik nama bebas. Bila nama kembar dengan produk lain, nomor urut ditambahkan.
      */
     private function rapikanNama(array $data, ?Produk $lama = null): string
     {
-        $nama = Str::squish((string) ($data['nama_produk'] ?? ''));
-        $bakuBaru = Produk::namaBaku($data['bahan'], $data['ukuran_mm'], $data['warna']);
-
-        // Nama lama masih berupa nama baku dari spesifikasi lamanya -> ikut berubah bila spesifikasi diubah
-        $ikutSpesifikasi = $lama
-            && $nama === $lama->nama_produk
-            && $nama === Produk::namaBaku($lama->bahan, $lama->ukuran_mm, $lama->warna);
-
-        if ($nama === '' || $ikutSpesifikasi) {
-            $nama = $bakuBaru;
-        }
+        $nama = Produk::namaBaku($data['bahan'], $data['ukuran_mm'], $data['warna']);
 
         $kembar = fn (string $n) => Produk::where('nama_produk', $n)
             ->when($lama, fn ($q) => $q->where('id_produk', '!=', $lama->id_produk))->exists();
@@ -251,6 +245,15 @@ class ManajerProdukController extends Controller
         }
 
         return $nama;
+    }
+
+    /** Deskripsi baku dari spesifikasi + wadah yang dicentang; isian cocok_untuk tidak disimpan sebagai kolom */
+    private function susunDeskripsi(array $data): array
+    {
+        $data['deskripsi'] = Produk::deskripsiBaku($data['bahan'], $data['ukuran_mm'], $data['warna'], $data['cocok_untuk']);
+        unset($data['cocok_untuk']);
+
+        return $data;
     }
 
     private function ukuranLabel(mixed $nilai): string
@@ -290,6 +293,7 @@ class ManajerProdukController extends Controller
     {
         $data = $request->validate($this->aturan(), $this->pesan());
         $this->pastikanKombinasiUnik($data);
+        $data = $this->susunDeskripsi($data);
         $data['nama_produk'] = $this->rapikanNama($data);
         $data['id_admin'] = auth('admin')->id();
         $data['status_aktif'] = $request->boolean('status_aktif');
@@ -316,6 +320,7 @@ class ManajerProdukController extends Controller
     {
         $data = $request->validate($this->aturan(), $this->pesan());
         $this->pastikanKombinasiUnik($data, $produk);
+        $data = $this->susunDeskripsi($data);
         $data['nama_produk'] = $this->rapikanNama($data, $produk);
         $data['status_aktif'] = $request->boolean('status_aktif');
 

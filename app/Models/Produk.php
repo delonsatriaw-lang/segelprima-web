@@ -116,6 +116,44 @@ class Produk extends Model
         return Str::limit(Str::squish(ucfirst(Str::squish((string) $bahan))." {$diameter} mm ".ucfirst(Str::squish((string) $warna))), 100, '');
     }
 
+    /**
+     * Jenis wadah yang dapat ditutup seal. Admin hanya mencentang dari daftar ini (tidak mengetik bebas),
+     * sehingga deskripsi produk selalu menjelaskan seal tutup botol.
+     */
+    public const WADAH = [
+        'Botol plastik PET',
+        'Botol plastik HDPE',
+        'Botol plastik PP',
+        'Botol kaca',
+        'Toples (jar)',
+        'Jerigen',
+    ];
+
+    /**
+     * Deskripsi baku produk, dibentuk dari spesifikasi + wadah yang dicentang.
+     * Contoh: "Seal aluminium foil diameter 28 mm warna abu-abu metalik untuk tutup botol plastik PET dan botol kaca."
+     */
+    public static function deskripsiBaku(?string $bahan, float|int|string|null $mm, ?string $warna, array $wadah): string
+    {
+        $diameter = rtrim(rtrim(number_format((float) $mm, 2, ',', '.'), '0'), ',');
+        $daftar = collect(self::WADAH)->filter(fn ($w) => in_array($w, $wadah, true))
+            ->map(fn ($w) => lcfirst($w))->values();
+        $teksWadah = $daftar->count() > 1
+            ? $daftar->slice(0, -1)->join(', ').' dan '.$daftar->last()
+            : (string) $daftar->first();
+
+        return Str::squish('Seal '.lcfirst(Str::squish((string) $bahan))." diameter {$diameter} mm warna "
+            .lcfirst(Str::squish((string) $warna)).' untuk tutup '.$teksWadah.'.');
+    }
+
+    /** Wadah yang tercantum pada deskripsi produk (untuk mengisi ulang centang di form ubah produk) */
+    public static function wadahDari(?string $deskripsi): array
+    {
+        $teks = Str::lower((string) $deskripsi);
+
+        return array_values(array_filter(self::WADAH, fn ($w) => Str::contains($teks, Str::lower($w))));
+    }
+
     /** Opsi cetak yang mengandung kata "logo" -> klien wajib mengunggah file logo (PNG/JPG/JPEG) */
     public static function opsiButuhLogo(?string $opsiCetak): bool
     {

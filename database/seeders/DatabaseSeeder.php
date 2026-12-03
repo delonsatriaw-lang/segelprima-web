@@ -78,7 +78,7 @@ class DatabaseSeeder extends Seeder
             $produk = Produk::create([
                 'id_admin' => $admin->id_admin, 'nama_produk' => Produk::namaBaku($bahan, $mm, $warna),
                 'bahan' => $bahan, 'ukuran_mm' => $mm, 'warna' => $warna,
-                'harga' => $harga, 'moq' => 100, 'deskripsi' => $desk, 'status_aktif' => true,
+                'harga' => $harga, 'moq' => 100, 'deskripsi' => Produk::deskripsiBaku($bahan, $mm, $warna, $desk), 'status_aktif' => true,
                 'stok' => 50000, // stok produk jadi awal (pcs)
             ]);
 
@@ -93,12 +93,12 @@ class DatabaseSeeder extends Seeder
             return $produk;
         };
 
-        $buatProduk($foil, 20, $metalik, 120, 'Seal induksi untuk botol plastik dan kaca, tersegel rapat.');
-        $buatProduk($foil, 28, $metalik, 120, 'Seal induksi untuk botol plastik dan kaca, tersegel rapat.');
-        $buatProduk($foil, 32, $abu, 120, 'Seal induksi untuk botol plastik dan kaca, tersegel rapat.');
-        $buatProduk($foil, 38, $metalik, 140, 'Seal induksi untuk botol plastik dan kaca, tersegel rapat.');
-        $buatProduk($foil, 45, $abu, 155, 'Seal untuk jar dan botol bermulut lebar.');
-        $buatProduk($pulp, 28, $abu, 90, 'Seal berbahan pulp board, ringan dan ramah lingkungan.');
+        $buatProduk($foil, 20, $metalik, 120, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 28, $metalik, 120, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 32, $abu, 120, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 38, $metalik, 140, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol kaca']);
+        $buatProduk($foil, 45, $abu, 155, ['Toples (jar)', 'Botol kaca']);
+        $buatProduk($pulp, 28, $abu, 90, ['Botol plastik PET', 'Botol plastik HDPE', 'Botol plastik PP']);
 
         /* ---------------- FAQ ---------------- */
         $faq = [
