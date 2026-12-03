@@ -2,7 +2,7 @@
 
 Aplikasi pemesanan seal tutup botol untuk klien perusahaan, dibuat dengan **Laravel 12**, **HTML + CSS** (tanpa framework CSS)
 dan **MySQL**. Struktur database mengikuti *Class Diagram* (10 tabel + 5 tabel pilihan spesifikasi) dan tampilan mengikuti rancangan UI Figma (34 layar).
-Chatbot terhubung ke **Ollama** (opsional) sesuai «External Service» pada class diagram.
+Chatbot terhubung ke **Groq** (model Qwen, opsional) sesuai «External Service» pada class diagram.
 
 ---
 
@@ -13,7 +13,7 @@ Chatbot terhubung ke **Ollama** (opsional) sesuai «External Service» pada clas
 | PHP | 8.2 atau lebih baru (ekstensi: pdo_mysql, mbstring, gd, fileinfo, zip, dom) |
 | Composer | 2.x |
 | MySQL / MariaDB | MySQL 5.7+ / MariaDB 10.3+ (XAMPP / Laragon sudah cukup) |
-| Ollama (opsional) | untuk jawaban chatbot berbasis AI — https://ollama.com |
+| Akun GroqCloud (opsional) | kunci API untuk jawaban chatbot berbasis AI (model Qwen) — https://console.groq.com |
 
 > Folder `vendor/` **tidak disertakan** di zip. Folder ini dibuat otomatis oleh `composer install`.
 
@@ -82,23 +82,17 @@ Klien baru juga bisa mendaftar sendiri di `/registrasi`.
 `Menunggu Penawaran` → (admin menetapkan harga, faktur terbit) `Menunggu Pembayaran` → (klien unggah bukti transfer) `Menunggu Verifikasi Pembayaran` → (admin menyetujui; bila ditolak kembali ke `Menunggu Pembayaran`) `Diproses` → (pengiriman disimpan) `Dikirim` → (klien konfirmasi) `Diterima` → (admin) `Selesai`.
 Penjualan pada laporan = pesanan dengan status Diproses, Dikirim, Diterima, atau Selesai.
 
-## 5. Chatbot & Ollama
+## 5. Chatbot & Groq
 
 Chatbot (`ManajerChatbotController`) bekerja dalam 2 lapis:
 
-1. **AI (Ollama) — utama.** Seluruh FAQ aktif + seluruh produk aktif + riwayat percakapan dikirim ke model AI lokal, sehingga
+1. **AI (Qwen di Groq) — utama.** Seluruh FAQ aktif + seluruh produk aktif + riwayat percakapan dikirim ke model Qwen di GroqCloud, sehingga
    pertanyaan dengan kalimat bebas ("bagaimana cara memesan?") tetap dipahami. Chatbot **tidak menyebut harga**: pertanyaan harga dijawab baku (harga dikonfirmasi setelah pesanan diajukan + tautan WhatsApp).
-2. **Cadangan tanpa AI** — bila Ollama mati/gagal, jawaban dicari dari FAQ (kata kunci, pertanyaan, isi jawaban, dengan penanganan
+2. **Cadangan tanpa AI** — bila Groq tidak dapat dihubungi/gagal, jawaban dicari dari FAQ (kata kunci, pertanyaan, isi jawaban, dengan penanganan
    imbuhan seperti memesan→pesan) dan data produk. Bila tidak ada: *"Maaf, saya belum dapat menjawab itu."* disertai tautan WhatsApp (tautan dapat diklik di jendela chatbot).
 
-Menyiapkan Ollama (sekali saja):
-```bash
-ollama pull llama3.2      # unduh model (~2 GB)
-ollama serve              # biasanya sudah berjalan otomatis; tes di browser: http://127.0.0.1:11434
-```
-`.env` (sudah terisi bawaan): `OLLAMA_ENABLED=true`, `OLLAMA_ENDPOINT=http://127.0.0.1:11434`, `OLLAMA_MODEL=llama3.2`, `OLLAMA_TIMEOUT=120`.
-Setelah mengubah `.env` jalankan `php artisan config:clear`. Pertanyaan pertama bisa lambat (model dimuat ke memori).
-Jika chatbot hanya menjawab "belum dapat menjawab", jalankan `php artisan chatbot:tes` untuk mengecek Ollama, lalu lihat `storage/logs/laravel.log`.
+Menyiapkan Groq (sekali saja): buat kunci API di https://console.groq.com, lalu isi `.env`: `GROQ_API_KEY=...`, `GROQ_MODEL=qwen/qwen3.8-27b` (bawaan), `AI_ENABLED=true`.
+Setelah mengubah `.env` jalankan `php artisan config:clear`. Jika chatbot hanya menjawab "belum dapat menjawab", jalankan `php artisan chatbot:tes` untuk mengecek koneksi ke Groq, lalu lihat `storage/logs/laravel.log`.
 Jika FAQ baru (fungsi seal, cara memesan) belum muncul di database lama, tambahkan lewat menu admin **FAQ** atau jalankan `php artisan migrate:fresh --seed`.
 Agar chatbot makin pintar, tambahkan entri di menu admin **FAQ**.
 
@@ -140,7 +134,7 @@ Pesanan lama berstatus *Menunggu Pembayaran* yang dibuat sebelum alur ini tidak 
 | ManajerFAQ (mengelolaFAQ) | `ManajerFAQController` |
 | ManajerChatbot (menggunakanChatbot, cariFAQProduk, mintaJawaban) | `ManajerChatbotController` |
 | ManajerLaporan (membuatLaporanPenjualan, unduhLaporan) | `ManajerLaporanController` |
-| «External Service» Ollama (kirimPrompt, kembalikanJawaban) | `app/Services/Ollama.php` |
+| «External Service» Groq (kirimPrompt, kembalikanJawaban) | `app/Services/Groq.php` |
 | Menu* (MenuProduk, MenuPemesanan, MenuKelolaProduk, …) | `resources/views/klien/*`, `resources/views/admin/*`, `resources/views/auth/*` |
 | MenuPemesanan `-keranjang: list` | `app/Services/Keranjang.php` (disimpan di session) |
 
@@ -152,7 +146,7 @@ memakai `DECIMAL(15,2)` di MySQL (lebih tepat untuk uang dibanding FLOAT), dan d
 ```
 app/Http/Controllers/   → Controller (nama mengikuti class "Manajer..." di class diagram)
 app/Models/             → 15 model Eloquent
-app/Services/           → Keranjang (session) & Ollama (chatbot AI)
+app/Services/           → Keranjang (session) & Groq (chatbot AI)
 database/migrations/    → 10 tabel + 5 tabel pilihan spesifikasi
 database/seeders/       → data contoh
 database/segel_prima.sql       → skema SQL (alternatif import phpMyAdmin / lampiran laporan)

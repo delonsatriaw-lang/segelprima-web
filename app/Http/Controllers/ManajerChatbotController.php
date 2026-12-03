@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Faq;
 use App\Models\Produk;
-use App\Services\Ollama;
+use App\Services\Groq;
 use App\Services\WhatsApp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -13,12 +13,12 @@ use Illuminate\Support\Str;
 /**
  * ManajerChatbot (class diagram): -modelFaq -modelProduk
  *   +menggunakanChatbot() +cariFAQProduk() +mintaJawaban()
- * Terhubung ke «External Service» Ollama (App\Services\Ollama).
+ * Terhubung ke «External Service» Groq (App\Services\Groq).
  *
  * Alur jawaban:
  * 1. cariFAQProduk(): cari FAQ aktif & produk yang relevan dengan pertanyaan.
- * 2. mintaJawaban(): bila Ollama aktif, FAQ/produk tadi dikirim sebagai konteks ke Ollama.
- *    Bila Ollama tidak aktif / gagal, jawaban disusun langsung dari FAQ / data produk.
+ * 2. mintaJawaban(): bila Groq aktif, FAQ/produk tadi dikirim sebagai konteks ke Groq.
+ *    Bila Groq tidak aktif / gagal, jawaban disusun langsung dari FAQ / data produk.
  * 3. Bila tidak ada yang relevan -> "Maaf, saya belum dapat menjawab itu."
  */
 class ManajerChatbotController extends Controller
@@ -79,7 +79,7 @@ class ManajerChatbotController extends Controller
 
     /**
      * Pengetahuan dasar yang selalu tersedia (tanpa bergantung isi tabel FAQ).
-     * Dipakai sebagai konteks tambahan untuk Ollama dan sebagai jawaban cadangan.
+     * Dipakai sebagai konteks tambahan untuk Groq dan sebagai jawaban cadangan.
      * Format: [daftar potongan teks huruf kecil, jawaban]
      */
     /** Aturan komplain sesuai aplikasi: satu pesanan hanya dapat dikomplain satu kali */
@@ -127,7 +127,7 @@ class ManajerChatbotController extends Controller
     private const TERIMA_KASIH = ['terima kasih', 'makasih', 'thanks', 'thank you', 'terimakasih'];
     private const UJI_COBA = ['coba', 'tes', 'test', 'bisa ga', 'bisa gak', 'bisa nggak', 'bisa ngga', 'bisa kah', 'masih aktif', 'ada orang', 'online'];
 
-    public function __construct(private Ollama $ollama)
+    public function __construct(private Groq $groq)
     {
     }
 
@@ -143,7 +143,7 @@ class ManajerChatbotController extends Controller
     /** kirimPertanyaan() -> tampilJawaban(). Dipanggil lewat fetch (JSON) maupun form biasa. */
     public function kirimPertanyaan(Request $request)
     {
-        // Beri ruang untuk menunggu AI (batas waktu Ollama sendiri lebih pendek, lalu jatuh ke jawaban cadangan)
+        // Beri ruang untuk menunggu AI (batas waktu Groq sendiri lebih pendek, lalu jatuh ke jawaban cadangan)
         @set_time_limit(90);
 
         $data = $request->validate(['pertanyaan' => 'required|string|max:500'], [], ['pertanyaan' => 'Pertanyaan']);
@@ -420,7 +420,7 @@ class ManajerChatbotController extends Controller
         // 1) AI aktif: jawaban baku TIDAK langsung dikirim, tetapi dijadikan "informasi resmi" untuk AI,
         //    sehingga AI menjawab tepat sesuai maksud pertanyaan (mis. "cocok buat sepatu?") tanpa melanggar aturan aplikasi.
         //    Bila AI gagal / tidak tahu, jawaban baku dipakai sebagai cadangan.
-        if ($this->ollama->aktif()) {
+        if ($this->groq->aktif()) {
             $acuan = ($baku && $baku['jenis'] !== 'tidak_tahu') ? $baku['jawaban'] : null;
             if ($hasil = $this->jawabanAi($pertanyaan, $acuan)) {
                 return $hasil;
@@ -431,7 +431,7 @@ class ManajerChatbotController extends Controller
             return $baku;
         }
 
-        // 2) Cadangan tanpa AI (Ollama mati / gagal / tidak tahu): sapaan, pengetahuan dasar, FAQ & produk
+        // 2) Cadangan tanpa AI (Groq mati / gagal / tidak tahu): sapaan, pengetahuan dasar, FAQ & produk
         if ($umum = $this->jawabanUmum($pertanyaan)) {
             return ['jawaban' => $umum, 'jenis' => 'biasa', 'sumber' => 'umum'];
         }
@@ -659,7 +659,7 @@ class ManajerChatbotController extends Controller
 
         // Kecocokan dengan jenis botol: bila AI aktif, biarkan AI menjawab sesuai isi botol yang ditanyakan (madu, minyak, dll.)
         $untukBotol = $sebutSeal && $ada(['untuk', 'buat']) && $ada(['botol', 'jar', 'toples', 'wadah']);
-        if (! $this->ollama->aktif() && ! $tanyaHarga && ($untukBotol || ($ada(['cocok', 'dipakai', 'digunakan', 'dipake', 'bisa untuk', 'bisa buat', 'bisa dipakai']) && $ada(['botol', 'jar', 'toples', 'wadah', 'kemasan', 'kaca', 'plastik'])))) {
+        if (! $this->groq->aktif() && ! $tanyaHarga && ($untukBotol || ($ada(['cocok', 'dipakai', 'digunakan', 'dipake', 'bisa untuk', 'bisa buat', 'bisa dipakai']) && $ada(['botol', 'jar', 'toples', 'wadah', 'kemasan', 'kaca', 'plastik'])))) {
             return 'Seal dapat dipakai untuk botol plastik maupun kaca. Pilih ukuran sesuai diameter mulut botol Anda, lalu pilih metode penyegelan: '
                 .'induction sealing (memerlukan mesin induksi, segel sangat rapat dan tahan bocor) atau pressure sensitive (cukup ditekan oleh tutup, tanpa mesin). '
                 .'Untuk konsultasi kebutuhan khusus, hubungi kami via WhatsApp: '.$wa();
@@ -1012,7 +1012,7 @@ class ManajerChatbotController extends Controller
     }
 
     /**
-     * Minta jawaban ke model AI (Ollama / Groq). Prompt sengaja ringkas: FAQ yang relevan + ringkasan katalog,
+     * Minta jawaban ke model AI (Qwen di Groq). Prompt sengaja ringkas: FAQ yang relevan + ringkasan katalog,
      * karena model kecil di CPU butuh waktu sebanding panjang prompt. Null = AI gagal atau menjawab "tidak tahu".
      *
      * @return array{jawaban: string, jenis: string, sumber: string}|null
@@ -1020,7 +1020,7 @@ class ManajerChatbotController extends Controller
     private function jawabanAi(string $pertanyaan, ?string $acuan = null): ?array
     {
             $relevan = $this->cariFAQProduk($pertanyaan);
-            $jawaban = $this->ollama->kirimPrompt(
+            $jawaban = $this->groq->kirimPrompt(
                 $this->susunPrompt($pertanyaan, $relevan['faq'], $relevan['produk'], $acuan),
                 'Anda adalah Asisten Segel Prima, layanan pelanggan PT Segel Prima (produsen seal tutup botol untuk klien perusahaan). '
                 .'Jawab dengan ramah dan singkat (maksimal 5 kalimat, kecuali menyampaikan langkah-langkah). '
@@ -1070,7 +1070,7 @@ class ManajerChatbotController extends Controller
                     && Str::contains(Str::lower($jawaban), Str::lower(rtrim(self::TIDAK_TAHU, '.')));
 
                 if (! $tidakTahu) {
-                    return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => $this->ollama->penyedia()];
+                    return ['jawaban' => $jawaban, 'jenis' => 'biasa', 'sumber' => $this->groq->penyedia()];
                 }
                 // AI menjawab "tidak tahu": biarkan jawaban cadangan lokal mencoba dulu.
             }

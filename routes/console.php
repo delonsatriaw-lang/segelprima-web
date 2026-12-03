@@ -7,22 +7,20 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-/* Cek koneksi chatbot ke Ollama: php artisan chatbot:tes */
+/* Cek koneksi chatbot ke Groq: php artisan chatbot:tes */
 Artisan::command('chatbot:tes', function () {
-    $ollama = app(\App\Services\Ollama::class);
-    $this->info('OLLAMA_ENABLED : '.(config('services.ollama.enabled') ? 'true' : 'false'));
-    $this->info('Penyedia       : '.$ollama->penyedia());
-    $this->info('Model          : '.$ollama->namaModel());
-    if ($ollama->penyedia() === 'ollama') {
-        $this->info('Endpoint       : '.config('services.ollama.endpoint'));
-    } elseif (! filled(config('services.ollama.groq.key'))) {
+    $groq = app(\App\Services\Groq::class);
+    $this->info('AI aktif : '.(config('services.groq.enabled') ? 'true' : 'false'));
+    $this->info('Penyedia : '.$groq->penyedia());
+    $this->info('Model    : '.$groq->namaModel());
+    if (! filled(config('services.groq.key'))) {
         $this->error('GROQ_API_KEY belum diisi.');
     }
-    $this->line('Mengirim pertanyaan uji (bisa lambat saat pertama kali)...');
-    $jawab = $ollama->kirimPrompt('Apa fungsi seal tutup botol? Jawab singkat.', 'Jawab dalam Bahasa Indonesia.');
+    $this->line('Mengirim pertanyaan uji...');
+    $jawab = $groq->kirimPrompt('Apa fungsi seal tutup botol? Jawab singkat.', 'Jawab dalam Bahasa Indonesia.');
     $jawab ? $this->info("BERHASIL:\n".$jawab)
-        : $this->error('GAGAL. Pastikan Ollama berjalan & model sudah diunduh (ollama pull '.config('services.ollama.model').'). Lihat storage/logs/laravel.log');
-})->purpose('Tes koneksi chatbot ke Ollama');
+        : $this->error('GAGAL. Periksa GROQ_API_KEY, GROQ_MODEL, dan kuota Groq. Lihat storage/logs/laravel.log');
+})->purpose('Tes koneksi chatbot ke Groq');
 
 /*
  * Mengosongkan data transaksi: pesanan, pembayaran, komplain (beserta detail pesanan & pengiriman yang menempel pada pesanan)
