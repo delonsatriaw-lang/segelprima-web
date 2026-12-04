@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Storage;
  *
  * Penjualan dihitung dari pesanan yang pembayarannya sudah diterima
  * (status Diproses, Dikirim, Diterima, Selesai) berdasarkan tanggal_pesan.
+ * Laporan juga memuat grafik manajemen: 5 produk terlaris (pcs terjual & nilai penjualan)
+ * dan 5 Klien yang paling sering memesan (jumlah pesanan & total belanja) pada periode yang sama.
  * Ringkasan laporan (total & jumlah) selalu diselaraskan dengan rincian pesanan saat ditampilkan,
  * sehingga angka ringkasan, rincian, grafik, dan berkas unduhan tidak pernah berbeda.
  */
@@ -83,6 +85,7 @@ class ManajerLaporanController extends Controller
             'laporan' => $laporan,
             'pesanan' => $hasil['pesanan'],
             'grafik' => $this->grafik($laporan->periode_awal, $laporan->periode_akhir, $hasil['pesanan']),
+            'peringkat' => $this->peringkat($hasil['pesanan']),
         ]);
     }
 
@@ -179,11 +182,40 @@ class ManajerLaporanController extends Controller
         return $batang;
     }
 
+    /**
+     * Grafik manajemen: produk terlaris dan Klien yang paling sering memesan pada periode laporan.
+     * Produk dikelompokkan berdasarkan nama produk yang tersimpan di detail pesanan (salinan saat dipesan),
+     * sehingga peringkat tetap benar walaupun data master produk diubah atau dihapus.
+     */
+    private function peringkat($pesanan, int $batas = 5): array
+    {
+        $produk = $pesanan->flatMap(fn ($p) => $p->detail)
+            ->groupBy(fn ($d) => $d->nama_produk ?? 'Produk')
+            ->map(fn ($baris, $nama) => [
+                'nama' => $nama,
+                'pcs' => (int) $baris->sum('jumlah_order'),
+                'nilai' => (float) $baris->sum(fn ($d) => $d->hitungSubtotal()),
+            ])
+            ->sort(fn ($a, $b) => [$b['pcs'], $b['nilai']] <=> [$a['pcs'], $a['nilai']])
+            ->values()->take($batas)->all();
+
+        $klien = $pesanan->groupBy('id_klien')
+            ->map(fn ($baris) => [
+                'nama' => optional($baris->first()->klien)->nama_perusahaan ?? 'Klien terhapus',
+                'pesanan' => $baris->count(),
+                'nilai' => (float) $baris->sum(fn ($p) => $p->total),
+            ])
+            ->sort(fn ($a, $b) => [$b['pesanan'], $b['nilai']] <=> [$a['pesanan'], $a['nilai']])
+            ->values()->take($batas)->all();
+
+        return ['produk' => $produk, 'klien' => $klien];
+    }
+
     /** Membuat file PDF (dompdf) atau Excel (.xls berbasis tabel HTML) di storage/app/public/laporan */
     private function simpanFile(LaporanPenjualan $laporan, string $format): string
     {
         $hasil = $this->hitung($laporan->periode_awal, $laporan->periode_akhir);
-        $data = ['laporan' => $laporan, 'pesanan' => $hasil['pesanan']];
+        $data = ['laporan' => $laporan, 'pesanan' => $hasil['pesanan'], 'peringkat' => $this->peringkat($hasil['pesanan'])];
 
         if ($format === 'pdf') {
             $path = 'laporan/laporan-'.$laporan->id_laporan.'.pdf';

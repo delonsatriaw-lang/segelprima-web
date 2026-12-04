@@ -25,5 +25,25 @@
     @endforeach
     <tr><td colspan="7"><strong>Total</strong></td><td><strong>{{ $laporan->total_penjualan }}</strong></td></tr>
 </table>
+<br>
+<table border="1">
+    <tr><th colspan="4" style="font-size:13px">Produk terlaris (5 teratas)</th></tr>
+    <tr><th>Peringkat</th><th>Produk</th><th>Jumlah terjual (pcs)</th><th>Nilai penjualan</th></tr>
+    @forelse ($peringkat['produk'] as $i => $r)
+        <tr><td>{{ $i + 1 }}</td><td>{{ $r['nama'] }}</td><td>{{ $r['pcs'] }}</td><td>{{ $r['nilai'] }}</td></tr>
+    @empty
+        <tr><td colspan="4">Belum ada produk terjual pada periode ini.</td></tr>
+    @endforelse
+</table>
+<br>
+<table border="1">
+    <tr><th colspan="4" style="font-size:13px">Klien paling sering memesan (5 teratas)</th></tr>
+    <tr><th>Peringkat</th><th>Perusahaan</th><th>Jumlah pesanan</th><th>Total belanja</th></tr>
+    @forelse ($peringkat['klien'] as $i => $r)
+        <tr><td>{{ $i + 1 }}</td><td>{{ $r['nama'] }}</td><td>{{ $r['pesanan'] }}</td><td>{{ $r['nilai'] }}</td></tr>
+    @empty
+        <tr><td colspan="4">Belum ada pesanan pada periode ini.</td></tr>
+    @endforelse
+</table>
 </body>
 </html>
