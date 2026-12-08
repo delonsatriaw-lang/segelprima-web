@@ -132,7 +132,7 @@
                                         · Pengiriman awal {{ $k->ekspedisi }}, dikirim {{ $k->tanggal_kirim?->translatedFormat('d M Y') ?? '-' }}@if ($k->tanggal_terima), sampai {{ $k->tanggal_terima->translatedFormat('d M Y') }}@endif
                                     @endif
                                 @else
-                                    Komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $refund->id_komplain]) }}#tinjau">{{ $refund->nomor }}</a> diselesaikan dengan pengembalian dana sebesar @rupiah($refund->nominal_refund) kepada Klien@if ($refund->tanggal_selesai) pada {{ $refund->tanggal_selesai->translatedFormat('d M Y') }}@endif. Barang tidak dikirim ulang.
+                                    Komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $refund->id_komplain]) }}#tinjau">{{ $refund->nomor }}</a> diselesaikan dengan pengembalian dana sebesar @rupiah($refund->nominal_refund) kepada Klien{{ $refund->tanggal_selesai ? ' pada '.$refund->tanggal_selesai->translatedFormat('d M Y') : '' }}. Barang tidak dikirim ulang.
                                 @endif
                             </td>
                         </tr>
