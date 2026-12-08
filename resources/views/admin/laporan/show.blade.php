@@ -35,8 +35,6 @@
         </div>
     </div>
 
-    @include('admin.laporan._peringkat')
-
     <h2 style="font-size:18px;margin:30px 0 14px">Rincian pesanan</h2>
     <div class="tabel-wrap">
         <div class="tabel-scroll">

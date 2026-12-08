@@ -15,16 +15,6 @@
         .data th { background: #F1EBDD; color: #6B766F; text-align: left; padding: 6px; border: 1px solid #E3DCCB; }
         .data td { padding: 6px; border: 1px solid #E3DCCB; vertical-align: top; }
         .kanan { text-align: right; }
-        .grafik-m td { vertical-align: top; width: 50%; padding: 0 6px 0 0; }
-        .pr { width: 100%; border-collapse: collapse; margin-bottom: 7px; }
-        .pr td { padding: 0; border: none; }
-        .pr .nm { font-size: 10px; }
-        .pr .vl { font-size: 10px; font-weight: bold; color: #1F3D2F; text-align: right; white-space: nowrap; }
-        .jalur { background: #D4E6DC; height: 9px; width: 100%; }
-        .jalur div { background: #3E7C6E; height: 9px; }
-        .jalur.emas { background: #EFE7D2; }
-        .jalur.emas div { background: #B8954A; }
-        .ket { font-size: 9px; color: #6B766F; }
         .foot { margin-top: 18px; font-size: 9px; color: #6B766F; }
     </style>
 </head>
@@ -39,40 +29,6 @@
         <td>Total penjualan<strong>Rp {{ number_format($laporan->total_penjualan, 0, ',', '.') }}</strong></td>
         <td>Jumlah pesanan<strong>{{ $laporan->jumlah_pesanan }}</strong></td>
         <td>Periode<strong>{{ $laporan->periode_label }}</strong></td>
-    </tr>
-</table>
-
-@php
-    $maksPcs = max(1, collect($peringkat['produk'])->max('pcs'));
-    $maksPesanan = max(1, collect($peringkat['klien'])->max('pesanan'));
-@endphp
-<h2>Grafik manajemen</h2>
-<table class="grafik-m">
-    <tr>
-        <td>
-            <strong>Produk terlaris (5 teratas)</strong><br><span class="ket">berdasarkan jumlah terjual</span><br><br>
-            @forelse ($peringkat['produk'] as $i => $r)
-                <table class="pr">
-                    <tr><td class="nm">{{ $i + 1 }}. {{ $r['nama'] }}</td><td class="vl">{{ number_format($r['pcs'], 0, ',', '.') }} pcs</td></tr>
-                    <tr><td colspan="2"><div class="jalur"><div style="width: {{ max(3, round($r['pcs'] / $maksPcs * 100)) }}%"></div></div></td></tr>
-                    <tr><td colspan="2" class="ket">Nilai penjualan Rp {{ number_format($r['nilai'], 0, ',', '.') }}</td></tr>
-                </table>
-            @empty
-                <span class="ket">Belum ada produk terjual pada periode ini.</span>
-            @endforelse
-        </td>
-        <td>
-            <strong>Klien paling sering memesan (5 teratas)</strong><br><span class="ket">berdasarkan jumlah pesanan</span><br><br>
-            @forelse ($peringkat['klien'] as $i => $r)
-                <table class="pr">
-                    <tr><td class="nm">{{ $i + 1 }}. {{ $r['nama'] }}</td><td class="vl">{{ $r['pesanan'] }} pesanan</td></tr>
-                    <tr><td colspan="2"><div class="jalur emas"><div style="width: {{ max(3, round($r['pesanan'] / $maksPesanan * 100)) }}%"></div></div></td></tr>
-                    <tr><td colspan="2" class="ket">Total belanja Rp {{ number_format($r['nilai'], 0, ',', '.') }}</td></tr>
-                </table>
-            @empty
-                <span class="ket">Belum ada pesanan pada periode ini.</span>
-            @endforelse
-        </td>
     </tr>
 </table>
 
