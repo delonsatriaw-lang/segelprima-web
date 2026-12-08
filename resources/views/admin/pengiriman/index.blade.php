@@ -79,23 +79,31 @@
                 @forelse ($items as $b)
                     @php
                         $k = $b->data;
-                        $ulang = $b->jenis === 'ulang';
-                        $aktif = $ulang ? ($editUlang && $editUlang->id_pengiriman_ulang === $k->id_pengiriman_ulang) : ($edit && $edit->id_pengiriman === $k->id_pengiriman);
-                        $sedangDikirim = $ulang ? $k->status === \App\Models\PengirimanUlang::DIKIRIM : $k->pesanan->status_pesanan === \App\Models\Pesanan::DIKIRIM;
-                        $tindakan = $ulang && ! $k->tanggal_kirim ? 'Kirim barang pengganti' : null;
+                        $ulang = $b->ulang;
+                        $refund = $b->refund;
+                        // Baris menampilkan pengiriman terakhir: kirim ulang bila ada, selain itu pengiriman awal
+                        $kini = $ulang && $ulang->tanggal_kirim ? $ulang : $k;
+                        $status = $ulang ? $ulang->status : ($refund ? 'Dana Dikembalikan' : $k->status);
+                        $aktif = ($edit && $edit->id_pengiriman === $k->id_pengiriman)
+                            || ($ulang && $editUlang && $editUlang->id_pengiriman_ulang === $ulang->id_pengiriman_ulang);
+                        $sedangDikirim = $ulang
+                            ? $ulang->status === \App\Models\PengirimanUlang::DIKIRIM
+                            : $k->pesanan->status_pesanan === \App\Models\Pesanan::DIKIRIM;
+                        $tindakan = $ulang && ! $ulang->tanggal_kirim ? 'Kirim barang pengganti' : null;
+                        $adaCatatan = $ulang || $refund;
                     @endphp
                     <tr class="{{ $aktif ? 'aktif' : '' }} {{ $tindakan ? 'perlu-tindakan' : '' }}">
                         <td style="white-space:nowrap">{{ $k->pesanan->nomor }}</td>
                         <td>{{ $k->pesanan->klien->nama_perusahaan ?? '-' }}</td>
-                        <td>{{ $k->ekspedisi }}</td>
-                        <td>{{ $k->tanggal_kirim ? $k->tanggal_kirim->translatedFormat('d M Y') : '-' }}</td>
+                        <td>{{ $kini->ekspedisi }}</td>
+                        <td>{{ $kini->tanggal_kirim ? $kini->tanggal_kirim->translatedFormat('d M Y') : '-' }}</td>
                         <td>
-                            @if ($k->tanggal_terima)
-                                {{ $k->tanggal_terima->translatedFormat('d M Y') }}
+                            @if ($kini->tanggal_terima)
+                                {{ $kini->tanggal_terima->translatedFormat('d M Y') }}
                             @elseif ($sedangDikirim)
-                                <form method="POST" action="{{ $ulang ? route('admin.pengiriman.ulang.tiba', $k) : route('admin.pengiriman.tiba', $k) }}"
+                                <form method="POST" action="{{ $ulang ? route('admin.pengiriman.ulang.tiba', $ulang) : route('admin.pengiriman.tiba', $k) }}"
                                       data-konfirmasi-judul="Tandai sudah sampai?"
-                                      data-konfirmasi="{{ $ulang ? 'Barang kirim ulang '.$k->komplain->nomor.' (pesanan '.$k->pesanan->nomor.')' : 'Pesanan '.$k->pesanan->nomor }} akan ditandai sudah sampai di klien."
+                                      data-konfirmasi="{{ $ulang ? 'Barang kirim ulang '.$ulang->komplain->nomor.' (pesanan '.$k->pesanan->nomor.')' : 'Pesanan '.$k->pesanan->nomor }} akan ditandai sudah sampai di klien."
                                       data-konfirmasi-tombol="Ya, sudah sampai">
                                     @csrf
                                     <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap">Tandai sudah sampai</button>
@@ -104,20 +112,29 @@
                                 <span class="muted">-</span>
                             @endif
                         </td>
-                        <td>@include('partials.badge', ['status' => $k->status])@include('partials.tindakan')</td>
+                        <td>@include('partials.badge', ['status' => $status])@include('partials.tindakan')</td>
                         <td>
-                            @if ($ulang && ! $k->tanggal_kirim)
-                                <a href="{{ route('admin.pengiriman.index', ['kirim' => 'u-'.$k->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm" style="white-space:nowrap">Isi pengiriman</a>
+                            @if ($ulang && ! $ulang->tanggal_kirim)
+                                <a href="{{ route('admin.pengiriman.index', ['kirim' => 'u-'.$ulang->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm" style="white-space:nowrap">Isi pengiriman</a>
                             @elseif ($ulang)
-                                <a href="{{ route('admin.pengiriman.index', ['edit_ulang' => $k->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm">Edit</a>
+                                <a href="{{ route('admin.pengiriman.index', ['edit_ulang' => $ulang->id_pengiriman_ulang]) }}" class="btn btn-outline btn-sm">Edit</a>
                             @else
                                 <a href="{{ route('admin.pengiriman.index', ['edit' => $k->id_pengiriman]) }}" class="btn btn-outline btn-sm">Edit</a>
                             @endif
                         </td>
                     </tr>
-                    @if ($ulang)
+                    @if ($adaCatatan)
                         <tr class="{{ $aktif ? 'aktif' : '' }} {{ $tindakan ? 'perlu-tindakan' : '' }}">
-                            <td colspan="7" class="small muted" style="padding-top:0;border-top:0">Kirim ulang untuk komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $k->id_komplain]) }}#tinjau">{{ $k->komplain->nomor }}</a>: {{ $k->catatan }}</td>
+                            <td colspan="7" class="small muted" style="padding-top:0;border-top:0">
+                                @if ($ulang)
+                                    Kirim ulang untuk komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $ulang->id_komplain]) }}#tinjau">{{ $ulang->komplain->nomor }}</a>: {{ $ulang->catatan }}
+                                    @if ($ulang->tanggal_kirim)
+                                        · Pengiriman awal {{ $k->ekspedisi }}, dikirim {{ $k->tanggal_kirim?->translatedFormat('d M Y') ?? '-' }}@if ($k->tanggal_terima), sampai {{ $k->tanggal_terima->translatedFormat('d M Y') }}@endif
+                                    @endif
+                                @else
+                                    Komplain <a href="{{ route('admin.komplain.index', ['tinjau' => $refund->id_komplain]) }}#tinjau">{{ $refund->nomor }}</a> diselesaikan dengan pengembalian dana sebesar @rupiah($refund->nominal_refund) kepada Klien@if ($refund->tanggal_selesai) pada {{ $refund->tanggal_selesai->translatedFormat('d M Y') }}@endif. Barang tidak dikirim ulang.
+                                @endif
+                            </td>
                         </tr>
                     @endif
                 @empty

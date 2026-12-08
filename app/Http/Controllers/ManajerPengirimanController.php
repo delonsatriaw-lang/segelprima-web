@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Komplain;
 use App\Models\Notifikasi;
 use App\Models\Pengiriman;
 use App\Models\PengirimanUlang;
@@ -35,12 +36,17 @@ class ManajerPengirimanController extends Controller
         $siapKirimUlang = PengirimanUlang::with(['pesanan.klien', 'komplain'])
             ->whereNull('tanggal_kirim')->orderBy('id_pengiriman_ulang')->get();
 
-        // Urut dari nomor pesanan terbesar; dalam satu pesanan, pengiriman awal dulu lalu kirim ulang
+        // Satu baris per pesanan: pengiriman awal digabung dengan hasil komplainnya (kirim ulang
+        // atau pengembalian dana), supaya satu pesanan tidak muncul dua kali.
+        $ulangPerPesanan = PengirimanUlang::with('komplain')->get()->keyBy('id_pesanan');
+        $refundPerPesanan = Komplain::where('solusi', Komplain::SOLUSI_REFUND)
+            ->whereNotNull('nominal_refund')->get()->keyBy('id_pesanan');
+
         $baris = Pengiriman::with('pesanan.klien')->get()->map(fn ($k) => (object) [
-            'jenis' => 'awal', 'data' => $k, 'urut' => [$k->id_pesanan, 0],
-        ])->concat(PengirimanUlang::with(['pesanan.klien', 'komplain'])->get()->map(fn ($k) => (object) [
-            'jenis' => 'ulang', 'data' => $k, 'urut' => [$k->id_pesanan, 1],
-        ]))->sort(fn ($a, $b) => [-$a->urut[0], $a->urut[1]] <=> [-$b->urut[0], $b->urut[1]])->values();
+            'data' => $k,
+            'ulang' => $ulangPerPesanan->get($k->id_pesanan),
+            'refund' => $refundPerPesanan->get($k->id_pesanan),
+        ])->sortByDesc(fn ($b) => $b->data->id_pesanan)->values();
 
         $halaman = LengthAwarePaginator::resolveCurrentPage();
         $items = new LengthAwarePaginator($baris->forPage($halaman, 15)->values(), $baris->count(), 15, $halaman,
