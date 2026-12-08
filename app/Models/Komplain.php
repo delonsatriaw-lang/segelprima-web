@@ -90,10 +90,15 @@ class Komplain extends Model
         return $this->belongsTo(Admin::class, 'id_admin', 'id_admin');
     }
 
-    /** Nomor komplain, contoh KP-001 */
+    /**
+     * Nomor komplain, contoh KP-012.
+     * Angkanya mengikuti nomor pesanan yang dikomplain (SG-012 -> KP-012), bukan urutan
+     * komplain, sehingga keduanya mudah dipasangkan. Satu pesanan hanya boleh punya satu
+     * komplain (lihat Pesanan::bisaDikomplain), jadi nomor ini tetap unik.
+     */
     public function getNomorAttribute(): string
     {
-        return 'KP-'.str_pad((string) $this->id_komplain, 3, '0', STR_PAD_LEFT);
+        return 'KP-'.str_pad((string) $this->id_pesanan, 3, '0', STR_PAD_LEFT);
     }
 
     public function getBuktiUrlAttribute(): ?string

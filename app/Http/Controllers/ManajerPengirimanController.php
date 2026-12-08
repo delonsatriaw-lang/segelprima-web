@@ -35,11 +35,12 @@ class ManajerPengirimanController extends Controller
         $siapKirimUlang = PengirimanUlang::with(['pesanan.klien', 'komplain'])
             ->whereNull('tanggal_kirim')->orderBy('id_pengiriman_ulang')->get();
 
+        // Urut dari nomor pesanan terbesar; dalam satu pesanan, pengiriman awal dulu lalu kirim ulang
         $baris = Pengiriman::with('pesanan.klien')->get()->map(fn ($k) => (object) [
-            'jenis' => 'awal', 'data' => $k, 'urut' => [1, $k->tanggal_kirim?->timestamp ?? 0],
+            'jenis' => 'awal', 'data' => $k, 'urut' => [$k->id_pesanan, 0],
         ])->concat(PengirimanUlang::with(['pesanan.klien', 'komplain'])->get()->map(fn ($k) => (object) [
-            'jenis' => 'ulang', 'data' => $k, 'urut' => [$k->tanggal_kirim ? 1 : 0, $k->tanggal_kirim?->timestamp ?? PHP_INT_MAX],
-        ]))->sort(fn ($a, $b) => [$a->urut[0], -$a->urut[1]] <=> [$b->urut[0], -$b->urut[1]])->values();
+            'jenis' => 'ulang', 'data' => $k, 'urut' => [$k->id_pesanan, 1],
+        ]))->sort(fn ($a, $b) => [-$a->urut[0], $a->urut[1]] <=> [-$b->urut[0], $b->urut[1]])->values();
 
         $halaman = LengthAwarePaginator::resolveCurrentPage();
         $items = new LengthAwarePaginator($baris->forPage($halaman, 15)->values(), $baris->count(), 15, $halaman,

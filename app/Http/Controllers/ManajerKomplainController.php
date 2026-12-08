@@ -151,8 +151,7 @@ class ManajerKomplainController extends Controller
         $perlu = $request->boolean('perlu');
         $items = Komplain::with(['pesanan.klien', 'admin', 'pengirimanUlang'])
             ->when($perlu, fn ($q) => $q->where('status_komplain', Komplain::DIAJUKAN))
-            ->orderByRaw("CASE WHEN status_komplain IN ('Diajukan','Diproses') THEN 0 ELSE 1 END")
-            ->orderByDesc('id_komplain')->paginate(15);
+            ->orderByDesc('id_pesanan')->paginate(15);
 
         $tinjau = $request->filled('tinjau')
             ? Komplain::with(['pesanan.klien', 'pesanan.detail.produk', 'admin', 'pengirimanUlang'])->find($request->query('tinjau'))

@@ -33,17 +33,15 @@ class Notifikasi extends Model
 
     /**
      * ID pesanan yang dibahas notifikasi ini (null = notifikasi umum, mis. akun).
-     * Dibaca dari nomor pesanan (SG-004; notifikasi lama EL-004) pada judul/pesan, nomor komplain (KP-003), atau alamat tautan,
+     * Dibaca dari nomor pesanan (SG-004; notifikasi lama EL-004) pada judul/pesan, nomor komplain (KP-004), atau alamat tautan,
      * sehingga notifikasi lama pun ikut terkelompok tanpa perlu kolom baru di database.
+     * Nomor komplain memakai angka pesanannya, jadi KP-004 menunjuk pesanan yang sama dengan SG-004.
      */
-    public function idPesanan(array $petaKomplain = []): ?int
+    public function idPesanan(): ?int
     {
         $teks = $this->judul.' '.$this->pesan;
-        if (preg_match('/\b(?:SG|EL)-(\d+)\b/', $teks, $m)) {
+        if (preg_match('/\b(?:SG|EL|KP)-(\d+)\b/', $teks, $m)) {
             return (int) $m[1];
-        }
-        if (preg_match('/\bKP-(\d+)\b/', $teks, $m) && isset($petaKomplain[(int) $m[1]])) {
-            return (int) $petaKomplain[(int) $m[1]];
         }
         if ($this->tautan && preg_match('#/pesanan/(\d+)|[?&](?:kelola|pesanan)=(\d+)#', $this->tautan, $m)) {
             return (int) ($m[1] ?: $m[2]);
@@ -63,11 +61,7 @@ class Notifikasi extends Model
             return collect();
         }
 
-        $idKomplain = $items->map(fn ($n) => preg_match('/\bKP-(\d+)\b/', $n->judul.' '.$n->pesan, $m) ? (int) $m[1] : null)
-            ->filter()->unique()->values();
-        $petaKomplain = $idKomplain->isEmpty() ? [] : Komplain::whereIn('id_komplain', $idKomplain)->pluck('id_pesanan', 'id_komplain')->all();
-
-        $perPesanan = $items->groupBy(fn ($n) => (int) $n->idPesanan($petaKomplain));
+        $perPesanan = $items->groupBy(fn ($n) => (int) $n->idPesanan());
         $pesanan = Pesanan::with('detail')->whereIn('id_pesanan', $perPesanan->keys()->filter()->all())->get()->keyBy('id_pesanan');
 
         return $perPesanan->map(function ($daftar, $id) use ($pesanan) {
