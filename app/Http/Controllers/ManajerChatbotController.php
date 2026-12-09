@@ -97,7 +97,7 @@ class ManajerChatbotController extends Controller
      */
     private const FAKTA_LAYANAN = "FAKTA LAYANAN Segel Prima (benar dan berlaku; gunakan untuk menjawab):\n"
         ."- Klien: khusus perusahaan (B2B). Daftar akun dengan data perusahaan, NPWP/NIB, alamat lengkap + patokan, lalu WAJIB verifikasi email sebelum dapat memesan. Link reset password berlaku 60 menit.\n"
-        ."- Produk: hanya seal tutup botol; produk = bahan + ukuran (diameter) + warna. Metode penyegelan: induction sealing atau pressure sensitive. Opsi cetak: polos atau cetak logo 1 warna (logo PNG/JPG/JPEG maks. 2 MB). Jumlah pesanan minimal sesuai MOQ.\n"
+        ."- Produk: hanya seal tutup botol; produk = bahan + ukuran (diameter) + warna. Pilihan metode penyegelan dan opsi cetak mengikuti daftar pada bagian PILIHAN SAAT MEMESAN di bawah (logo PNG/JPG/JPEG maks. 2 MB). Jumlah pesanan minimal sesuai MOQ.\n"
         ."- Keranjang: klien mencentang produk yang ingin di-checkout; produk yang tidak dicentang tetap tersimpan di keranjang.\n"
         ."- Alur pesanan: Checkout & konfirmasi -> surat pemesanan (PDF) otomatis -> status Menunggu Harga (tim menetapkan harga sesuai keputusan Owner) -> faktur terbit, status Menunggu Pembayaran -> klien transfer bank sesuai faktur dan unggah bukti transfer (JPG/JPEG/PNG/PDF maks. 2 MB) -> Menunggu Verifikasi Pembayaran -> Diproses (bila bukti ditolak: Pembayaran Ditolak, klien unggah ulang bukti yang benar) -> Dikirim -> Diterima -> Selesai.\n"
         ."- Waktu: pesanan diproses sekitar 2-5 hari kerja setelah pembayaran diverifikasi, lalu dikirim.\n"
@@ -233,19 +233,23 @@ class ManajerChatbotController extends Controller
         if (! $sebutSeal && ! $ada(['bottle', 'bottles', 'cap', 'caps', 'jar', 'container', 'packaging', 'suitable', 'fit', 'use']) && ($barang = $this->adaKata($q, $bukan))) {
             $barang = ['t shirt' => 't-shirts', 't shirts' => 't-shirts', 'tshirt' => 't-shirts', 'shirt' => 'shirts', 'shoe' => 'shoes', 'bag' => 'bags', 'phone' => 'phones', 'laptop' => 'laptops', 'car' => 'cars', 'toy' => 'toys', 'book' => 'books', 'snack' => 'snacks', 'drink' => 'drinks'][$barang] ?? $barang;
 
-            return $baku('Sorry, Segel Prima does not sell '.$barang.'. PT Segel Prima only supplies bottle cap seals (aluminium foil, pulp board paper, and plastic) '
-                .'for companies\' packaging needs. Is there anything I can help you with about bottle cap seals?');
+            return $baku('Sorry, Segel Prima does not sell '.$barang.'. PT Segel Prima only supplies bottle cap seals'
+                .($this->daftarBahan('and') !== '' ? ' ('.\Illuminate\Support\Str::lower($this->daftarBahan('and')).')' : '')
+                .' for companies\' packaging needs. Is there anything I can help you with about bottle cap seals?');
         }
         if (! $sebutSeal && $ada(['bottle', 'bottles', 'cap', 'caps', 'lid', 'lids']) && $ada(['sell', 'selling', 'buy', 'price', 'supply', 'produce', 'have'])) {
-            return $baku('Sorry, Segel Prima does not sell bottles or bottle caps. We only supply seals, the thin sealing layer placed under the bottle cap '
-                .'(aluminium foil, pulp board paper, and plastic). Is there anything I can help you with about seals?');
+            return $baku('Sorry, Segel Prima does not sell bottles or bottle caps. We only supply seals, the thin sealing layer placed under the bottle cap'
+                .($this->daftarBahan('and') !== '' ? ' ('.\Illuminate\Support\Str::lower($this->daftarBahan('and')).')' : '')
+                .'. Is there anything I can help you with about seals?');
         }
         if ($ada(['other', 'else', 'besides', 'apart from', 'what do you sell', 'what products', 'which products', 'product range', 'catalog', 'catalogue'])
             && ! $ada(['size', 'sizes', 'color', 'colors', 'colour', 'colours', 'material', 'materials', 'method', 'methods', 'logo', 'payment', 'pay',
                 'ship', 'shipping', 'deliver', 'delivery', 'city', 'cities', 'country', 'countries', 'area', 'areas', 'island', 'courier'])) {
-            return $baku('Segel Prima only sells bottle cap seals; we have no other products. Seals are available in '.$daftar(\App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan'))
+            return $baku('Segel Prima only sells bottle cap seals; we have no other products. Seals are available in '.$daftar(\App\Models\Bahan::where('tersedia', true)->orderBy('nama_bahan')->pluck('nama_bahan'))
                 .($ukuran->isNotEmpty() ? ', in diameters of '.$ukuran->join(', ').' mm,' : ',')
-                .' with induction sealing or pressure sensitive methods, plain or with a 1-color logo print. See all options in the Products menu.');
+                .($this->daftarMetode('or') !== '' ? ' with '.\Illuminate\Support\Str::lower($this->daftarMetode('or')).' methods,' : '')
+                .($this->daftarOpsiCetak('or') !== '' ? ' '.\Illuminate\Support\Str::lower($this->daftarOpsiCetak('or')).',' : '')
+                .' See all options in the Products menu.');
         }
 
         // Sapaan & terima kasih
@@ -361,18 +365,22 @@ class ManajerChatbotController extends Controller
 
         // Bahan, warna, logo, metode, opsi cetak
         if ($ada(['material', 'materials', 'made of', 'type', 'types'])) {
-            return $baku('Available seal materials: '.$daftar(\App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan')).'. Choose the material that suits your product in the Products menu.');
+            return $baku($this->daftarBahan('and') === ''
+                ? 'No seal material option is available at the moment. Please contact us via WhatsApp: '.$wa
+                : 'Available seal materials: '.$this->daftarBahan('and').'. Choose the material that suits your product in the Products menu.');
         }
         if ($ada(['color', 'colors', 'colour', 'colours'])) {
-            return $baku('Available seal colors: '.$daftar(\App\Models\Warna::orderBy('nama_warna')->pluck('nama_warna')).'. For a custom color, contact us via WhatsApp: '.$wa);
+            return $baku($this->daftarWarna('and') === ''
+                ? 'No seal color option is available at the moment. Please contact us via WhatsApp: '.$wa
+                : 'Available seal colors: '.$this->daftarWarna('and').'. For a custom color, contact us via WhatsApp: '.$wa);
         }
         if ($ada(['logo', 'print', 'printing', 'brand', 'branding', 'custom print'])) {
             return $baku('Yes. Choose the "Cetak logo 1 warna" (1-color logo print) option on the product page, then upload your logo file (PNG, JPG, or JPEG, max 2 MB) '
-                .'before adding it to the cart. Print options available: '.$daftar(\App\Models\OpsiCetak::orderBy('nama_opsi')->pluck('nama_opsi')).'.');
+                .'before adding it to the cart. Print options available: '.$this->daftarOpsiCetak('and').'.');
         }
         if ($ada(['difference', 'different', 'compare', 'vs', 'versus', 'method', 'methods', 'induction', 'pressure', 'sealing'])) {
-            return $baku('Two sealing methods are available: induction sealing, which is bonded with an induction machine so the seal is very tight and leak-proof, '
-                .'and pressure sensitive, which only needs to be pressed by the bottle cap without a machine. You choose the method when ordering on the product page.');
+            return $baku('Sealing methods available: '.($this->daftarMetode('and') ?: '-').'. Induction sealing is bonded with an induction machine so the seal is very tight and leak-proof, '
+                .'while pressure sensitive only needs to be pressed by the bottle cap without a machine. You choose the method when ordering on the product page.');
         }
 
         // Komplain
@@ -388,7 +396,9 @@ class ManajerChatbotController extends Controller
 
         // Pengertian / fungsi seal
         if ($ada(['what is', 'whats', 'meaning', 'define', 'function', 'purpose', 'used for', 'benefit', 'benefits', 'why'])) {
-            return $baku('A bottle cap seal is a thin sealing layer (aluminium foil, pulp board paper, or plastic) placed under the bottle cap to close the bottle opening tightly. '
+            return $baku('A bottle cap seal is a thin sealing layer'
+                .($this->daftarBahan('or') !== '' ? ' ('.\Illuminate\Support\Str::lower($this->daftarBahan('or')).')' : '')
+                .' placed under the bottle cap to close the bottle opening tightly. '
                 .'It keeps the contents from leaking, protects them from contamination, and acts as a tamper-evident seal because it breaks once the bottle has been opened.');
         }
 
@@ -466,7 +476,9 @@ class ManajerChatbotController extends Controller
         // Menjual botol / tutup botol (bukan seal)
         if (! $sebutSeal && $ada(['botol', 'tutup']) && $ada(['jual', 'menjual', 'jualan', 'beli', 'harga', 'sedia', 'menyediakan', 'produksi'])) {
             return 'Mohon maaf, Segel Prima tidak menjual botol maupun tutup botolnya. Kami hanya menyediakan seal, yaitu lapisan segel '
-                .'yang dipasang di bawah tutup botol (bahan aluminium foil, kertas pulp board, dan plastik). Ada yang bisa saya bantu seputar seal?';
+                .'yang dipasang di bawah tutup botol'
+                .($this->daftarBahan() !== '' ? ' (bahan '.\Illuminate\Support\Str::lower($this->daftarBahan()).')' : '')
+                .'. Ada yang bisa saya bantu seputar seal?';
         }
 
         // Minta daftar produk satu per satu ("sebutkan semua produknya", "list setiap produk", "produknya apa saja?")
@@ -480,13 +492,13 @@ class ManajerChatbotController extends Controller
         if ($ada(['selain', 'lain', 'lainnya', 'apa saja', 'apa aja', 'jual apa', 'menjual apa', 'produk apa', 'barang apa'])
             && $ada(['produk', 'jual', 'menjual', 'jualan', 'barang', 'sedia', 'menyediakan', 'tersedia'])
             && ! $ada(['bahan', 'ukuran', 'diameter', 'warna', 'metode', 'penyegelan', 'opsi', 'cetak', 'logo', 'pembayaran', 'bayar', 'kirim', 'pengiriman'])) {
-            $bahan = \App\Models\Bahan::orderBy('nama_bahan')->pluck('nama_bahan')->join(', ', ' dan ') ?: 'aluminium foil, kertas pulp board, dan plastik';
-            $ukuran = Produk::aktif()->orderBy('ukuran_mm')->pluck('ukuran_mm')->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, ',', ''), '0'), ','))->unique()->join(', ');
+            $pilihan = $this->ringkasanPilihan();
 
-            return 'Segel Prima hanya menjual seal tutup botol, tidak ada produk lain. Seal tersedia dalam bahan '.Str::lower($bahan)
-                .($ukuran !== '' ? ', ukuran (diameter) '.$ukuran.' mm,' : ',')
-                .' dengan metode penyegelan induction sealing atau pressure sensitive, serta pilihan polos atau cetak logo 1 warna. '
-                .'Lihat semua pilihan di menu Produk.';
+            return 'Segel Prima hanya menjual seal tutup botol, tidak ada produk lain.'
+                .($pilihan !== '' ? ' Seal tersedia dalam '.$pilihan.'.' : '')
+                .($this->daftarMetode('atau') !== '' ? ' Metode penyegelan: '.Str::lower($this->daftarMetode('atau')).'.' : '')
+                .($this->daftarOpsiCetak('atau') !== '' ? ' Opsi cetak: '.Str::lower($this->daftarOpsiCetak('atau')).'.' : '')
+                .' Lihat semua pilihan di menu Produk.';
         }
 
         // Komplain: berapa kali / cara mengajukan (satu pesanan hanya boleh dikomplain satu kali)
@@ -632,15 +644,54 @@ class ManajerChatbotController extends Controller
 
         // Metode penyegelan & opsi cetak yang tersedia
         if ($ada(['metode', 'penyegelan']) && ! $ada(['beda', 'perbedaan', 'bedanya', 'dibanding', 'vs'])) {
-            $metode = \App\Models\MetodePenyegelan::orderBy('nama_metode')->pluck('nama_metode')->join(' dan ') ?: 'Induction sealing dan Pressure sensitive';
+            $metode = $this->daftarMetode();
+            if ($metode === '') {
+                return 'Saat ini belum ada metode penyegelan yang terdaftar. Silakan hubungi kami via WhatsApp: '.$wa();
+            }
 
             return 'Metode penyegelan yang tersedia: '.$metode.'. Induction sealing direkatkan dengan mesin induksi sehingga sangat rapat, '
                 .'sedangkan pressure sensitive cukup ditekan oleh tutup botol tanpa mesin. Anda memilihnya sendiri saat memesan di halaman detail produk.';
         }
 
+        // Daftar bahan, warna, ukuran, dan opsi cetak yang tersedia: dijawab langsung dari data master
+        $tanyaDaftar = $ada(['apa saja', 'apa aja', 'apa yang', 'ada apa', 'tersedia', 'pilihan', 'daftar', 'list', 'macam', 'jenis', 'varian', 'sedia', 'punya'])
+            || count(array_filter(explode(' ', trim($q)))) <= 5;
+        $topikLainnya = $tanyaHarga || $ada(['stok', 'stock', 'sisa', 'habis', 'kosong', 'aman', 'food grade', 'foodgrade', 'halal', 'bpom',
+            'sertifikat', 'sertifikasi', 'beracun', 'pesanan saya', 'komplain', 'kirim', 'pengiriman', 'bayar', 'pembayaran', 'batal', 'refund']);
+        if ($tanyaDaftar && ! $topikLainnya && $ada(['bahan', 'material'])) {
+            $bahan = $this->daftarBahan();
+
+            return $bahan === ''
+                ? 'Saat ini belum ada pilihan bahan yang dapat dipesan. Silakan hubungi kami via WhatsApp: '.$wa()
+                : 'Bahan seal yang tersedia: '.$bahan.'. Pilih bahan yang sesuai kebutuhan produk Anda di menu Produk.';
+        }
+        if ($tanyaDaftar && ! $topikLainnya && $ada(['warna', 'color', 'colour']) && ! $ada(['logo', 'cetak'])) {
+            $warna = $this->daftarWarna();
+
+            return $warna === ''
+                ? 'Saat ini belum ada pilihan warna yang dapat dipesan. Silakan hubungi kami via WhatsApp: '.$wa()
+                : 'Warna seal yang tersedia: '.$warna.'. Untuk warna khusus, hubungi kami via WhatsApp: '.$wa();
+        }
+        if ($tanyaDaftar && ! $topikLainnya && ! preg_match('/\d/', $q) && $ada(['ukuran', 'diameter', 'milimeter'])) {
+            $ukuranAda = $this->daftarUkuran();
+
+            return $ukuranAda === ''
+                ? 'Saat ini belum ada pilihan ukuran yang dapat dipesan. Silakan hubungi kami via WhatsApp: '.$wa()
+                : 'Ukuran (diameter) seal yang tersedia: '.$ukuranAda.' mm. Pilih ukuran yang sesuai dengan diameter mulut botol Anda.';
+        }
+        if ($tanyaDaftar && ! $topikLainnya && $ada(['opsi cetak', 'pilihan cetak', 'cetak'])) {
+            $opsi = $this->daftarOpsiCetak();
+
+            return $opsi === ''
+                ? 'Saat ini belum ada pilihan opsi cetak yang terdaftar. Silakan hubungi kami via WhatsApp: '.$wa()
+                : 'Opsi cetak yang tersedia: '.$opsi.'. Untuk opsi berlogo, unggah berkas logo (PNG, JPG, atau JPEG, maksimal 2 MB) di halaman detail produk.';
+        }
+
         // Pengertian seal
         if ($ada(['apa itu', 'pengertian', 'arti', 'artinya', 'maksud', 'definisi']) && ($sebutSeal || $ada(['segel']))) {
-            return 'Seal tutup botol adalah lapisan segel tipis (aluminium foil, kertas pulp board, atau plastik) yang dipasang di bawah tutup botol '
+            return 'Seal tutup botol adalah lapisan segel tipis'
+                .($this->daftarBahan('atau') !== '' ? ' ('.Str::lower($this->daftarBahan('atau')).')' : '')
+                .' yang dipasang di bawah tutup botol '
                 .'untuk menutup rapat mulut botol. Seal menjaga isi agar tidak bocor, terlindung dari kontaminasi, dan menjadi tanda keaslian '
                 .'karena akan rusak bila botol pernah dibuka.';
         }
@@ -733,7 +784,8 @@ class ManajerChatbotController extends Controller
         $baris = $produk->values()->map(fn ($p, $i) => ($i + 1).'. '.$this->barisProduk($p))->join("\n");
 
         return 'Berikut seluruh produk seal Segel Prima saat ini ('.$produk->count()." produk):\n".$baris
-            ."\nSetiap produk dapat dipesan dengan metode induction sealing atau pressure sensitive, polos atau cetak logo 1 warna. Detailnya ada di menu Produk.";
+            ."\nSetiap produk dapat dipesan dengan metode penyegelan ".Str::lower($this->daftarMetode('atau') ?: '-')
+            .' dan opsi cetak '.Str::lower($this->daftarOpsiCetak('atau') ?: '-').". Detailnya ada di menu Produk.";
     }
 
     private function jawabanCocokIsi(string $isi): string
@@ -745,8 +797,9 @@ class ManajerChatbotController extends Controller
 
     private function jawabanBukanProduk(string $barang): string
     {
-        return 'Mohon maaf, Segel Prima tidak menjual '.$barang.'. PT Segel Prima hanya menyediakan seal tutup botol '
-            .'(bahan aluminium foil, kertas pulp board, dan plastik) untuk kebutuhan kemasan perusahaan. '
+        return 'Mohon maaf, Segel Prima tidak menjual '.$barang.'. PT Segel Prima hanya menyediakan seal tutup botol'
+            .($this->daftarBahan() !== '' ? ' (bahan '.Str::lower($this->daftarBahan()).')' : '')
+            .' untuk kebutuhan kemasan perusahaan. '
             .'Ada yang bisa saya bantu seputar seal tutup botol, misalnya bahan, ukuran, atau cara memesan?';
     }
 
@@ -1102,7 +1155,11 @@ class ManajerChatbotController extends Controller
         $aktif = Produk::aktif();
         $ukuran = (clone $aktif)->orderBy('ukuran_mm')->pluck('ukuran_mm')
             ->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, '.', ''), '0'), '.'))->unique()->join(', ');
-        $konteks .= "\nKATALOG (produk = bahan + ukuran + warna):\n";
+        $konteks .= "\nPILIHAN SPESIFIKASI TERDAFTAR (data master Admin; sebutkan daftar ini bila klien bertanya pilihan apa saja yang tersedia):\n";
+        $konteks .= '- Bahan: '.($this->daftarBahan() ?: '-')."\n";
+        $konteks .= '- Ukuran (diameter): '.($this->daftarUkuran() ?: '-')." mm\n";
+        $konteks .= '- Warna: '.($this->daftarWarna() ?: '-')."\n";
+        $konteks .= "\nKATALOG PRODUK AKTIF (kombinasi yang sudah ada barangnya; kombinasi di luar ini belum tersedia):\n";
         $konteks .= '- Bahan: '.((clone $aktif)->distinct()->orderBy('bahan')->pluck('bahan')->join(', ') ?: '-')."\n";
         $konteks .= '- Ukuran (diameter): '.($ukuran ?: '-')." mm\n";
         $konteks .= '- Warna: '.((clone $aktif)->distinct()->orderBy('warna')->pluck('warna')->join(', ') ?: '-')."\n";
@@ -1122,6 +1179,70 @@ class ManajerChatbotController extends Controller
 
         return $konteks."\nPERTANYAAN KLIEN: ".$pertanyaan
             ."\n(Jawab dalam bahasa yang sama dengan pertanyaan klien di atas.)\nJAWABAN:";
+    }
+
+    /* ---------- Daftar pilihan spesifikasi, selalu dibaca ulang dari data master ----------
+       Dipakai agar jawaban chatbot langsung mengikuti data yang ditambah, diubah,
+       atau dihapus Admin pada halaman Kelola Bahan, Ukuran, Warna, Metode Penyegelan,
+       dan Opsi Cetak, tanpa ada daftar yang ditulis tetap di dalam kode. */
+
+    /** Susun daftar menjadi kalimat, misalnya "a, b, dan c". Kosong bila tidak ada data. */
+    private function rangkai($nilai, string $penutup = 'dan'): string
+    {
+        $nilai = collect($nilai)->map(fn ($v) => trim((string) $v))->filter()->values();
+        if ($nilai->isEmpty()) {
+            return '';
+        }
+        if ($nilai->count() === 1) {
+            return (string) $nilai->first();
+        }
+
+        return $nilai->slice(0, -1)->join(', ').' '.$penutup.' '.$nilai->last();
+    }
+
+    private function daftarBahan(string $penutup = 'dan'): string
+    {
+        return $this->rangkai(\App\Models\Bahan::where('tersedia', true)->orderBy('nama_bahan')->pluck('nama_bahan'), $penutup);
+    }
+
+    private function daftarWarna(string $penutup = 'dan'): string
+    {
+        return $this->rangkai(\App\Models\Warna::where('tersedia', true)->orderBy('nama_warna')->pluck('nama_warna'), $penutup);
+    }
+
+    private function daftarUkuran(string $penutup = 'dan'): string
+    {
+        $nilai = \App\Models\Ukuran::where('tersedia', true)->orderBy('nilai_mm')->pluck('nilai_mm')
+            ->map(fn ($u) => rtrim(rtrim(number_format((float) $u, 2, ',', ''), '0'), ','));
+
+        return $this->rangkai($nilai, $penutup);
+    }
+
+    private function daftarMetode(string $penutup = 'dan'): string
+    {
+        return $this->rangkai(\App\Models\MetodePenyegelan::orderBy('nama_metode')->pluck('nama_metode'), $penutup);
+    }
+
+    private function daftarOpsiCetak(string $penutup = 'dan'): string
+    {
+        return $this->rangkai(\App\Models\OpsiCetak::orderBy('nama_opsi')->pluck('nama_opsi'), $penutup);
+    }
+
+    /** Kalimat "bahan X, ukuran Y mm, dan warna Z" untuk jawaban ringkas; bagian kosong dilewati. */
+    private function ringkasanPilihan(): string
+    {
+        $bagian = [];
+        if (($b = $this->daftarBahan()) !== '') {
+            $bagian[] = 'bahan '.\Illuminate\Support\Str::lower($b);
+        }
+        if (($u = $this->daftarUkuran()) !== '') {
+            $bagian[] = 'ukuran (diameter) '.$u.' mm';
+        }
+        if (($w = $this->daftarWarna()) !== '') {
+            $bagian[] = 'warna '.\Illuminate\Support\Str::lower($w);
+        }
+
+        return $this->rangkai($bagian, 'serta');
     }
 
     private function jawabanProduk(Collection $produk): string
